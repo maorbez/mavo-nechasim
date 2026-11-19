@@ -71,20 +71,42 @@ function mapFixture(){
  const document={createElement:node,getElementById:id=>nodes.find(n=>n.id===id)||null};const map={handlers:{},on(event,fn){this.handlers[event]=fn;return this;},layers:new Set(),removed:[],getZoom:()=>14,addLayer(m){this.layers.add(m);return this;},removeLayer(m){this.removed.push(m);this.layers.delete(m);return this;},hasLayer(m){return this.layers.has(m);},setView(){return this;},fitBounds(){},invalidateSize(){},latLngToContainerPoint:([lat,lng])=>({x:lng*10000,y:lat*60000})};
  const marker=(coords,opts)=>({coords,opts,addTo(map){map.addLayer(this);return this;},handlers:{},on(event,fn){this.handlers[event]=fn;return this;},bindPopup(popup){this.popup=popup;return this;},bindTooltip(text,options){this.tooltip=text;this.tooltipOptions=options;return this;},getLatLng(){return this.coords;}});
  const L={marker,circleMarker:marker,divIcon:x=>x,map:()=>map,control:{zoom:()=>({addTo(){}})}};const handlers={};const window={document,L,addEventListener:(n,f)=>handlers[n]=f};document.defaultView=window;window.MavoPhoto={setSource(image,url){image.src=url;}};window.MavoMedia=require('../public-media');
- const ctx=vm.createContext({window,document,L,console,setTimeout:()=>{},addMavoBasemap(){},createMavoMapPreview(){},MavoCatalog:undefined});vm.runInContext(fs.readFileSync(require.resolve('../catalog'),'utf8'),ctx);ctx.MavoCatalog=window.MavoCatalog;
+ const ctx=vm.createContext({window,document,L,console,catalogLoading:false,catalogUnavailable:false,setTimeout:()=>{},addMavoBasemap(){},createMavoMapPreview(){},MavoCatalog:undefined});vm.runInContext(fs.readFileSync(require.resolve('../catalog'),'utf8'),ctx);ctx.MavoCatalog=window.MavoCatalog;
  return {ctx,map,node,nodes,document,window,handlers};
 }
+test('home map count follows the live catalog and filters without initializing Leaflet',async()=>{
+ const f=mapFixture(),source=fs.readFileSync(require.resolve('../app'),'utf8');
+ const count=f.node();count.id='mapCount';
+ const parking=f.node();parking.id='mapParking';
+ let response=good([property(1,{hasParking:true}),property(2),property(3,{location:'עיר לא מוכרת'})]);
+ const session=db.createCatalogSession({...clock(),load:async()=>{if(response instanceof Error)throw response;return response;}});
+ f.document.body={dataset:{}};
+ Object.assign(f.ctx,{map:undefined,activeType:'all',renderPropertiesGrid(){},buildNeighborhoodFilters(){},applyCatalogFilters(){}});
+ f.ctx.MavoCatalog.mapGroups=()=>{throw Error('placements must wait for Leaflet');};
+ vm.runInContext(source.slice(source.indexOf('let properties ='),source.indexOf('async function loadProperties')),f.ctx);
+ vm.runInContext(source.slice(source.indexOf('function renderMapCatalog'),source.indexOf('function setupMapAreas')),f.ctx);
+ vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
+ session.subscribe(result=>{f.ctx.result=result;vm.runInContext('updatePublicCatalog(result)',f.ctx);});
+ assert.equal(count.textContent,'טוענים נכסים…');
+ await session.refresh();assert.equal(count.textContent,'3 נכסים מוצגים');
+ parking.checked=true;vm.runInContext('applyMapFilters()',f.ctx);assert.equal(count.textContent,'נכס אחד מוצג');
+ response=good([]);await session.refresh();assert.equal(count.textContent,'0 נכסים מוצגים');
+ response=new Error('catalog unavailable');await session.refresh();assert.equal(count.textContent,'לא ניתן לטעון את הנכסים כרגע');
+ response=good([property(1,{hasParking:true})]);await session.refresh();assert.equal(count.textContent,'נכס אחד מוצג');
+ session.pause(true);assert.equal(count.textContent,'טוענים נכסים…');
+});
 test('actual main map renders33 combined IDs/counts, applies filters to area rows and removes all stale layers',()=>{
  const f=mapFixture(),source=fs.readFileSync(require.resolve('../app'),'utf8');const holder=f.node(),count=f.node();count.id='mapCount';holder.appendChild(count);
  const rows=Array.from({length:33},(_,i)=>property(i+1,{rooms:3,...(i<22?{publicLocationMode:'exact',lat:32+i/1000,lng:34.8}:i<27?{}:{location:'תל אביב, לא מוכרת'})}));
  Object.assign(f.ctx,{properties:rows,map:f.map,markers:[],areaMarkers:[],mapRegions:regions,activeType:'all',openPropertyModal(){},esc:s=>s,typeColor:()=>({})});
  vm.runInContext(source.slice(source.indexOf('function renderMapCatalog'),source.indexOf('function setupMapAreas')),f.ctx);
- vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('function updateMapCount')),f.ctx);
- vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,33);assert.equal(f.map.layers.size,24);assert.match(f.document.getElementById('mapPlacementCount').textContent,/22 במיקום מדויק · 11 באזור כללי · 0/);
+ vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
+ vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,'33 נכסים מוצגים');assert.equal(f.map.layers.size,24);assert.match(f.document.getElementById('mapPlacementCount').textContent,/22 במיקום מדויק · 11 באזור כללי · 0/);
  const areas=[...f.map.layers].filter(m=>m.opts?.icon?.className?.includes('mavo-map-area-target'));
  assert.equal(areas.length,2);assert(areas.every(m=>m.tooltipOptions?.permanent!==true),'area details must not permanently obscure property pins');
- f.ctx.activeType='sale';vm.runInContext('applyMapFilters()',f.ctx);assert.equal(count.textContent,0);assert.equal(f.map.layers.size,0);
- f.ctx.activeType='all';f.ctx.properties=[];vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,0);assert.equal(f.map.layers.size,0);
+ f.ctx.catalogUnavailable=true;f.ctx.properties=[];vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,'לא ניתן לטעון את הנכסים כרגע');assert.equal(f.map.layers.size,0);assert.equal(f.document.getElementById('mapPlacementCount').hidden,true);
+ f.ctx.catalogUnavailable=false;vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,'0 נכסים מוצגים');assert.equal(f.document.getElementById('mapPlacementCount').hidden,false);
+ f.ctx.activeType='sale';f.ctx.properties=rows;vm.runInContext('applyMapFilters()',f.ctx);assert.equal(count.textContent,'0 נכסים מוצגים');assert.equal(f.map.layers.size,0);
 });
 test('refreshed map options include new areas while preserving a disappeared selection and no-results scope',()=>{
  const source=fs.readFileSync(require.resolve('../app'),'utf8'),ctx=vm.createContext({MavoCatalog:catalog,Option:function(text,value){this.text=text;this.value=value;}});
@@ -136,17 +158,17 @@ test('main map clusters overlapping exact and approximate controls and separates
  const rows=[property(1,{publicLocationMode:'exact',lat:32.02,lng:34.8,title:'בדיקה א'}),property(2,{publicLocationMode:'exact',lat:32.06,lng:34.79,title:'בדיקה ב'}),property(3,{title:'בדיקה ג'})];
  Object.assign(f.ctx,{properties:rows,map:f.map,markers:[],areaMarkers:[],mapRegions:regions,activeType:'all',openPropertyModal:p=>opened.push(p.id),esc:s=>s,typeColor:()=>({}),setupMapAreas(){},fitSelectedMapRegions(){fits++;}});
  vm.runInContext(source.slice(source.indexOf('function initMap'),source.indexOf('function fillMapAreas')),f.ctx);
- vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('function updateMapCount')),f.ctx);
+ vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
  f.map.latLngToContainerPoint=()=>({x:50,y:50});
  vm.runInContext('initMap(properties)',f.ctx);
  assert.equal(f.map.layers.size,1,'overlapping exact/general hitboxes need one selectable group');
- assert.equal(count.textContent,3);
+ assert.equal(count.textContent,'3 נכסים מוצגים');
  const marker=[...f.map.layers][0],popup=marker.popup(),list=popup.children.find(n=>n.className==='mavo-area-list');
  assert.deepEqual(Array.from(list.children,a=>a.href),['index.html?prop=1','index.html?prop=2','index.html?prop=3']);
  list.children[2].onclick({preventDefault(){}});assert.deepEqual(opened,[3]);
  f.map.latLngToContainerPoint=([lat,lng])=>({x:lng*1e5,y:lat*1e5});
- f.map.handlers.zoomend();assert.equal(f.map.layers.size,3);assert.equal(count.textContent,3);assert.equal(fits,1,'zoom clustering must not refit the user view');
- f.ctx.properties=[rows[2]];vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(f.map.layers.size,1);assert.equal(count.textContent,1);
+ f.map.handlers.zoomend();assert.equal(f.map.layers.size,3);assert.equal(count.textContent,'3 נכסים מוצגים');assert.equal(fits,1,'zoom clustering must not refit the user view');
+ f.ctx.properties=[rows[2]];vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(f.map.layers.size,1);assert.equal(count.textContent,'נכס אחד מוצג');
  const current=[...f.map.layers][0];assert.deepEqual(Array.from(current._mavoRows,p=>p.id),[3]);assert.equal(fits,1);
 });
 
@@ -169,7 +191,7 @@ test('identical successful main catalog refresh preserves the open group layer w
  const rows=[property(1,{title:'בדיקה א',priceLabel:'₪ 7,500',photos:[]}),property(2,{title:'בדיקה ב'})];
  Object.assign(f.ctx,{properties:rows,map:f.map,markers:[],areaMarkers:[],mapRegions:regions,activeType:'all',openPropertyModal(){}});
  vm.runInContext(source.slice(source.indexOf('function renderMapCatalog'),source.indexOf('function setupMapAreas')),f.ctx);
- vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('function updateMapCount')),f.ctx);
+ vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
  vm.runInContext('renderMapCatalog(properties)',f.ctx);const original=[...f.map.layers][0];
  const popup=original.popup();assert.equal(popup.children.find(n=>n.className==='mavo-area-list').children.length,2);
  f.ctx.properties=structuredClone(rows);vm.runInContext('renderMapCatalog(properties)',f.ctx);

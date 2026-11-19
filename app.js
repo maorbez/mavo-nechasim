@@ -61,10 +61,12 @@ let properties = []; // single source of truth, filled on init
 let currentPropertyId = null, publicDetailSignature = '';
 // The first catalog load is not an empty catalog; keep the empty notice hidden.
 let catalogLoading = true;
+let catalogUnavailable = false;
 function updatePublicCatalog(result) {
   properties = result.properties;
   if(typeof window!=='undefined')window.MavoCatalogUI?.update(properties);
   catalogLoading = !!result.loading;
+  catalogUnavailable = !!result.degraded && !catalogLoading;
   if(currentPropertyId!==null){
     const fresh=properties.find(p=>p.id===currentPropertyId);
     if(!fresh||JSON.stringify(fresh)!==publicDetailSignature){closeLightbox();closeModalBtn();}
@@ -72,7 +74,7 @@ function updatePublicCatalog(result) {
   const scope={city:document.body.dataset.city||'',hood:document.body.dataset.hood||''};
   const scoped=properties.filter(p=>MavoCatalog.inScope(p,scope));
   renderPropertiesGrid(scoped);buildNeighborhoodFilters(scoped);applyCatalogFilters();
-  if(map)renderMapCatalog(properties);
+  renderMapCatalog(properties);
 }
 
 // ============================
@@ -156,6 +158,8 @@ function filterMapByState() {
 }
 
 function applyMapFilters() {
+  const cEl = document.getElementById('mapCount');
+  if (!cEl && !map) return;
   const minEl = document.getElementById('mapRoomsMin');
   const maxEl = document.getElementById('mapRoomsMax');
   const roomsMin = minEl && minEl.value ? parseFloat(minEl.value) : null;
@@ -163,12 +167,17 @@ function applyMapFilters() {
 
   const requiredAmenities = [['mapParking','hasParking'],['mapElevator','hasElevator'],['mapShelter','hasShelter']]
     .filter(([id]) => document.getElementById(id)?.checked).map(([,field]) => field);
+  const [city,hood]=(document.getElementById('mapArea')?.value||'').split('|');
   const matches=p=>{
-    const r=parseFloat(p.rooms),[city,hood]=(document.getElementById('mapArea')?.value||'').split('|');
+    const r=parseFloat(p.rooms);
     return (typeof window==='undefined'||!window.MavoRegionSearch||window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog))&&MavoCatalog.matchesType(p,activeType)&&MavoCatalog.inScope(p,{city,hood})&&requiredAmenities.every(field=>p[field]===true)&&
       (roomsMin===null&&roomsMax===null||Number.isFinite(r)&&(roomsMin===null||r>=roomsMin)&&(roomsMax===null||r<=roomsMax));
   };
-  const filtered=properties.filter(matches),groups=MavoCatalog.mapGroups(filtered,mapRegions);
+  const filtered=properties.filter(matches);
+  // All matches count, including properties without a map position. Only the layers wait for Leaflet.
+  updateMapCount(cEl,filtered.length);
+  if(!map)return;
+  const groups=MavoCatalog.mapGroups(filtered,mapRegions);
   const clusters=MavoCatalog.clusterMapGroups([...groups.precise,...groups.area],position=>map.latLngToContainerPoint(position));
   const renderKey=MavoCatalog.mapRenderKey(map,clusters,groups.unlocated);
   // Successful identical refreshes must not destroy an open property picker.
@@ -177,12 +186,12 @@ function applyMapFilters() {
   [...markers,...areaMarkers].forEach(m=>map.removeLayer(m));
   const layers=MavoCatalog.renderMapGroups(map,clusters,openPropertyModal);
   markers=layers.filter(m=>!m._mavoGeneral);areaMarkers=layers.filter(m=>m._mavoGeneral);
-  const count=groups.precise.reduce((n,g)=>n+g.rows.length,0),cEl=document.getElementById('mapCount');
-  const areaCount=groups.area.reduce((n,g)=>n+g.rows.length,0);
   if(cEl){
-    cEl.textContent=count+areaCount+groups.unlocated.length;
+    const count=groups.precise.reduce((n,g)=>n+g.rows.length,0);
+    const areaCount=groups.area.reduce((n,g)=>n+g.rows.length,0);
     let note=document.getElementById('mapPlacementCount');
     if(!note){note=document.createElement('span');note.id='mapPlacementCount';cEl.parentElement.appendChild(note);}
+    note.hidden=catalogLoading||catalogUnavailable;
     note.textContent=' · '+count+' במיקום מדויק · '+areaCount+' באזור כללי · '+groups.unlocated.length+' ללא מיקום במפה';
     let unknown=document.getElementById('mapUnlocated');if(!unknown){unknown=document.createElement('div');unknown.id='mapUnlocated';cEl.parentElement.appendChild(unknown);}
     MavoCatalog.renderUnlocated(unknown,groups.unlocated,openPropertyModal);
@@ -190,8 +199,16 @@ function applyMapFilters() {
   map._mavoCatalogRenderKey=renderKey;
 }
 
-function updateMapCount(props) {
-  document.getElementById('mapCount').textContent = props.filter(MavoCatalog.hasCoordinates).length;
+function updateMapCount(element, total) {
+  if(!element)return;
+  const label=catalogLoading?'טוענים נכסים…':catalogUnavailable?'לא ניתן לטעון את הנכסים כרגע':
+    total===1?'נכס אחד מוצג':total+' נכסים מוצגים';
+  if(element.dataset.mavoLabel!==label){
+    element.textContent=label;
+    element.dataset.mavoLabel=label;
+  }
+  const note=document.getElementById('mapPlacementCount');
+  if(note)note.hidden=catalogLoading||catalogUnavailable;
 }
 
 // ============================
@@ -806,7 +823,7 @@ async function ensureMainRegionDrawer(){
  if(mainRegionDrawer)return mainRegionDrawer;
  if(!mainRegionDrawerPromise)mainRegionDrawerPromise=(async()=>{
   const drawer=await MavoRegionDrawer.create({onChange(value){
-   window.mavoMainRegions=value;catalogFilters.city='';catalogFilters.hood='';updateMainRegionSummaries();applyCatalogFilters();if(map)applyMapFilters();
+   window.mavoMainRegions=value;catalogFilters.city='';catalogFilters.hood='';updateMainRegionSummaries();applyCatalogFilters();applyMapFilters();
   },onClose:finishMainRegionSelection});
   mainRegionDrawer=drawer;window.mavoMainRegionCatalog=drawer.catalog;
   updateMainRegionSummaries();return drawer;

@@ -14,6 +14,6 @@ test('map room limits exclude missing room values and include commercial subtype
  const rows=[{id:1,type:'commercial-rent',rooms:3,lat:32,lng:34},{id:2,type:'rent',rooms:null,lat:32.1,lng:34},{id:3,type:'rent',rooms:3,lat:32.2,lng:34}];let shown=[];
  const api={...require('../catalog.js'),renderMapGroups(map,groups){shown=groups.flatMap(g=>g.rows.map(p=>p.id));return groups.map(g=>({_mavoRows:g.rows}));}};
  const c=vm.createContext({MavoCatalog:api,properties:rows,mapRegions:null,areaMarkers:[],openPropertyModal(){},markers:[],map:{removeLayer(){},latLngToContainerPoint:([lat,lng])=>({x:lng*1e4,y:lat*1e4})},document:{getElementById:id=>id==='mapRoomsMin'?{value:'2'}:id==='mapRoomsMax'?{value:'4'}:null},activeType:'all'});
- vm.runInContext(code.slice(code.indexOf('function applyMapFilters'),code.indexOf('function updateMapCount')),c);vm.runInContext('applyMapFilters()',c);assert.deepEqual(shown,[1,3]);
+ vm.runInContext(code.slice(code.indexOf('function applyMapFilters'),code.indexOf('// CITY + NEIGHBORHOOD FILTERS')),c);vm.runInContext('applyMapFilters()',c);assert.deepEqual(shown,[1,3]);
  c.activeType='commercial';vm.runInContext('applyMapFilters()',c);assert.deepEqual(shown,[1]);
 });
