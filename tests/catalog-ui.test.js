@@ -1,7 +1,21 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {createState,comparisonFields}=require('../catalog-ui');
+const {createState,comparisonFields,priceMarkup}=require('../catalog-ui');
+const {mapDbRow}=require('../db');
 const row=(id,extra={})=>({id,active:true,title:'נכס '+id,rooms:2,...extra});
+test('commercial price labels keep the rate and show the monthly qualifier once',()=>{
+ for(const suffix of ['לחודש','בחודש','/ חודש']){
+  const building=mapDbRow({id:79,type:'commercial-rent',price:'',price_label:'80 ₪ למ״ר '+suffix});
+  const markup=priceMarkup(building);
+  assert.match(markup,/<strong>₪ 80 למ״ר/);
+  assert.equal((markup.match(/לחודש|בחודש|\/ חודש/g)||[]).length,1);
+ }
+});
+test('regular rents still get a monthly qualifier; sale and unpriced cards do not',()=>{
+ assert.match(priceMarkup(mapDbRow({id:111,type:'commercial-rent',price:'20000'})),/20,000 ₪.*<small>לחודש<\/small>/);
+ assert.doesNotMatch(priceMarkup(mapDbRow({id:2,type:'sale',price:'20000'})),/לחודש/);
+ assert.doesNotMatch(priceMarkup(mapDbRow({id:3,type:'rent',price:''})),/לחודש/);
+});
 test('comparison uses current canonical rows and clears withdrawn inventory',()=>{
  const state=createState();state.update([row(97),row(98),row(91),row(90)]);
  assert.equal(state.toggleCompare(97),true);state.toggleCompare(98);state.toggleCompare(91);
