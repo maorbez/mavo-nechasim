@@ -1,0 +1,76 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const test = require('node:test');
+const vm = require('node:vm');
+const {createCatalogSession} = require('../db');
+
+const source = fs.readFileSync(require.resolve('../app'), 'utf8');
+const init = source.slice(source.lastIndexOf("document.addEventListener('DOMContentLoaded'"));
+const target = {id: 79, type: 'commercial-rent'};
+const other = {id: 111, type: 'commercial-rent'};
+const verified = properties => ({properties, degraded: false});
+
+function fixture(search = '?prop=79', {visible = false, result = verified([other, target])} = {}) {
+  const state = {visible, result, opened: [], calls: 0};
+  const session = createCatalogSession({
+    canLoad: () => state.visible,
+    load: async () => { state.calls++; return state.result; },
+    setTimeout() {}, clearTimeout() {},
+  });
+  let ready;
+  const ctx = {
+    window: {getMavoCatalogSession: () => session, location: {search}},
+    document: {addEventListener: (_, handler) => { ready = handler; }, getElementById: () => null},
+    URLSearchParams, properties: [], currentPropertyId: null, map: null,
+    MavoCatalog: {loadMapRegions: async () => null},
+    updatePublicCatalog(result) { ctx.properties = result.properties; },
+    openPropertyModal(row) { assert.ok(ctx.properties.includes(row)); state.opened.push(row.id); },
+    setupHeroSearch() {}, applyCatalogFilters() {}, initPagination() {}, initLazySections() {},
+    setTimeout: fn => fn(),
+  };
+  vm.runInNewContext(init, ctx);
+  return {state, session, ready};
+}
+
+test('a property link opened in a background tab waits for live data after the tab is shown', async () => {
+  const {state, session, ready} = fixture();
+  await ready();
+  assert.equal(state.calls, 0);
+  assert.deepEqual(state.opened, []);
+  state.visible = true;
+  await session.refresh();
+  assert.deepEqual(state.opened, [79]);
+  // A later pause and refresh must not reopen a dismissed dialog.
+  session.pause(true);
+  await session.refresh();
+  assert.deepEqual(state.opened, [79]);
+});
+
+test('after an initial catalog failure, only a verified response may open the linked property', async () => {
+  const {state, session, ready} = fixture('?prop=79&lang=en', {visible: true, result: {properties: [target], degraded: true}});
+  await ready();
+  assert.deepEqual(state.opened, []);
+  state.result = verified([other, target]);
+  await session.refresh();
+  assert.deepEqual(state.opened, [79]);
+});
+
+test('normal visits stay on the catalog; a verified missing listing does not open another property', async () => {
+  const home = fixture('', {visible: true});
+  await home.ready();
+  assert.deepEqual(home.state.opened, []);
+  const missing = fixture('?prop=79', {visible: true, result: verified([other])});
+  await missing.ready();
+  assert.deepEqual(missing.state.opened, []);
+  missing.state.result = verified([other, target]);
+  await missing.session.refresh();
+  assert.deepEqual(missing.state.opened, []);
+});
+
+test('a foreground link still opens its exact listing on the first load', async () => {
+  const {state, ready} = fixture('?prop=111', {visible: true});
+  await ready();
+  assert.deepEqual(state.opened, [111]);
+});

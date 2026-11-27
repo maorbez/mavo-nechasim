@@ -1298,7 +1298,17 @@ function initLazySections() {
 // ============================
 document.addEventListener('DOMContentLoaded', async () => {
   // Live catalog is authoritative; outages are disclosed without stale listings.
-  const session=window.getMavoCatalogSession();session.subscribe(updatePublicCatalog);
+  const session=window.getMavoCatalogSession();
+  const urlParams = new URLSearchParams(window.location.search);
+  let propId = urlParams.get('prop');
+  session.subscribe(result => {
+    updatePublicCatalog(result);
+    // A background tab can mount before the first verified catalog is available.
+    if (!propId || result.degraded || result.loading) return;
+    const found = result.properties.find(p => String(p.id) === propId);
+    propId = null;
+    if (found && currentPropertyId === null) openPropertyModal(found);
+  });
   const [regions]=await Promise.all([MavoCatalog.loadMapRegions(),session.refresh()]);mapRegions=regions;
   if(map)renderMapCatalog(properties);
   setupHeroSearch(properties);
@@ -1324,18 +1334,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Extract gold from logo (remove blue background via Canvas)
   // Brand SVGs are rendered without destructive canvas recoloring.
-
-  // Handle ?prop=ID URL param — auto-open modal
-  const urlParams = new URLSearchParams(window.location.search);
-  const propId = urlParams.get('prop');
-  if (propId) {
-    const found = properties.find(p => String(p.id) === propId);
-    if (found) {
-      setTimeout(() => {
-        openPropertyModal(found);
-      }, 900);
-    }
-  }
 
   initPagination();
   const lmb = document.getElementById("loadMoreBtn");
