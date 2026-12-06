@@ -1,14 +1,15 @@
 /* MAVO palette and identity. Layout remains owned by the existing site stylesheet. */
 @font-face{font-family:Heebo;src:url('assets/brand/Heebo.ttf');font-weight:100 900;font-display:swap}
-:root{--blue:#28574D;--blue-dark:#193D35;--blue-mid:#397467;--gold:#C8A052;--gold-dark:#AC833B;--dark:#162F2A;--dark2:#213D36;--dark3:#304C43;--text:#242C28;--text-muted:#626C63;--light:#F8F3E9;--white:#FFFDF8;--green:#28574D}
+:root{--blue:#7C5C1C;--blue-dark:#242424;--blue-mid:#9A762E;--gold:#C8A052;--gold-dark:#AC833B;--dark:#242424;--dark2:#2D2B27;--dark3:#3D3A34;--text:#242424;--text-muted:#6B655B;--light:#F8F3E9;--white:#F8F3E9;--green:#7C5C1C}
 body{background:var(--light)}
-.hero-bg{background:linear-gradient(135deg,#193D35 0%,#28574D 55%,#477666 100%)!important}
-.hero-overlay{background:radial-gradient(ellipse at 30% 50%,#C8A05218,transparent 60%)}
-.shape-2{background:#A4BCA4}
+.hero-bg{background:linear-gradient(155deg,#1B1A18 0%,#242424 55%,#2E2B25 100%)!important}
+.hero-bg::after{content:"";position:absolute;inset:auto 0 26px 0;height:250px;background:url('assets/brand/mavo-skyline-night.png') center bottom/min(1440px,100%) auto no-repeat;opacity:.46;pointer-events:none}
+.hero-overlay{background:radial-gradient(ellipse at 50% 24%,#C8A05226,transparent 62%)}
+.shape-2{background:#C8A05224}
 .navbar.scrolled,.mobile-menu{background:#F8F3E9FA}
 .glass,.prop-card,.res-card,.filter-panel{background:#FFFDF8}
 .search-tabs,.type-toggle{background:#EAEADF}
-.tab.active,.type-btn.active,.city-pill.active,.room-pill.active,.filter-btn.active,.map-filter-btn.active{background:#28574D!important;color:#FFFDF8!important;border-color:#28574D!important}
+.tab.active,.type-btn.active,.city-pill.active,.room-pill.active,.filter-btn.active,.map-filter-btn.active{background:#C8A052!important;color:#242424!important;border-color:#C8A052!important}
 .field-group input,.field-group select{border-color:#D8D9C9}
 .hero-wave-bottom path{fill:#F8F3E9}
 .hero-local-link{margin-top:20px}.hero-local-link a{color:#F8F3E9}
@@ -21,7 +22,8 @@ body{background:var(--light)}
 .area-card{background:var(--area-color)!important}.area-swatch{position:absolute;inset:0;background:var(--area-color)}
 .area-card .hood-card-body{background:transparent}.area-card .hood-card-name,.area-card .hood-card-stat{color:#242C28}
 .area-card .hood-card-body{transform:none}.area-card .hood-card-stat{opacity:1}
-body[data-city] .hero-bg{background:var(--area-color,#E4D3B4)!important}
+body[data-city] .hero-bg{background:var(--area-color,#E8DDC7)!important}
+body[data-city] .hero-bg::after{background-image:url('assets/brand/mavo-skyline-cream.png');height:190px;bottom:22px;opacity:.42}
 body[data-city] .hero-overlay{background:transparent}
 body[data-city] .hero-title,body[data-city] .hero-subtitle,body[data-city] .hood-breadcrumb,body[data-city] .hood-breadcrumb a{color:#242C28}
 body[data-city] .hero-badge{color:#242C28;background:#FFFFFF55;border-color:#242C2825}
@@ -38,17 +40,17 @@ body[data-city] .hero .btn-outline{color:#242C28;border-color:#242C28}
  #google_translate_element{width:1px;height:1px;overflow:hidden}
 }
 .gradient-text{background-image:linear-gradient(135deg,#E4C680,#C8A052)}
-.search-btn,.btn-primary{box-shadow:0 4px 16px #193D352B}.search-btn:hover,.btn-primary:hover{box-shadow:0 6px 20px #193D3540}
+.search-btn,.btn-primary{box-shadow:0 4px 16px #24242424}.search-btn:hover,.btn-primary:hover{box-shadow:0 6px 20px #24242438}
 /* Contain decorative and off-canvas elements; inner carousels retain their own scrolling. */
 html{overflow-x:clip}
-.topbar{background:linear-gradient(135deg,#193D35,#28574D)}
+.topbar{background:linear-gradient(135deg,#1D1C1A,#242424);border-bottom:2px solid #C8A052}
 @media(max-width:600px){.topbar-inner{flex-wrap:wrap;gap:10px}.topbar-logo{white-space:nowrap}.topbar-count{margin-inline-start:auto}}
-body[data-city] .hero-en-inline{color:#242C280A}
-body[data-city] .hero .gradient-text{background-image:linear-gradient(135deg,#193D35,#397467)}
-body[data-city] .navbar .nav-links a,body[data-city] .navbar .logo-main,body[data-city] .navbar .btn-phone{color:#242C28}
-body[data-city] .navbar .hamburger span{background:#242C28}
-body[data-city] .hero .stat-label{color:#485348}
-body[data-city] .hero .stat-num{background:none;color:#28574D;-webkit-text-fill-color:#28574D}
+body[data-city] .hero-en-inline{color:#2424240A}
+body[data-city] .hero .gradient-text{background-image:linear-gradient(135deg,#242424,#7C5C1C)}
+body[data-city] .navbar .nav-links a,body[data-city] .navbar .logo-main,body[data-city] .navbar .btn-phone{color:#242424}
+body[data-city] .navbar .hamburger span{background:#242424}
+body[data-city] .hero .stat-label{color:#5A5347}
+body[data-city] .hero .stat-num{background:none;color:#7C5C1C;-webkit-text-fill-color:#7C5C1C}
 /* Exact cream and accent colors from the supplied SVG identity. */
 :root{--white:#F8F3E9;--light:#F8F3E9;--dark:#242424;--dark2:#302E29;--dark3:#464137}
 body,.section-light,.glass,.prop-card,.res-card,.filter-panel,.contact-form-wrap,.query-input{background:#F8F3E9}
@@ -136,21 +138,21 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
 
 /* Compact, uniform property markers leave the streets visible. */
 .mavo-map-target{display:flex;align-items:center;justify-content:center;background:none;border:0}
-.mavo-map-dot{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#16835B;color:#fff;border:2px solid #fff;box-shadow:0 2px 5px #24242433;font-size:19px;font-weight:700;line-height:1;transition:transform .16s ease}
-.mavo-map-target:hover .mavo-map-dot,.mavo-map-target:focus .mavo-map-dot{transform:scale(1.12);background:#126C4B}
+.mavo-map-dot{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#242424;color:#F8F3E9;border:2px solid #F8F3E9;box-shadow:0 2px 6px #24242438;font-size:19px;font-weight:700;line-height:1;transition:transform .16s ease}
+.mavo-map-target:hover .mavo-map-dot,.mavo-map-target:focus .mavo-map-dot{transform:scale(1.12);background:#C8A052;color:#242424}
 .mavo-map-tooltip{background:#F8F3E9;color:#242424;border:1px solid #C9BCA8;border-radius:8px;box-shadow:0 2px 6px #2424241A;font-family:Heebo,sans-serif;font-weight:700;direction:rtl}
 @media(prefers-reduced-motion:reduce){.mavo-map-dot{transition:none}}
 
 .leaflet-tile-pane{filter:saturate(.65) contrast(.94) brightness(1.02)}
-.mavo-map-dot.map-residential,.map-kind-legend .map-residential{background:#19A76F}
-.mavo-map-dot.map-commercial,.map-kind-legend .map-commercial{background:#337E59}
-.mavo-map-dot.map-mixed{background:linear-gradient(90deg,#19A76F 50%,#337E59 50%)}
+.mavo-map-dot.map-residential,.map-kind-legend .map-residential{background:#242424}
+.mavo-map-dot.map-commercial,.map-kind-legend .map-commercial{background:#8C6B2F}
+.mavo-map-dot.map-mixed{background:linear-gradient(90deg,#242424 50%,#8C6B2F 50%)}
 .map-kind-legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px 12px;font-size:13px;color:#242424}
 .map-kind-legend span{display:inline-flex;gap:7px;align-items:center}.map-kind-legend i{display:inline-block;width:12px;height:12px;border-radius:50%}
 /* Popups now carry the details hidden from compact markers. */
 .leaflet-popup-content-wrapper{display:block;background:#F8F3E9;color:#242424;border-radius:12px}
 .leaflet-popup-content{min-width:210px;max-width:260px;margin:18px 22px;line-height:1.6}
-.leaflet-popup-content a{color:#126C4B;font-weight:700}.leaflet-popup-tip{background:#F8F3E9}
+.leaflet-popup-content a{color:#7C5C1C;font-weight:700}.leaflet-popup-tip{background:#F8F3E9}
 
 /* Keep prices visible, with compact category-colored labels. */
 .mavo-map-dot{width:auto;min-width:64px;max-width:110px;height:30px;padding:0 9px;border-radius:16px;font-size:12px;white-space:nowrap;direction:rtl;box-sizing:border-box}
@@ -290,7 +292,7 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .mavo-area-property-body{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;line-height:1.5}
 .mavo-area-property-body strong{font-size:15px;color:#242424}
 .mavo-area-property-body>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.mavo-area-property-body small{color:#337E59;font-size:11px}
+.mavo-area-property-body small{color:#7C5C1C;font-size:11px}
 
 /* Count badges have a smaller hit target than prices, matching map clustering. */
 .mavo-map-dot.map-cluster{width:48px;min-width:48px;max-width:48px;height:48px;padding:0;border-radius:50%;font-size:14px;flex-direction:column;gap:2px}
@@ -301,4 +303,11 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .prop-img:has(img[data-mavo-photo=ready]),.res-img:has(img[data-mavo-photo=ready]){background:#242424!important}
 .modal-gallery{background:#242424}
 .dynamic-hoods:empty{display:none}
-.prop-photos-pending{position:absolute;inset:auto 12px 10px 34px;padding:6px 10px;border-radius:999px;background:#FFFDF8E6;color:#28574D;font:600 12px/1.4 Heebo,sans-serif;text-align:center;pointer-events:none}
+.prop-photos-pending{position:absolute;inset:auto 12px 10px 34px;padding:6px 10px;border-radius:999px;background:#F8F3E9EC;color:#242424;border:1px solid #C9BCA8;font:600 12px/1.4 Heebo,sans-serif;text-align:center;pointer-events:none}
+
+/* Verified MAVO Tel Aviv buildings skyline anchored cleanly where space allows. */
+.mavo-home-sections #services{background-color:#F8F3E9;background-image:url('assets/brand/mavo-skyline-cream.png');background-repeat:no-repeat;background-position:center bottom;background-size:min(1260px,100%) auto;padding-bottom:210px}
+@media(max-width:768px){
+ .hero-bg::after{height:140px;bottom:24px;opacity:.42}
+ .mavo-home-sections #services{padding-bottom:118px;background-size:min(680px,100%) auto}
+}
