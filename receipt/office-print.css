@@ -1,0 +1,27 @@
+body{background-image:url(skyline.png)}.agreement header img{float:left;object-fit:contain}.pdf-skyline{display:block;width:100%;height:58px;object-fit:contain;margin-top:8px}#signature{max-width:150px;max-height:56px}
+@media print{@page{margin:14mm 14mm 15mm;
+  @top-center{content:"מבוא נכסים";font:9px Arial,sans-serif;color:#6B655B;direction:rtl}
+  @bottom-center{content:"עמוד " counter(page) " מתוך " counter(pages);font:10px Arial,sans-serif;color:#6B655B;direction:rtl}
+}
+body{font:13px "Heebo",Arial,sans-serif;color:#242424;line-height:1.45;margin:0}
+h2{font-size:18px;margin:6px 0 4px;color:#242424}h3{font-size:14px;margin:8px 0 4px;color:#7C5C1C;break-after:avoid}
+header{break-inside:avoid;border-bottom:2px solid #C8A052;padding-bottom:8px;margin-bottom:10px}
+header strong{color:#7C5C1C;font-size:14px}header p{margin:3px 0;color:#6B655B;font-size:12px}
+header .office-logo{width:66px!important;height:66px!important}
+header .office-logo.merkaz-logo{width:116px!important;height:auto!important;max-height:74px!important}
+p{margin:5px 0;white-space:normal;orphans:3;widows:3}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:8px 0 10px;padding:8px 10px;background:#FAF6EE;border:1px solid #E4DAC7;border-radius:6px}
+.facts div{border-bottom:1px solid #E4DAC7;padding:3px 2px;break-inside:avoid;overflow-wrap:anywhere}
+.facts dt{font-size:10.5px;color:#6B655B}.facts dd{margin:1px 0 0;font-weight:600;color:#242424}
+.agreement-properties>h3{margin:10px 0 5px}.agreement-property h3{margin:6px 0 3px}
+.agreement-property .facts{margin:3px 0 8px;gap:2px 8px;line-height:1.3}
+/* Chain the actual last clause/note, privacy and receipt across the article
+   boundary. Long paragraphs may still fragment with widows/orphans intact. */
+.agreement>p:has(+.privacy),.privacy,.agreement{break-after:avoid}
+.privacy{font-size:11px;color:#6B655B}
+.signed{display:grid;grid-template-columns:150px minmax(0,1fr);gap:2px 12px;align-items:center;break-inside:avoid;break-before:avoid;border-top:2px solid #C8A052;margin-top:10px;padding-top:7px}
+.signed h3{grid-column:1/-1;margin:3px 0}.signed img{grid-row:2/5;max-width:150px;max-height:56px}
+.pdf-skyline{display:block;width:100%;max-height:58px;object-fit:contain;object-position:bottom center;margin-top:8px;opacity:.92;break-inside:avoid;break-before:avoid}
+a{color:#7C5C1C}.signed p{margin:2px 0;direction:rtl;text-align:right;font-size:10px;color:#6B655B;overflow-wrap:anywhere}
+@page{size:A4} html,body{background:white;min-height:0;print-color-adjust:exact} main,#sheet.panel{padding:0;margin:0;max-width:none;border:0;box-shadow:none}.brand,.intro,#opening,#gate,.controls,#signing{display:none!important}.agreement{font:13px/1.45 Arial,sans-serif}.agreement header{text-align:right}.agreement h2{font-size:18px}.agreement h3{font-size:14px}.agreement .facts{grid-template-columns:repeat(3,minmax(0,1fr))}.office-logo{width:66px;height:66px}.signed{break-inside:avoid}
+}
