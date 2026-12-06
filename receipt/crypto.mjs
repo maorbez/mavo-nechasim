@@ -1,0 +1,9 @@
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+const bytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+async function key(code,salt){const k=await crypto.subtle.importKey('raw',te.encode(code.trim().replace(/[- ]/g,'').toUpperCase()),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+export const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>'23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[x%32]).join('').match(/.{4}/g).join('-');
+export async function seal(facts,code){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));return ['m1',b64(salt),b64(iv),b64(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode('mavo-bed-receipt-v1')},await key(code,salt),te.encode(JSON.stringify(facts))))].join('.')}
+export async function unlock(packet,code){if(!/^m1\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{24,2400}$/.test(packet))throw Error('invalid');const [,s,i,c]=packet.split('.');const data=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(i),additionalData:te.encode('mavo-bed-receipt-v1')},await key(code,bytes(s)),bytes(c))));if(!validID(data.payerId)||!/^0\d{9}$/.test(data.phone)||![data.payer,data.receiver].every(x=>typeof x==='string'&&x.length>0&&x.length<=80))throw Error('invalid');return data}
+export function validID(s){return /^\d{9}$/.test(s)&&!/^0+$/.test(s)&&[...s].reduce((a,d,i)=>{const n=Number(d)*(1+i%2);return a+(n>9?n-9:n)},0)%10===0}
+export function validAmount(s){return /^\d{1,10}(\.\d{1,2})?$/.test(s)&&Number(s)>0}
