@@ -84,7 +84,7 @@ def build():
 <title>{e['title']}</title><meta name="description" content="{e['intro']}">
 <link rel="canonical" href="{url}">
 {alternates()}
-<meta property="og:type" content="website"><meta property="og:title" content="{e['title']}"><meta property="og:description" content="{e['intro']}"><meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}/assets/brand/mavo-share-v32.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MAVO"><meta property="og:title" content="{e['title']}"><meta property="og:description" content="{e['intro']}"><meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}/assets/brand/mavo-share-v38.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}/assets/brand/mavo-share-v38.png">
 <link rel="icon" href="/assets/brand/favicon-v37.svg"><link rel="stylesheet" href="/language-pages.css?v=1">
 <script type="application/ld+json">{json.dumps(schema,ensure_ascii=False)}</script></head>
 <body><header><a class="brand" href="/{lang}/" translate="no"><img src="/assets/brand/symbol-transparent.svg" alt="" width="54" height="54">MAVO</a><nav aria-label="Languages">{links}</nav></header>
