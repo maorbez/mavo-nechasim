@@ -2,7 +2,12 @@
 (function(){
  'use strict';
  async function initHoodMap(opts){
-  const el=document.getElementById(opts.elementId||'hoodMap');if(!el||typeof L==='undefined')return;
+  const el=document.getElementById(opts.elementId||'hoodMap');if(!el)return;
+  // The map libraries load only when the map is close to the screen.
+  if(typeof L==='undefined'){
+   if(!window.MavoMapLoader)return;
+   try{await window.MavoMapLoader.near(el);await window.MavoMapLoader.load();}catch{return;}
+  }
   const map=L.map(el,{scrollWheelZoom:true}).setView(opts.center,opts.zoom||14);
   addMavoBasemap(map);
   const session=window.getMavoCatalogSession(),regions=await MavoCatalog.loadMapRegions();

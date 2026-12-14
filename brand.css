@@ -1,9 +1,9 @@
 /* MAVO palette and identity. Layout remains owned by the existing site stylesheet. */
-@font-face{font-family:Heebo;src:url('assets/brand/Heebo.ttf');font-weight:100 900;font-display:swap}
+@font-face{font-family:Heebo;src:url('assets/brand/Heebo.woff2') format('woff2'),url('assets/brand/Heebo.ttf') format('truetype');font-weight:100 900;font-display:swap}
 :root{--blue:#7C5C1C;--blue-dark:#242424;--blue-mid:#9A762E;--gold:#C8A052;--gold-dark:#AC833B;--dark:#242424;--dark2:#2D2B27;--dark3:#3D3A34;--text:#242424;--text-muted:#6B655B;--light:#F8F3E9;--white:#F8F3E9;--green:#7C5C1C}
 body{background:var(--light)}
 .hero-bg{background:linear-gradient(155deg,#1B1A18 0%,#242424 55%,#2E2B25 100%)!important}
-.hero-bg::after{content:"";position:absolute;inset:auto 0 26px 0;height:250px;background:url('assets/brand/mavo-skyline-night.png') center bottom/min(1440px,100%) auto no-repeat;opacity:.46;pointer-events:none}
+.hero-bg::after{content:"";position:absolute;inset:auto 0 26px 0;height:250px;background:url('assets/brand/mavo-skyline-night.webp') center bottom/min(1440px,100%) auto no-repeat;opacity:.46;pointer-events:none}
 .hero-overlay{background:radial-gradient(ellipse at 50% 24%,#C8A05226,transparent 62%)}
 .shape-2{background:#C8A05224}
 .navbar.scrolled,.mobile-menu{background:#F8F3E9FA}
@@ -23,7 +23,7 @@ body{background:var(--light)}
 .area-card .hood-card-body{background:transparent}.area-card .hood-card-name,.area-card .hood-card-stat{color:#242C28}
 .area-card .hood-card-body{transform:none}.area-card .hood-card-stat{opacity:1}
 body[data-city] .hero-bg{background:var(--area-color,#E8DDC7)!important}
-body[data-city] .hero-bg::after{background-image:url('assets/brand/mavo-skyline-cream.png');height:190px;bottom:22px;opacity:.42}
+body[data-city] .hero-bg::after{background-image:url('assets/brand/mavo-skyline-cream.webp');height:190px;bottom:22px;opacity:.42}
 body[data-city] .hero-overlay{background:transparent}
 body[data-city] .hero-title,body[data-city] .hero-subtitle,body[data-city] .hood-breadcrumb,body[data-city] .hood-breadcrumb a{color:#242C28}
 body[data-city] .hero-badge{color:#242C28;background:#FFFFFF55;border-color:#242C2825}
@@ -306,7 +306,7 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .prop-photos-pending{position:absolute;inset:auto 12px 10px 34px;padding:6px 10px;border-radius:999px;background:#F8F3E9EC;color:#242424;border:1px solid #C9BCA8;font:600 12px/1.4 Heebo,sans-serif;text-align:center;pointer-events:none}
 
 /* Verified MAVO Tel Aviv buildings skyline anchored cleanly where space allows. */
-.mavo-home-sections #services{background-color:#F8F3E9;background-image:url('assets/brand/mavo-skyline-cream.png');background-repeat:no-repeat;background-position:center bottom;background-size:min(1260px,100%) auto;padding-bottom:210px}
+.mavo-home-sections #services{background-color:#F8F3E9;background-image:url('assets/brand/mavo-skyline-cream.webp');background-repeat:no-repeat;background-position:center bottom;background-size:min(1260px,100%) auto;padding-bottom:210px}
 @media(max-width:768px){
  .hero-bg::after{height:140px;bottom:24px;opacity:.42}
  .mavo-home-sections #services{padding-bottom:118px;background-size:min(680px,100%) auto}

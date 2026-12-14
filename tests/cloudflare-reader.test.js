@@ -103,3 +103,56 @@ test('public site retires no-op lead backup and local admin authority while keep
   assert.match(looking,/https:\/\/forms\.mavorealestate\.com\/public\/search-requests/);
   assert.match(looking,/data\.saved!==true/);
 });
+
+// The page asks for the catalog while it is still downloading; the reader may use that answer once.
+function earlyBrowser(early, onFetch) {
+  const window={MavoMedia:media,MAVO_CATALOG_API_ORIGIN:'https://catalog.example.test',MAVO_EARLY_CATALOG:early,
+    fetch:async url=>{onFetch(url);return response([row({title:'מענה חדש'})]);}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../db'),'utf8'),{window,URL,AbortController,setTimeout,clearTimeout});
+  return window;
+}
+const earlyUrl='https://catalog.example.test/api/properties';
+test('an early page-load answer is validated, used once and reported with its own request time', async () => {
+  let fetches=0;const started=Date.now()-800;
+  const window=earlyBrowser({url:earlyUrl,started,response:Promise.resolve(response([row()]))},()=>fetches++);
+  const first=await window.loadMavoProperties({renderStatus:false});
+  assert.equal(fetches,0);assert.equal(first.properties[0].title,'נכס ציבורי');assert.equal(first.requestedAt,started);assert.equal(window.MAVO_EARLY_CATALOG,null);
+  const second=await window.loadMavoProperties({renderStatus:false});
+  assert.equal(fetches,1);assert.equal(second.properties[0].title,'מענה חדש');assert.equal(second.requestedAt,undefined);
+  const invalid=earlyBrowser({url:earlyUrl,started:Date.now(),response:Promise.resolve(response([row({customer_phone:'private'})]))},()=>fetches++);
+  const refused=await invalid.loadMavoProperties({renderStatus:false});
+  assert.equal(refused.source,'unavailable');assert.equal(refused.properties.length,0);
+});
+test('a stale, mismatched or failed early answer is ignored and a fresh request is made', async () => {
+  const cases=[
+    {url:earlyUrl,started:Date.now()-6000,response:Promise.resolve(response([row()]))},
+    {url:'https://other.example.test/api/properties',started:Date.now(),response:Promise.resolve(response([row()]))},
+    {url:earlyUrl,started:Date.now(),response:Promise.reject(new Error('offline'))},
+    {url:earlyUrl,started:Date.now(),response:Promise.resolve({ok:false,status:503})},
+    {url:earlyUrl,started:Date.now()+60000,response:Promise.resolve(response([row()]))},
+  ];
+  for(const early of cases){
+    early.response.catch(()=>{});let fetches=0;
+    const window=earlyBrowser(early,url=>{fetches++;assert.equal(url,earlyUrl);});
+    const result=await window.loadMavoProperties({renderStatus:false});
+    assert.equal(fetches,1);assert.equal(result.properties[0].title,'מענה חדש');assert.equal(result.requestedAt,undefined);
+  }
+});
+test('the session ages an early answer from its request, never from the later refresh', async () => {
+  let time=100000;const timers=[];
+  const session=db.createCatalogSession({now:()=>time,setTimeout:(fn,ms)=>{timers.push(ms);return timers.length;},clearTimeout(){},
+    load:async()=>({properties:[],degraded:false,requestedAt:time-4000})});
+  await session.refresh();
+  assert.equal(session.current.degraded,false);assert.equal(timers[0],56000,'expires 60 seconds after the early request');
+  const old=db.createCatalogSession({now:()=>time,setTimeout(){},clearTimeout(){},load:async()=>({properties:[],degraded:false,requestedAt:time-61000})});
+  await old.refresh();assert.equal(old.current.degraded,true);
+});
+test('the early request is public, keyless and silent on a hidden or offline page', () => {
+  const code=fs.readFileSync(require.resolve('../public-catalog-config.js'),'utf8');
+  const run=(hidden,onLine)=>{const calls=[];const window={document:{hidden},navigator:{onLine},fetch:(url,init)=>{calls.push({url,init});return Promise.resolve(response([]));}};vm.runInNewContext(code,{window,Date});return {window,calls};};
+  const shown=run(false,true);
+  assert.equal(shown.calls.length,1);assert.equal(shown.calls[0].url,'https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev/api/properties');
+  assert.deepEqual(JSON.parse(JSON.stringify(shown.calls[0].init)),{cache:'no-store',credentials:'omit',redirect:'error',headers:{Accept:'application/json'}});
+  assert.equal(shown.window.MAVO_EARLY_CATALOG.url,shown.calls[0].url);
+  for(const [hidden,onLine] of [[true,true],[false,false]]){const quiet=run(hidden,onLine);assert.equal(quiet.calls.length,0);assert.equal(quiet.window.MAVO_EARLY_CATALOG,undefined);}
+});

@@ -53,11 +53,11 @@
         const fallback = safeMedia.find(value => !videoPattern.test(value));
         if (videoPattern.test(url) && fallback) {
           const image = document.createElement('img'); image.alt = property.title || 'תמונת הנכס';
-          image.onerror = () => image.remove(); photo.appendChild(image); window.MavoPhoto.setSource(image, fallback);
+          image.onerror = () => image.remove(); photo.appendChild(image); window.MavoPhoto.setSource(image, fallback, {fit:true});
         }
       };
       photo.appendChild(media);
-      if (media.tagName === 'IMG') window.MavoPhoto.setSource(media, url);
+      if (media.tagName === 'IMG') window.MavoPhoto.setSource(media, url, {fit:true});
     }
     }
     const body = document.createElement('div'); body.className = 'mavo-map-preview-body';

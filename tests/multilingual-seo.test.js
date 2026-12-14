@@ -35,13 +35,17 @@ test('explicit catalog language preserves query IDs, initializes translation and
   for (const [choice, expected] of [['en', 'en'], ['ar', 'ar'], ['he', 'iw'], ['invalid', undefined]]) {
     const stored = new Map();
     const listeners = [];
-    const nodes = [];
+    const nodes = [], created = [];
     const document = {
       cookie: '',
       addEventListener: (name, callback) => { if (name === 'DOMContentLoaded') listeners.push(callback); },
       querySelectorAll: () => [],
       querySelector: () => null,
-      createElement: () => ({ setAttribute() {}, addEventListener() {}, appendChild() {}, classList:{toggle(){}}, style: {} }),
+      createElement: () => {
+        const node = { handlers: {}, setAttribute() {}, addEventListener(type, fn) { this.handlers[type] = fn; }, appendChild() {}, classList:{toggle(){}}, style: {} };
+        created.push(node);
+        return node;
+      },
       body: { appendChild: node => nodes.push(node) },
     };
     const location = { search: `?prop=40&lang=${choice}` };
@@ -49,7 +53,17 @@ test('explicit catalog language preserves query IDs, initializes translation and
     listeners.forEach(fn => fn());
     assert.equal(stored.get('globes_lang'), expected);
     assert.equal(location.search, `?prop=40&lang=${choice}`);
-    assert.equal(nodes.filter(n => n.src).length, 1);
+    const scripts = () => nodes.filter(n => n.src).length;
+    if (expected && expected !== 'iw') {
+      assert.equal(scripts(), 1, 'a chosen language translates at once');
+    } else {
+      // A Hebrew visit does not pay for the translation script until the language menu is touched.
+      assert.equal(scripts(), 0);
+      const toggle = created.find(node => node.className === 'mavo-language-toggle');
+      toggle.handlers.pointerenter();
+      toggle.handlers.click();
+      assert.equal(scripts(), 1, 'touching the menu loads translation exactly once');
+    }
   }
 });
 

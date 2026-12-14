@@ -56,17 +56,18 @@
     const urls=imageCandidates(selection,options.item||selection.cover);if(!urls.length)return null;
     const image=host.ownerDocument.createElement('img');image.alt=options.alt||'תמונת הנכס';image.className=options.className||'';image.loading=options.loading||'lazy';image.referrerPolicy='no-referrer';let index=0;
     const photo=host.ownerDocument.defaultView.MavoPhoto;
-    function showSource(){photo.setSource(image,urls[index]);options.onSource?.(urls[index]);}
+    // Cards, map previews and lists draw at the size shown; only the gallery asks for full size.
+    function showSource(){photo.setSource(image,urls[index],{fit:!options.full});options.onSource?.(urls[index]);}
     image.addEventListener('load',()=>{if(host.contains(image))options.onLoad?.(image);});
     image.addEventListener('error',()=>{if(!host.contains(image))return;index++;if(index<urls.length){showSource();}else{image.remove();options.onUnavailable?.();}});
     host.appendChild(image);showSource();return image;
   }
   function mountGalleryItem(host,selection,item,options={}){
     host.replaceChildren();if(!item)return null;
-    if(item.type==='image')return mountStill(host,selection,{...options,item,loading:'eager',onUnavailable(){const notice=host.ownerDocument.createElement('span');notice.textContent='התמונה אינה זמינה כרגע';host.appendChild(notice);options.onUnavailable?.();}});
+    if(item.type==='image')return mountStill(host,selection,{...options,item,loading:'eager',full:true,onUnavailable(){const notice=host.ownerDocument.createElement('span');notice.textContent='התמונה אינה זמינה כרגע';host.appendChild(notice);options.onUnavailable?.();}});
     const video=host.ownerDocument.createElement('video');video.controls=true;video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='metadata';video.style.cssText='width:100%;height:100%;object-fit:contain;background:#242424;display:block';video.setAttribute('aria-label','סרטון הנכס');if(item.poster_url)host.ownerDocument.defaultView.MavoPhoto.setPoster(video,item.poster_url);
     video.addEventListener('loadedmetadata',()=>{if(host.contains(video))options.onLoad?.(video);});
-    video.addEventListener('error',()=>{if(!host.contains(video))return;host.replaceChildren();mountStill(host,selection,{...options,item,loading:'eager'});const notice=host.ownerDocument.createElement('div');notice.className='gallery-media-notice';notice.textContent='הסרטון אינו זמין כרגע';host.appendChild(notice);},{once:true});
+    video.addEventListener('error',()=>{if(!host.contains(video))return;host.replaceChildren();mountStill(host,selection,{...options,item,loading:'eager',full:true});const notice=host.ownerDocument.createElement('div');notice.className='gallery-media-notice';notice.textContent='הסרטון אינו זמין כרגע';host.appendChild(notice);},{once:true});
     host.appendChild(video);video.src=deliveryUrl(item.url);return video;
   }
   function mountGallery(host,thumbs,selection,options={}){

@@ -1313,28 +1313,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     propId = null;
     if (found && currentPropertyId === null) openPropertyModal(found);
   });
-  const [regions]=await Promise.all([MavoCatalog.loadMapRegions(),session.refresh()]);mapRegions=regions;
-  if(map)renderMapCatalog(properties);
-  setupHeroSearch(properties);
-  applyCatalogFilters();
-
-  // Lazy-init the map only when it scrolls into view (keeps initial load + hero smooth)
+  // The map needs its libraries and the area catalog, about half a megabyte together.
+  // Both wait until the map is close to the screen, so the listings never wait for them.
   const mapEl = document.getElementById('mainMap');
   if (mapEl) {
-    if ('IntersectionObserver' in window) {
-      let mapInited = false;
-      const mapObserver = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && !mapInited) {
-          mapInited = true;
-          initMap(properties);
-          mapObserver.disconnect();
-        }
-      }, { rootMargin: '250px' });
-      mapObserver.observe(mapEl);
-    } else {
-      initMap(properties);
-    }
+    const startMap = async () => {
+      const loader = window.MavoMapLoader;
+      const [regions] = await Promise.all([MavoCatalog.loadMapRegions(), loader ? loader.load() : null]);
+      mapRegions = regions;
+      if (!map) initMap(properties);
+    };
+    const whenNear = window.MavoMapLoader ? window.MavoMapLoader.near(mapEl) : Promise.resolve();
+    whenNear.then(startMap).catch(() => {});
   }
+  await session.refresh();
+  setupHeroSearch(properties);
+  applyCatalogFilters();
 
   // Extract gold from logo (remove blue background via Canvas)
   // Brand SVGs are rendered without destructive canvas recoloring.

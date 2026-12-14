@@ -11,6 +11,16 @@
   const rendered = new Map();
   const RENDERED_LIMIT = 48;
   const MAX_SIDE = 1600;
+  // Media is never stored by the browser, so each original is downloaded once per page
+  // and shared by its card, its thumbnail and the gallery.
+  const sources = new Map();
+  const SOURCE_LIMIT = 32;
+  // Cards and thumbnails are drawn at the size they are shown, in steps of this many pixels.
+  const SIZE_STEP = 160;
+  // A few photos at a time, so the ones on screen finish first instead of all finishing late.
+  const MAX_ACTIVE = 6;
+  const waiting = [];
+  let active = 0;
 
   function geometry(width, height) {
     return {
@@ -62,29 +72,78 @@
     }
   }
 
-  function render(url) {
-    let pending = rendered.get(url);
-    if (pending) rendered.delete(url);
-    else pending = draw(url).catch(error => { rendered.delete(url); throw error; });
-    rendered.set(url, pending);
-    while (rendered.size > RENDERED_LIMIT) rendered.delete(rendered.keys().next().value);
+  function source(url) {
+    let pending = sources.get(url);
+    if (pending) sources.delete(url);
+    else {
+      pending = publicSource(url).then(async image => {
+        // Decode away from the main thread so drawing does not stall scrolling.
+        try { await image.decode?.(); } catch (_) {}
+        return image;
+      });
+      pending.catch(() => { if (sources.get(url) === pending) sources.delete(url); });
+    }
+    sources.set(url, pending);
+    while (sources.size > SOURCE_LIMIT) sources.delete(sources.keys().next().value);
     return pending;
   }
 
-  async function draw(url) {
-    const [source, badge] = await Promise.all([publicSource(url), artwork()]);
+  function pump() {
+    while (active < MAX_ACTIVE && waiting.length) waiting.shift()();
+  }
+
+  // side: longest edge to draw. urgent: a photo the visitor asked for now skips the line.
+  function render(url, side = MAX_SIDE, urgent = false) {
+    let sizes = rendered.get(url);
+    if (sizes) rendered.delete(url);
+    else sizes = new Map();
+    rendered.set(url, sizes);
+    while (rendered.size > RENDERED_LIMIT) rendered.delete(rendered.keys().next().value);
+    let entry;
+    for (const [size, known] of sizes) if (size >= side) { entry = known; break; }
+    if (!entry) {
+      let started = false, begin;
+      const promise = new Promise((resolve, reject) => {
+        begin = () => {
+          if (started) return;
+          started = true; active++;
+          draw(url, side).then(resolve, reject).finally(() => { active--; pump(); });
+        };
+      });
+      entry = { promise, begin };
+      promise.catch(() => { if (sizes.get(side) === entry) sizes.delete(side); });
+      sizes.set(side, entry);
+      waiting.push(begin);
+    }
+    if (urgent) entry.begin();
+    pump();
+    return entry.promise;
+  }
+
+  // The size an element needs on this screen. Unknown layout keeps the full gallery size.
+  function fitted(element) {
+    const box = element.clientWidth ? element : element.parentElement;
+    const shown = Math.max(box?.clientWidth || 0, box?.clientHeight || 0);
+    if (!shown) return MAX_SIDE;
+    const density = Math.min(root.devicePixelRatio || 1, 2);
+    return Math.min(MAX_SIDE, Math.max(SIZE_STEP, Math.ceil(shown * density / SIZE_STEP) * SIZE_STEP));
+  }
+
+  async function draw(url, side) {
+    const [photo, badge] = await Promise.all([source(url), artwork()]);
     const canvas = doc.createElement('canvas');
-    const scale = Math.min(1, MAX_SIDE / Math.max(source.naturalWidth || 1, source.naturalHeight || 1));
-    canvas.width = Math.round(source.naturalWidth * scale);
-    canvas.height = Math.round(source.naturalHeight * scale);
+    const scale = Math.min(1, side / Math.max(photo.naturalWidth || 1, photo.naturalHeight || 1));
+    canvas.width = Math.round(photo.naturalWidth * scale);
+    canvas.height = Math.round(photo.naturalHeight * scale);
     const context = canvas.getContext('2d');
-    if (!context || !source.naturalWidth || !source.naturalHeight) throw new Error('Public photo unavailable');
-    context.drawImage(source, 0, 0, canvas.width, canvas.height);
-    const { side, margin } = geometry(canvas.width, canvas.height);
-    context.drawImage(badge, margin, margin, side, side);
+    if (!context || !photo.naturalWidth || !photo.naturalHeight) throw new Error('Public photo unavailable');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(photo, 0, 0, canvas.width, canvas.height);
+    const { side: badgeSide, margin } = geometry(canvas.width, canvas.height);
+    context.drawImage(badge, margin, margin, badgeSide, badgeSide);
     try {
       return await new Promise((resolve, reject) => {
-        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Public photo unavailable')), 'image/jpeg', 0.9);
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Public photo unavailable')), 'image/jpeg', side < MAX_SIDE ? 0.86 : 0.9);
       });
     } finally {
       canvas.width = canvas.height = 1;
@@ -110,7 +169,7 @@
     states.delete(element);
   }
 
-  function assign(element, url, kind) {
+  function assign(element, url, kind, options) {
     if (!enabled) {
       if (kind === 'background') element.style.backgroundImage = 'url(' + JSON.stringify(url) + ')';
       else element[kind] = url;
@@ -121,12 +180,17 @@
     element.dataset.mavoSourceUrl = url;
     if (kind === 'background') element.style.backgroundImage = 'none';
     else element.removeAttribute(kind);
-    const state = { cancelled: false, blobUrl: null, observer: null };
+    const state = { cancelled: false, blobUrl: null, observer: null, start: null };
     states.set(element, state);
-    const start = async () => {
+    let started = false;
+    const start = state.start = async () => {
+      if (started) return;
+      started = true;
       if (state.observer) state.observer.disconnect();
       try {
-        const blob = await render(url);
+        // Cards, list photos and thumbnails are drawn at the size shown; the gallery stays full size.
+        const side = kind === 'background' || options?.fit ? fitted(element) : MAX_SIDE;
+        const blob = await render(url, side, kind === 'src' && element.loading !== 'lazy');
         if (state.cancelled || states.get(element) !== state) return;
         state.blobUrl = root.URL.createObjectURL(blob);
         element.dataset.mavoPhoto = 'ready';
@@ -142,7 +206,7 @@
     if ((element.loading === 'lazy' || kind === 'background') && root.IntersectionObserver) {
       state.observer = new root.IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) start();
-      }, { rootMargin: '300px' });
+      }, { rootMargin: '1200px 200px' });
       state.observer.observe(element);
     } else start();
   }
@@ -212,11 +276,14 @@
     }).observe(doc.documentElement, { childList: true, subtree: true });
   }
   root.MavoPhoto = {
-    setSource: (image, url) => assign(image, url, 'src'),
+    // options.fit draws at the size shown instead of the full gallery size.
+    setSource: (image, url, options) => assign(image, url, 'src', options),
     setBackground: (element, url) => assign(element, url, 'background'),
     setPoster: (video, url) => assign(video, url, 'poster'),
     // Warm the cache for a photo the visitor is likely to open next.
     prefetch: url => { if (enabled && url) render(url).catch(() => {}); },
+    // Start a waiting (lazy) photo now, before it comes near the screen.
+    warm: element => { states.get(element)?.start?.(); },
     swipe,
     dispose,
     geometry

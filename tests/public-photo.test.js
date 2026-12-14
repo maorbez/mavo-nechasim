@@ -173,3 +173,57 @@ test('a swiped photo follows the finger, slides out, and the next photo slides i
   go(-1); timers.shift()();
   assert.deepEqual(steps, [1, -1]);
 });
+
+test('a list photo is drawn at the size shown, and the gallery reuses that one download at full size', async () => {
+  const f = fixture(), card = { ...f.element(), clientWidth: 380, clientHeight: 285 }, gallery = f.element();
+  f.api.setSource(card, 'room.jpg', { fit: true });
+  f.resolve('room.jpg'); f.resolve('/assets/brand/photo-badge-v5.png'); await f.flush();
+  assert.equal(card.dataset.mavoPhoto, 'ready');
+  assert.deepEqual(f.draws[0].slice(1), [0, 0, 480, 360], 'the next 160px step above a 380px card');
+  f.api.setSource(gallery, 'room.jpg'); await f.flush();
+  assert.equal(gallery.dataset.mavoPhoto, 'ready');
+  assert.deepEqual(f.draws[2].slice(1), [0, 0, 1280, 960], 'the gallery is never downscaled');
+  assert.equal(f.pending.filter(p => p.url === 'room.jpg').length, 1, 'media is not stored by the browser, so the page keeps the one download');
+  // A larger copy that already exists serves a smaller request without drawing again.
+  const thumb = { ...f.element(), clientWidth: 80, clientHeight: 60 };
+  f.api.setBackground(thumb, 'room.jpg'); await f.flush();
+  assert.equal(thumb.dataset.mavoPhoto, 'ready'); assert.equal(f.draws.length, 4);
+});
+
+test('a hidden or unmeasured element keeps the full size, and a dense screen is capped at twice the shown size', async () => {
+  const f = fixture('/', { devicePixelRatio: 3 }), unknown = f.element(), card = { ...f.element(), clientWidth: 360, clientHeight: 270 };
+  f.api.setSource(unknown, 'one.jpg', { fit: true }); f.api.setSource(card, 'two.jpg', { fit: true });
+  f.resolve('one.jpg'); f.resolve('two.jpg'); f.resolve('/assets/brand/photo-badge-v5.png'); await f.flush();
+  assert.deepEqual(f.draws[0].slice(1), [0, 0, 1280, 960]);
+  assert.deepEqual(f.draws[2].slice(1), [0, 0, 800, 600]);
+});
+
+test('waiting photos take turns six at a time, and a photo the visitor opened skips the line', async () => {
+  const f = fixture(), lazy = Array.from({ length: 8 }, () => ({ ...f.element(), loading: 'lazy' }));
+  lazy.forEach((image, index) => f.api.setSource(image, 'card-' + index + '.jpg', { fit: true }));
+  const requested = () => f.pending.map(p => p.url).filter(url => !url.includes('badge'));
+  assert.deepEqual(requested(), [0, 1, 2, 3, 4, 5].map(index => 'card-' + index + '.jpg'));
+  const opened = f.element();
+  f.api.setSource(opened, 'gallery.jpg');
+  assert.equal(requested().at(-1), 'gallery.jpg');
+  f.resolve('card-0.jpg'); f.resolve('/assets/brand/photo-badge-v5.png'); await f.flush();
+  assert.equal(lazy[0].dataset.mavoPhoto, 'ready');
+  assert.ok(!requested().includes('card-6.jpg'), 'the opened photo still counts toward the six');
+  f.resolve('gallery.jpg'); await f.flush();
+  assert.equal(opened.dataset.mavoPhoto, 'ready');
+  assert.ok(requested().includes('card-6.jpg'), 'a finished photo lets the next one start');
+  assert.ok(!requested().includes('card-7.jpg'));
+});
+
+test('a waiting photo starts only near the screen, or earlier when it is warmed, and only once', async () => {
+  const observed = [];
+  class IntersectionObserver { constructor(callback, options) { this.callback = callback; this.options = options; } observe(element) { observed.push(this); } disconnect() { this.disconnected = true; } }
+  const f = fixture('/', { IntersectionObserver }), far = { ...f.element(), loading: 'lazy' }, near = { ...f.element(), loading: 'lazy' };
+  f.api.setSource(far, 'far.jpg', { fit: true }); f.api.setSource(near, 'near.jpg', { fit: true });
+  assert.equal(f.pending.length, 0, 'nothing is downloaded for a card that is far from the screen');
+  assert.equal(observed[0].options.rootMargin, '1200px 200px');
+  f.api.warm(far); f.api.warm(far); observed[0].callback([{ isIntersecting: true }]);
+  observed[1].callback([{ isIntersecting: true }]);
+  assert.deepEqual(f.pending.map(p => p.url).filter(url => !url.includes('badge')), ['far.jpg', 'near.jpg']);
+  f.api.warm(f.element());
+});

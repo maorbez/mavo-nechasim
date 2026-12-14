@@ -159,6 +159,19 @@ The readback response exposes the office save/status, canonical number provenanc
 - Saved snapshots are never a current recovery source; an unavailable live source displays no listings and a visible unavailable-state notice.
 - All public deep links use the canonical public domain (hosted on GitHub Pages) and the exact office number: `?prop=<property_number>`.
 
+### Page loading (2026-12-14)
+
+These rules keep the first screen fast. They change when things load, not what is shown or who may see it.
+
+- `public-catalog-config.js` loads at the top of each catalog page, before the stylesheets, and sends the same keyless `GET /api/properties` while the rest of the page downloads. `db.js` takes that answer once, only while it is under five seconds old, and validates it like its own request. The catalog session counts the 60 second limit from that request. A hidden or offline page sends nothing early.
+- Media is served `no-store`, so `public-photo.js` keeps each downloaded original for the life of the page. A card, its thumbnail and the gallery share one download.
+- Cards, list photos, map previews and thumbnails are drawn at the size shown (up to twice the shown size on dense screens). The gallery and the full-screen viewer stay at the full 1600 pixels. Every drawn copy still carries the MAVO badge.
+- Card photos load when they come within 1200 pixels of the screen, six at a time. The first row is fetched ahead once the page has settled. A photo the visitor opens skips the line.
+- An identical catalog refresh keeps the cards in place. A changed, empty or failed answer still rebuilds or clears them.
+- The map libraries and the area catalog load from `map-loader.js` when a map comes near the screen. Their stylesheets sit in the page with `media="print"` to keep their place in the cascade.
+- Google Translate loads at once for a visitor who chose another language. A Hebrew visit loads it when the language menu is first touched.
+- Heebo is served from this site as WOFF2 and preloaded. The Google Fonts stylesheet is not loaded.
+
 ## Recovery debt
 
 The historical snapshot includes Supabase row `id=23` whose description/extra text mentions `#49`. There is currently no provider-backed Office CRM readback proving that row is property 49. Preserve it as unresolved recovery debt; do not rewrite either identifier from free text.

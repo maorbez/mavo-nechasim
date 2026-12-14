@@ -8,3 +8,21 @@ img[data-mavo-photo="loading"] { visibility: hidden; }
 @media print {
   [data-mavo-photo] { visibility: hidden !important; }
 }
+
+/* While a card photo is on its way, a soft light sweeps across the empty frame. */
+.mavo-card-photo:has(> img[data-mavo-photo="loading"])::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(100deg, transparent, #ffffffb8, transparent);
+  transform: translateX(-130%);
+  animation: mavo-photo-wait 1.3s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes mavo-photo-wait { to { transform: translateX(240%); } }
+@media (prefers-reduced-motion: reduce) {
+  .mavo-card-photo:has(> img[data-mavo-photo="loading"])::before { animation: none; }
+}

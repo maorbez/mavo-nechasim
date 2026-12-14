@@ -135,31 +135,44 @@
       node.setAttribute('translate', 'no');
       if (language && language !== 'iw') node.textContent = 'MAVO';
     });
-    // Existing homepage/neighborhood translation owns its own initialization.
-    if (typeof window.googleTranslateElementInit === 'function') return;
-    var host = document.createElement('div');
-    host.id = 'google_translate_element';
-    host.setAttribute('translate', 'no');
-    host.style.cssText = 'position:absolute;opacity:0;pointer-events:none';
-    document.body.appendChild(host);
-    window.mavoCatalogTranslateInit = function () {
-      new google.translate.TranslateElement({pageLanguage:'iw', includedLanguages:'en,fr,de,es,ar,iw', autoDisplay:false}, host.id);
-      if (!language || language === 'iw' || !supported.includes(language)) return;
-      var attempts = 0;
-      var timer = setInterval(function () {
-        var combo = document.querySelector('.goog-te-combo');
-        if (combo) {
-          clearInterval(timer);
-          combo.value = language;
-          combo.dispatchEvent(new Event('change'));
-          document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-          document.documentElement.lang = language;
-          document.documentElement.classList.toggle('site-ltr', language !== 'ar');
-        } else if (++attempts >= 30) clearInterval(timer);
-      }, 200);
-    };
-    var script = document.createElement('script');
-    script.src = 'https://translate.google.com/translate_a/element.js?cb=mavoCatalogTranslateInit';
-    document.body.appendChild(script);
+    // The homepage and neighborhood pages bring their own translation setup; other pages get this one.
+    var callback = 'googleTranslateElementInit';
+    if (typeof window.googleTranslateElementInit !== 'function') {
+      callback = 'mavoCatalogTranslateInit';
+      var host = document.createElement('div');
+      host.id = 'google_translate_element';
+      host.setAttribute('translate', 'no');
+      host.style.cssText = 'position:absolute;opacity:0;pointer-events:none';
+      document.body.appendChild(host);
+      window.mavoCatalogTranslateInit = function () {
+        new google.translate.TranslateElement({pageLanguage:'iw', includedLanguages:'en,fr,de,es,ar,iw', autoDisplay:false}, host.id);
+        if (!language || language === 'iw' || !supported.includes(language)) return;
+        var attempts = 0;
+        var timer = setInterval(function () {
+          var combo = document.querySelector('.goog-te-combo');
+          if (combo) {
+            clearInterval(timer);
+            combo.value = language;
+            combo.dispatchEvent(new Event('change'));
+            document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+            document.documentElement.lang = language;
+            document.documentElement.classList.toggle('site-ltr', language !== 'ar');
+          } else if (++attempts >= 30) clearInterval(timer);
+        }, 200);
+      };
+    }
+    // Translation is a large outside script that only visitors reading another language use.
+    // A Hebrew visit loads it when the language menu is first touched, so the page never waits for it.
+    var requested = false;
+    function loadTranslate() {
+      if (requested) return;
+      requested = true;
+      var script = document.createElement('script');
+      script.src = 'https://translate.google.com/translate_a/element.js?cb=' + callback;
+      document.body.appendChild(script);
+    }
+    var translated = /(?:^|;\s*)googtrans=\/[^;\/]*\/(?!iw(?:;|$))[^;]/.test(String(document.cookie || ''));
+    if ((language && language !== 'iw') || translated) loadTranslate();
+    else ['pointerenter', 'focus', 'click'].forEach(function (type) { toggle.addEventListener(type, loadTranslate); });
   });
 })();

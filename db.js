@@ -113,6 +113,24 @@
     }
   }
 
+  // public-catalog-config.js may have requested the catalog while the page was still downloading.
+  // That answer is taken once and only while it is seconds old; otherwise a fresh request is made.
+  const EARLY_CATALOG_MS = 5000;
+  function earlyCatalogResponse(url, timeoutMs) {
+    const early = root && root.MAVO_EARLY_CATALOG;
+    if (!early) return null;
+    root.MAVO_EARLY_CATALOG = null;
+    const age = Date.now() - early.started;
+    if (early.url !== url || !(age >= 0 && age < EARLY_CATALOG_MS) || !early.response || typeof early.response.then !== 'function') return null;
+    return new Promise(function (resolve) {
+      const timer = setTimeout(function () { resolve(null); }, timeoutMs);
+      early.response.then(function (response) {
+        clearTimeout(timer);
+        resolve(response && response.ok ? { response: response, requestedAt: early.started } : null);
+      }, function () { clearTimeout(timer); resolve(null); });
+    });
+  }
+
   function catalogProvider(options) {
     const provider = options.provider || (root && root.MAVO_CATALOG_PROVIDER) || 'cloudflare';
     if (!['cloudflare', 'supabase'].includes(provider)) throw new Error('Unsupported public catalog provider');
@@ -209,20 +227,27 @@
       const origin = opts.apiOrigin !== undefined ? opts.apiOrigin : root && root.MAVO_CATALOG_API_ORIGIN;
       url = catalogApiOrigin(origin) + '/api/properties';
     }
-    const response = await fetchWithTimeout(fetchImpl, url, {
+    const timeoutMs = opts.timeoutMs || 8000;
+    // Without an early answer the request below still leaves synchronously, as every subscriber expects.
+    const waiting = provider === 'cloudflare' && !opts.fetchImpl ? earlyCatalogResponse(url, timeoutMs) : null;
+    const early = waiting ? await waiting : null;
+    const response = early ? early.response : await fetchWithTimeout(fetchImpl, url, {
       cache: 'no-store', credentials: 'omit', redirect: 'error', headers
-    }, opts.timeoutMs || 8000);
+    }, timeoutMs);
     if (!response.ok) throw new Error('Public catalog ' + response.status);
     const data = await response.json();
     if (!Array.isArray(data) || data.length > 1000) throw new Error('Public catalog returned an invalid property list');
     const ids = new Set();
-    return data.map(function (row) {
+    const properties = data.map(function (row) {
       if (provider === 'cloudflare') validatePublicProjection(row);
       const property = mapDbRow(row);
       if (property.active !== true || ids.has(property.id)) throw new Error('Public catalog returned inactive or duplicate rows');
       ids.add(property.id);
       return property;
     }).sort((a, b) => a.id - b.id);
+    // An early answer is older than the refresh that used it; the session counts its age from here.
+    if (early) Object.defineProperty(properties, 'requestedAt', { value: early.requestedAt });
+    return properties;
   }
 
   function renderPropertyDataStatus(result) {
@@ -251,8 +276,10 @@
     const liveLoader = opts.fetchLive || function () { return fetchPropertiesFromDB(opts); };
     let result;
     try {
-      const properties = verifiedPropertyList(await liveLoader());
+      const live = await liveLoader();
+      const properties = verifiedPropertyList(live);
       result = { properties, source: catalogProvider(opts), degraded: false, error: null };
+      if (Number.isFinite(live.requestedAt)) result.requestedAt = live.requestedAt;
     } catch (error) {
       // Privacy choices may have changed since any snapshot/cache was created.
       // Without current server authorization, never revive old public addresses.
@@ -280,9 +307,11 @@
       const finish=value=>{
         if(own!==generation)return current;
         cancel(expiry);
-        const result=value&&!value.degraded&&Array.isArray(value.properties)&&now()-started<60000?value:empty();
+        // An answer requested before this refresh began (the early page-load request) ages from its own request.
+        const began=value&&Number.isFinite(value.requestedAt)?Math.min(started,value.requestedAt):started;
+        const result=value&&!value.degraded&&Array.isArray(value.properties)&&now()-began<60000?value:empty();
         publish(result);
-        if(!result.degraded)expiry=later(()=>publish(empty()),Math.max(0,60000-(now()-started)));
+        if(!result.degraded)expiry=later(()=>publish(empty()),Math.max(0,60000-(now()-began)));
         renewal=later(()=>refresh(),45000);return current;
       };
       // Start synchronously so all subscribers reuse this exact request.
