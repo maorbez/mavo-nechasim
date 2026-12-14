@@ -73,7 +73,8 @@ function updatePublicCatalog(result) {
   }
   const scope={city:document.body.dataset.city||'',hood:document.body.dataset.hood||''};
   const scoped=properties.filter(p=>MavoCatalog.inScope(p,scope));
-  renderPropertiesGrid(scoped);buildNeighborhoodFilters(scoped);applyCatalogFilters();
+  // A background refresh keeps the pages the visitor already loaded; only a filter starts over.
+  renderPropertiesGrid(scoped);buildNeighborhoodFilters(scoped);applyCatalogFilters({keepPages:true});
   renderMapCatalog(properties);
 }
 
@@ -220,7 +221,8 @@ function filterByCity(el, city) {
   el.classList.add('active'); applyCatalogFilters();
 }
 const catalogFilters = { type: 'all', city: '', hood: '' };
-function applyCatalogFilters() {
+function applyCatalogFilters(options) {
+  const keepPages = !!(options && options.keepPages === true);
   let count = 0;
   document.querySelectorAll('.prop-card').forEach(card => {
     const p = card._propData || {type:card.dataset.type, location:card.dataset.location, hood:card.dataset.hood};
@@ -230,7 +232,7 @@ function applyCatalogFilters() {
   const empty = document.getElementById('catalogEmpty');
   if(empty) empty.hidden = count > 0 || catalogLoading;
   document.getElementById("searchRequestCta")?.classList.toggle("no-results", count === 0 && !catalogLoading);
-  syncPagination();
+  syncPagination(keepPages);
   if(window.dispatchEvent)window.dispatchEvent(new CustomEvent('mavo:catalog-filter',{detail:{...catalogFilters}}));
 }
 function buildNeighborhoodFilters(props) {
@@ -1272,15 +1274,17 @@ function loadMoreCards() {
   if (e >= _allCards.length) { const b = document.getElementById('loadMoreBtn'); if (b) b.remove(); }
 }
 
-// Re-paginate after a filter — keeps filter (.hidden) and pagination (.pg-hidden) independent
-function syncPagination() {
+// Re-paginate after a filter — keeps filter (.hidden) and pagination (.pg-hidden) independent.
+// keepPages: a catalog refresh keeps as many pages open as the visitor already loaded.
+function syncPagination(keepPages) {
+  const pages = keepPages ? Math.max(1, _page) : 1;
   document.querySelectorAll('.prop-card').forEach(c => c.classList.remove('pg-hidden'));
   _allCards = Array.from(document.querySelectorAll('.prop-card')).filter(c => !c.classList.contains('hidden'));
-  _allCards.forEach((c, i) => { c.classList.toggle('pg-hidden', i >= PAGE_SIZE); });
-  _page = 1;
+  _allCards.forEach((c, i) => { c.classList.toggle('pg-hidden', i >= pages * PAGE_SIZE); });
+  _page = pages;
   const ex = document.getElementById('loadMoreBtn');
   if (ex) ex.remove();
-  if (_allCards.length > PAGE_SIZE) _addLoadMoreBtn();
+  if (_allCards.length > pages * PAGE_SIZE) _addLoadMoreBtn();
 }
 
 function initLazySections() {
