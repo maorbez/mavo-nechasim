@@ -227,3 +227,17 @@ test('a waiting photo starts only near the screen, or earlier when it is warmed,
   assert.deepEqual(f.pending.map(p => p.url).filter(url => !url.includes('badge')), ['far.jpg', 'near.jpg']);
   f.api.warm(f.element());
 });
+
+test('queued downloads skip removed cards and prioritize the new viewport', async () => {
+  const f=fixture('/',{innerWidth:390,innerHeight:844});
+  const cards=Array.from({length:9},(_,i)=>({...f.element(),loading:'lazy',isConnected:true,
+    getBoundingClientRect:()=>({top:i===8?20:1000,bottom:1300,left:10,right:370})}));
+  cards.forEach((card,i)=>f.api.setSource(card,i+'.jpg'));
+  cards[6].isConnected=false;
+  f.resolve('0.jpg');f.resolve('/assets/brand/photo-badge-v5.png');await f.flush();
+  assert.equal(f.pending.at(-1).url,'8.jpg');
+  f.resolve('1.jpg');await f.flush();
+  assert.equal(f.pending.at(-1).url,'7.jpg');
+  assert.ok(!f.pending.some(p=>p.url==='6.jpg'));
+  assert.equal(cards[0].loading,'eager');
+});

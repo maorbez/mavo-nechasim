@@ -100,35 +100,35 @@
     };
   }
 
-  async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
-    if (typeof fetchImpl !== 'function') throw new Error('Fetch is unavailable');
-    if (typeof AbortController === 'undefined') return fetchImpl(url, init);
-
-    const controller = new AbortController();
-    const timer = setTimeout(function () { controller.abort(); }, timeoutMs);
+  // Keep the deadline active while reading the body, even for transports that ignore abort.
+  async function readCatalog(request, timeoutMs, controller) {
+    let timer;
     try {
-      return await fetchImpl(url, Object.assign({}, init, { signal: controller.signal }));
-    } finally {
-      clearTimeout(timer);
-    }
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller?.abort();
+          reject(new Error('Catalog timeout'));
+        }, timeoutMs);
+      });
+      const body = request.then(response => {
+        if (!response.ok) throw new Error('Public catalog ' + response.status);
+        return response.json();
+      });
+      return await Promise.race([body, deadline]);
+    } finally { clearTimeout(timer); }
   }
 
-  // public-catalog-config.js may have requested the catalog while the page was still downloading.
-  // That answer is taken once and only while it is seconds old; otherwise a fresh request is made.
-  const EARLY_CATALOG_MS = 5000;
-  function earlyCatalogResponse(url, timeoutMs) {
-    const early = root && root.MAVO_EARLY_CATALOG;
-    if (!early) return null;
+  async function earlyCatalogResponse(url, timeoutMs) {
+    const early = root.MAVO_EARLY_CATALOG;
     root.MAVO_EARLY_CATALOG = null;
-    const age = Date.now() - early.started;
-    if (early.url !== url || !(age >= 0 && age < EARLY_CATALOG_MS) || !early.response || typeof early.response.then !== 'function') return null;
-    return new Promise(function (resolve) {
-      const timer = setTimeout(function () { resolve(null); }, timeoutMs);
-      early.response.then(function (response) {
-        clearTimeout(timer);
-        resolve(response && response.ok ? { response: response, requestedAt: early.started } : null);
-      }, function () { clearTimeout(timer); resolve(null); });
-    });
+    const age = () => Date.now() - early.started;
+    try {
+      if (early.url !== url || early.cancelled || !(age() >= 0 && age() < 5000)) return null;
+      const data = await readCatalog(early.response, Math.min(timeoutMs, 5000 - age()));
+      if (early.cancelled || !(age() >= 0 && age() < 5000)) return null;
+      return { data, requestedAt: early.started };
+    } catch { return null; }
+    finally { early.cleanup?.(); }
   }
 
   function catalogProvider(options) {
@@ -229,13 +229,17 @@
     }
     const timeoutMs = opts.timeoutMs || 8000;
     // Without an early answer the request below still leaves synchronously, as every subscriber expects.
-    const waiting = provider === 'cloudflare' && !opts.fetchImpl ? earlyCatalogResponse(url, timeoutMs) : null;
+    const waiting = provider === 'cloudflare' && !opts.fetchImpl && root?.MAVO_EARLY_CATALOG ? earlyCatalogResponse(url, timeoutMs) : null;
     const early = waiting ? await waiting : null;
-    const response = early ? early.response : await fetchWithTimeout(fetchImpl, url, {
-      cache: 'no-store', credentials: 'omit', redirect: 'error', headers
-    }, timeoutMs);
-    if (!response.ok) throw new Error('Public catalog ' + response.status);
-    const data = await response.json();
+    let data;
+    if (early) data = early.data;
+    else {
+      if (waiting && (root.document?.hidden || root.navigator?.onLine === false)) throw new Error('Catalog paused');
+      const controller = typeof AbortController === 'undefined' ? null : new AbortController();
+      data = await readCatalog(fetchImpl(url, {
+        cache: 'no-store', credentials: 'omit', redirect: 'error', headers, signal: controller?.signal
+      }), timeoutMs, controller);
+    }
     if (!Array.isArray(data) || data.length > 1000) throw new Error('Public catalog returned an invalid property list');
     const ids = new Set();
     const properties = data.map(function (row) {
@@ -312,7 +316,7 @@
         const result=value&&!value.degraded&&Array.isArray(value.properties)&&now()-began<60000?value:empty();
         publish(result);
         if(!result.degraded)expiry=later(()=>publish(empty()),Math.max(0,60000-(now()-began)));
-        renewal=later(()=>refresh(),45000);return current;
+        renewal=later(()=>refresh(),result.degraded?45000:Math.max(0,45000-(now()-began)));return current;
       };
       // Start synchronously so all subscribers reuse this exact request.
       try{pending=Promise.resolve(load()).then(finish,()=>finish(empty()));}catch{pending=Promise.resolve(finish(empty()));}
@@ -329,7 +333,7 @@
       const resume=()=>{if(!root.document.hidden&&!offline())catalogSession.refresh();else catalogSession.pause(!offline());};
       root.document.addEventListener('visibilitychange',resume);
       root.addEventListener('offline',()=>catalogSession.pause());root.addEventListener('online',resume);
-      root.addEventListener('pagehide',()=>catalogSession.pause(true));root.addEventListener('pageshow',resume);
+      root.addEventListener('pagehide',()=>catalogSession.pause(true));root.addEventListener('pageshow',event=>{if(event.persisted)resume();});
       resume();
     }
     return catalogSession;

@@ -27,17 +27,22 @@
       const node = doc.createElement('script');
       node.src = src;
       node.async = false; // fetched together, run in the listed order
-      node.onload = resolve;
-      node.onerror = () => reject(new Error('Map library unavailable'));
+      const fail = () => {
+        root.clearTimeout(timer);
+        node.remove();
+        reject(new Error('Map library unavailable'));
+      };
+      const timer = root.setTimeout(fail, 18000);
+      node.onload = () => { root.clearTimeout(timer); resolve(); };
+      node.onerror = fail;
       doc.head.appendChild(node);
     });
   }
 
   function load() {
-    if (root.L && root.addMavoBasemap) return Promise.resolve();
-    if (!pending) {
-      pending = Promise.all([styles(), ...SCRIPTS.map(script)]).catch(error => { pending = null; throw error; });
-    }
+    if (pending) return pending;
+    if (root.L?.maplibreGL && root.addMavoBasemap) return styles();
+    pending = Promise.all([styles(), ...SCRIPTS.map(script)]).catch(error => { pending = null; throw error; });
     return pending;
   }
 

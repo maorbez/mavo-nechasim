@@ -169,10 +169,15 @@
       requested = true;
       var script = document.createElement('script');
       script.src = 'https://translate.google.com/translate_a/element.js?cb=' + callback;
+      script.onerror = function () {
+        requested = false;
+        script.remove();
+        toggle.title = 'טעינת התרגום נכשלה. לחצו כדי לנסות שוב';
+      };
       document.body.appendChild(script);
     }
     var translated = /(?:^|;\s*)googtrans=\/[^;\/]*\/(?!iw(?:;|$))[^;]/.test(String(document.cookie || ''));
     if ((language && language !== 'iw') || translated) loadTranslate();
-    else ['pointerenter', 'focus', 'click'].forEach(function (type) { toggle.addEventListener(type, loadTranslate); });
+    ['pointerenter', 'focus', 'click'].forEach(function (type) { toggle.addEventListener(type, loadTranslate); });
   });
 })();

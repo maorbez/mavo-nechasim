@@ -55,6 +55,7 @@ test('browser lifecycle shares one controller, clears hidden/offline and revalid
  const s=window.getMavoCatalogSession();assert.equal(window.getMavoCatalogSession(),s);assert.equal(requests.length,1);
  window.document.hidden=true;docEvents.visibilitychange();requests[0]({ok:true,json:async()=>[]});await new Promise(r=>setImmediate(r));assert.equal(s.current.degraded,true);
  window.document.hidden=false;docEvents.visibilitychange();assert.equal(requests.length,2);requests[1]({ok:true,json:async()=>[]});await new Promise(r=>setImmediate(r));assert.equal(s.current.degraded,false);
+ events.pageshow({persisted:false});assert.equal(requests.length,2);
  window.navigator.onLine=false;events.offline();const offlineRefresh=s.refresh();assert.equal(requests.length,2);await offlineRefresh;assert.equal(s.current.degraded,true);
  window.navigator.onLine=true;events.online();assert.equal(requests.length,3);events.pagehide();events.pageshow({persisted:true});assert.equal(requests.length,4);requests[3]({ok:true,json:async()=>[]});await new Promise(r=>setImmediate(r));assert.equal(s.current.degraded,false);s.pause();
 });

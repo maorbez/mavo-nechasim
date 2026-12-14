@@ -233,6 +233,7 @@ function applyCatalogFilters(options) {
   if(empty) empty.hidden = count > 0 || catalogLoading;
   document.getElementById("searchRequestCta")?.classList.toggle("no-results", count === 0 && !catalogLoading);
   syncPagination(keepPages);
+  window.mavoCatalogType=catalogFilters.type;
   if(window.dispatchEvent)window.dispatchEvent(new CustomEvent('mavo:catalog-filter',{detail:{...catalogFilters}}));
 }
 function buildNeighborhoodFilters(props) {
@@ -799,7 +800,7 @@ function doSearch() {
   window.location.href='search.html?'+params.toString();
 }
 function setupHeroSearch(props) {
- if(window.MavoRegionDrawer&&document.getElementById('heroRegions')){ensureMainRegionDrawer().catch(()=>{});return;}
+ if(window.MavoRegionDrawer&&document.getElementById('heroRegions')){updateMainRegionSummaries();return;}
  const city=document.getElementById('heroCity'),hood=document.getElementById('heroHood');if(!city||!hood)return;
  const locations=props.map(MavoCatalog.location);
  for(const c of [...new Set(locations.map(l=>l.city).filter(Boolean))])city.add(new Option(c,c));
@@ -926,7 +927,7 @@ function animateCounters() {
   });
 }
 
-const observer = new IntersectionObserver(entries => {
+const observer = window.IntersectionObserver && new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in-view'); });
 }, { threshold: 0.12 });
 
@@ -962,6 +963,7 @@ if (isMobile) {
 }
 
 document.querySelectorAll('.prop-card, .service-card, .agent-card, .testi-card, .why-item').forEach((el, i) => {
+  if (!observer) return;
   el.style.opacity = '0';
   el.style.transform = 'translateY(30px)';
   el.style.transition = `all .5s ease ${isMobile ? 0 : i * 0.06}s`;
@@ -969,7 +971,8 @@ document.querySelectorAll('.prop-card, .service-card, .agent-card, .testi-card, 
 });
 
 const statsSection = document.querySelector('.hero-stats');
-if (statsSection) {
+if (statsSection && !window.IntersectionObserver) animateCounters();
+else if (statsSection) {
   new IntersectionObserver(([e]) => {
     if (e.isIntersecting) animateCounters();
   }, { threshold: 0.5 }).observe(statsSection);
@@ -1288,6 +1291,10 @@ function syncPagination(keepPages) {
 }
 
 function initLazySections() {
+  if (!window.IntersectionObserver) {
+    document.querySelectorAll('section').forEach(el => el.classList.add('lazy-loaded'));
+    return;
+  }
   const obs = new IntersectionObserver(entries => {
     entries.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add("lazy-loaded"); obs.unobserve(e.target); }

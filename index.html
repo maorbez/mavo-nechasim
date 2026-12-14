@@ -139,19 +139,20 @@
   <!-- The catalog and its photos come from this origin; opening the connection early saves a round trip. -->
   <link rel="preconnect" href="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev" crossorigin />
   <!-- Placed before the stylesheets so the catalog request leaves at once. -->
-  <script src="public-catalog-config.js?v=2"></script>
+  <link rel="preload" href="/assets/brand/photo-badge-v5.png" as="image" crossorigin>
+  <script src="public-catalog-config.js?v=3"></script>
   <link rel="preload" href="assets/brand/Heebo.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css?v=75" />
   <!-- Map styles wait with media="print" and the map libraries load from map-loader.js when a map is near the screen. -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
-  <script src="map-loader.js?v=1" defer></script>
+  <script src="map-loader.js?v=20261214-fast2" defer></script>
 <link rel="stylesheet" href="brand.css?v=20261214-speed">
 <link rel="stylesheet" href="property-status.css?v=1">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
-<script src="/language-bridge.js?v=20261214-speed"></script>
+<script src="/language-bridge.js?v=20261214-fast2"></script>
 <link rel="stylesheet" href="public-photo.css?v=6">
 <link rel="stylesheet" href="region-drawer.css?v=20261015">
 <style>
@@ -830,15 +831,15 @@
   <div class="lb-counter" id="lbCounter"></div>
 </div>
 
-<script src="catalog.js?v=20261025-map3"></script>
-<script src="public-photo.js?v=9"></script>
+<script src="catalog.js?v=20261214-fast2"></script>
+<script src="public-photo.js?v=20261214-fast2"></script>
 <script src="public-media.js?v=4"></script>
-<script src="db.js?v=20261214-speed"></script>
+<script src="db.js?v=20261214-fast2"></script>
 <script src="looking-regions.js?v=20261015"></script>
-<script src="region-drawer.js?v=20261015"></script>
+<script src="region-drawer.js?v=20261214-fast2"></script>
 <script src="region-search.js?v=20261025-map3"></script>
-<script src="catalog-ui.js?v=20261214-speed"></script>
-<script src="app.js?v=20261214-speed-load-more"></script>
+<script src="catalog-ui.js?v=20261214-fast2"></script>
+<script src="app.js?v=20261214-fast2"></script>
 <script src="property-status.js?v=1"></script>
 <script type="text/javascript">
 function googleTranslateElementInit() {

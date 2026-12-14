@@ -27,7 +27,7 @@
  const FIRST_ROW=3;
  let warming;
  function warmFirstRow(grid){
-  const run=()=>{clearTimeout(warming);warming=setTimeout(()=>[...grid.querySelectorAll('.mavo-property-card:not(.hidden):not(.pg-hidden) [data-ui-photo]>img')].slice(0,FIRST_ROW).forEach(image=>root.MavoPhoto?.warm?.(image)),1500);};
+  const run=()=>{clearTimeout(warming);warming=setTimeout(()=>[...grid.querySelectorAll('.mavo-property-card:not(.hidden):not(.pg-hidden) [data-ui-photo]>img')].slice(0,FIRST_ROW).forEach(image=>root.MavoPhoto?.warm?.(image)),100);};
   if(doc.readyState==='complete')run();else root.addEventListener('load',run,{once:true});
  }
  const typeLabel=p=>({'rent':'להשכרה','sale':'למכירה','commercial-rent':'מסחרי להשכרה','commercial-sale':'מסחרי למכירה'}[p.type]||'נכס');
@@ -40,7 +40,7 @@
  doc.body.append(tray,dialog,notice);
  function say(text){notice.textContent=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.textContent='';},3200);}
  // eager: how many photos load at once. The rest load as they approach the screen.
- function mountPhotos(parent,eager=Infinity){parent.querySelectorAll('[data-ui-photo]').forEach((host,index)=>{const p=state.get(Number(host.dataset.uiPhoto));if(!p)return;root.MavoMedia.mountStill(host,root.MavoMedia.resolve(p),{alt:p.title||'תמונת הנכס',loading:index<eager?'eager':'lazy',onUnavailable(){if(host.isConnected)host.classList.add('photo-unavailable');}});});}
+ function mountPhotos(parent,eager=Infinity,retry=false){parent.querySelectorAll(retry?'[data-ui-photo].photo-unavailable':'[data-ui-photo]').forEach((host,index)=>{host.classList.remove('photo-unavailable');const p=state.get(Number(host.dataset.uiPhoto));if(!p)return;root.MavoMedia.mountStill(host,root.MavoMedia.resolve(p),{alt:p.title||'תמונת הנכס',loading:index<eager?'eager':'lazy',onUnavailable(){if(host.isConnected)host.classList.add('photo-unavailable');}});});}
  function sync(){
   const rows=state.selectedRows();tray.hidden=!rows.length;doc.body.classList.toggle('has-mavo-comparison',!!rows.length);
   tray.querySelector('.mavo-compare-picks').innerHTML=rows.slice(0,3).map(p=>'<button type="button" class="mavo-compare-pick" data-remove-comparison="'+p.id+'" aria-label="הסרת נכס '+p.id+' מההשוואה"><span class="mavo-pick-photo" data-ui-photo="'+p.id+'"></span><span class="mavo-pick-name">'+esc(p.title)+'</span><span class="mavo-pick-remove" aria-hidden="true">×</span></button>').join('')+(rows.length>3?'<button type="button" class="mavo-compare-more" data-open-comparison aria-label="הצגת כל '+rows.length+' הנכסים שנבחרו">+'+(rows.length-3)+'</button>':'');
@@ -73,8 +73,10 @@
  function render(grid,rows,options){openProperty=options.open;
   const shown=rows.filter(p=>state.get(p.id)),signature=JSON.stringify([!!options.search,shown]);
   // The catalog is re-read every 45 seconds. An identical answer keeps the cards and their loaded photos in place.
-  if(grid._mavoCards===signature&&grid.childElementCount===shown.length&&[...grid.children].every((card,i)=>card._propData&&card._propData.id===shown[i].id)){sync();return;}
-  grid._mavoCards=signature;grid.replaceChildren();shown.forEach(p=>{
+  if(grid._mavoCards===signature&&grid.childElementCount===shown.length&&[...grid.children].every((card,i)=>card._propData&&card._propData.id===shown[i].id)){mountPhotos(grid,0,true);sync();return;}
+  grid._mavoCards=signature;
+  grid.querySelectorAll('[data-ui-photo] img').forEach(image=>root.MavoPhoto?.dispose(image));
+  grid.replaceChildren();shown.forEach(p=>{
   const card=doc.createElement('article');card.className=(options.search?'res-card':'prop-card')+' mavo-property-card';card._propData=p;card.dataset.id=p.id;card.dataset.type=p.type||'';card.dataset.location=p.location||'';card.dataset.hood=p.hood||'';
   const facts=[[p.rooms,' חדרים','room'],[p.sqm,' מ״ר','area'],[p.baths,' חדרי רחצה','room'],[p.balconySqm,' מ״ר מרפסות','area']].filter(([v])=>present(v));
   const selection=root.MavoMedia.resolve(p),count=selection.items.length;

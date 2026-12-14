@@ -21,7 +21,8 @@
   <!-- The catalog and its photos come from this origin; opening the connection early saves a round trip. -->
   <link rel="preconnect" href="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev" crossorigin />
   <!-- Placed before the stylesheets so the catalog request leaves at once. -->
-  <script src="public-catalog-config.js?v=2"></script>
+  <link rel="preload" href="/assets/brand/photo-badge-v5.png" as="image" crossorigin>
+  <script src="public-catalog-config.js?v=3"></script>
   <link rel="preload" href="assets/brand/Heebo.woff2" as="font" type="font/woff2" crossorigin />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -358,7 +359,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
-<script src="/language-bridge.js?v=20261214-speed"></script>
+<script src="/language-bridge.js?v=20261214-fast2"></script>
 <link rel="stylesheet" href="public-photo.css?v=6">
 <link rel="stylesheet" href="region-drawer.css?v=20261015">
 <link rel="stylesheet" href="catalog-ui.css?v=20261214-speed">
@@ -483,13 +484,13 @@
 
 </div>
 
-<script src="catalog.js?v=20261025-map3"></script>
-<script src="public-photo.js?v=9"></script>
+<script src="catalog.js?v=20261214-fast2"></script>
+<script src="public-photo.js?v=20261214-fast2"></script>
 <script src="public-media.js?v=4"></script>
-<script src="db.js?v=20261214-speed"></script>
-<script src="catalog-ui.js?v=20261214-speed"></script>
+<script src="db.js?v=20261214-fast2"></script>
+<script src="catalog-ui.js?v=20261214-fast2"></script>
 <script src="looking-regions.js?v=20261015"></script>
-<script src="region-drawer.js?v=20261015"></script>
+<script src="region-drawer.js?v=20261214-fast2"></script>
 <script src="region-search.js?v=20261025-map3"></script>
 <script>
 // ============================================
@@ -715,7 +716,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btn = [...document.querySelectorAll('.room-pill')].find(b=>b.dataset.rooms===p.get('rooms'));
     if (btn) setRooms(btn);
   }
-  await Promise.all([loadData(),ensureSearchRegionDrawer().catch(()=>{})]);
+  await Promise.all([loadData(),searchRegions.invalid && ensureSearchRegionDrawer().catch(()=>{})]);
   applyFilters();
 });
 </script>

@@ -11,14 +11,20 @@
   const rendered = new Map();
   const RENDERED_LIMIT = 48;
   const MAX_SIDE = 1600;
-  // Media is never stored by the browser, so each original is downloaded once per page
-  // and shared by its card, its thumbnail and the gallery.
+  // Share recent downloads across views without retaining an entire decoded gallery.
   const sources = new Map();
-  const SOURCE_LIMIT = 32;
+  const pixelBudget = root.innerWidth <= 768 ? 6000000 : 12000000;
+  function trimSources() {
+    let pixels = 0;
+    for (const [url, source] of [...sources].reverse()) {
+      pixels += source.pixels || 0;
+      if (pixels > pixelBudget && source.pixels) sources.delete(url);
+    }
+  }
   // Cards and thumbnails are drawn at the size they are shown, in steps of this many pixels.
   const SIZE_STEP = 160;
   // A few photos at a time, so the ones on screen finish first instead of all finishing late.
-  const MAX_ACTIVE = 6;
+  const MAX_ACTIVE = root.navigator?.connection?.saveData || /2g/.test(root.navigator?.connection?.effectiveType) ? 3 : 6;
   const waiting = [];
   let active = 0;
 
@@ -34,8 +40,12 @@
       const source = new root.Image();
       source.crossOrigin = 'anonymous';
       source.referrerPolicy = 'no-referrer';
-      source.onload = () => resolve(source);
-      source.onerror = () => reject(new Error('Public photo unavailable'));
+      const timer = root.setTimeout?.(() => {
+        source.removeAttribute?.('src');
+        reject(new Error('Public photo timeout'));
+      }, 12000);
+      source.onload = () => { root.clearTimeout?.(timer); resolve(source); };
+      source.onerror = () => { root.clearTimeout?.(timer); reject(new Error('Public photo unavailable')); };
       source.src = root.MavoMedia?.deliveryUrl ? root.MavoMedia.deliveryUrl(url) : url;
     });
   }
@@ -79,21 +89,27 @@
       pending = publicSource(url).then(async image => {
         // Decode away from the main thread so drawing does not stall scrolling.
         try { await image.decode?.(); } catch (_) {}
+        pending.pixels = image.naturalWidth * image.naturalHeight;
+        trimSources();
         return image;
       });
       pending.catch(() => { if (sources.get(url) === pending) sources.delete(url); });
     }
     sources.set(url, pending);
-    while (sources.size > SOURCE_LIMIT) sources.delete(sources.keys().next().value);
+
     return pending;
   }
 
   function pump() {
-    while (active < MAX_ACTIVE && waiting.length) waiting.shift()();
+    while (active < MAX_ACTIVE && waiting.length) {
+      // Recheck positions after scrolling or replacing the results.
+      const visible = waiting.findIndex(job => job.visible());
+      waiting.splice(Math.max(0, visible), 1)[0].begin();
+    }
   }
 
   // side: longest edge to draw. urgent: a photo the visitor asked for now skips the line.
-  function render(url, side = MAX_SIDE, urgent = false) {
+  function render(url, side = MAX_SIDE, urgent = false, consumer = null) {
     let sizes = rendered.get(url);
     if (sizes) rendered.delete(url);
     else sizes = new Map();
@@ -103,19 +119,43 @@
     for (const [size, known] of sizes) if (size >= side) { entry = known; break; }
     if (!entry) {
       let started = false, begin;
+      const consumers = new Set();
+      const live = state => !state || (!state.cancelled && state.element.isConnected !== false);
       const promise = new Promise((resolve, reject) => {
         begin = () => {
           if (started) return;
-          started = true; active++;
+          started = true;
+          const needed = [...consumers].some(live);
+          consumers.clear();
+          if (!needed) {
+            sizes.delete(side);
+            reject(new Error('Photo no longer needed'));
+            return;
+          }
+          active++;
           draw(url, side).then(resolve, reject).finally(() => { active--; pump(); });
         };
       });
-      entry = { promise, begin };
+      entry = { promise, begin,
+        add(state) { if (!started) consumers.add(state); },
+        visible() {
+          return [...consumers].some(state => {
+            if (!state || !live(state)) return false;
+            const box = state.element.getBoundingClientRect?.();
+            return box && box.bottom > 0 && box.top < root.innerHeight && box.right > 0 && box.left < root.innerWidth;
+          });
+        }
+      };
       promise.catch(() => { if (sizes.get(side) === entry) sizes.delete(side); });
       sizes.set(side, entry);
-      waiting.push(begin);
+      waiting.push(entry);
     }
-    if (urgent) entry.begin();
+    entry.add(consumer);
+    if (urgent) {
+      const index = waiting.indexOf(entry);
+      if (index !== -1) waiting.splice(index, 1);
+      entry.begin();
+    }
     pump();
     return entry.promise;
   }
@@ -180,7 +220,7 @@
     element.dataset.mavoSourceUrl = url;
     if (kind === 'background') element.style.backgroundImage = 'none';
     else element.removeAttribute(kind);
-    const state = { cancelled: false, blobUrl: null, observer: null, start: null };
+    const state = { element, cancelled: false, blobUrl: null, observer: null, start: null };
     states.set(element, state);
     let started = false;
     const start = state.start = async () => {
@@ -190,12 +230,16 @@
       try {
         // Cards, list photos and thumbnails are drawn at the size shown; the gallery stays full size.
         const side = kind === 'background' || options?.fit ? fitted(element) : MAX_SIDE;
-        const blob = await render(url, side, kind === 'src' && element.loading !== 'lazy');
+        const blob = await render(url, side, kind === 'src' && element.loading !== 'lazy', state);
         if (state.cancelled || states.get(element) !== state) return;
         state.blobUrl = root.URL.createObjectURL(blob);
         element.dataset.mavoPhoto = 'ready';
         if (kind === 'background') element.style.backgroundImage = 'url("' + state.blobUrl + '")';
-        else element[kind] = state.blobUrl;
+        else {
+          // The download is complete. Don't make Safari lazy-load a local blob a second time.
+          if (kind === 'src') element.loading = 'eager';
+          element[kind] = state.blobUrl;
+        }
       } catch (_) {
         if (state.cancelled || states.get(element) !== state) return;
         element.dataset.mavoPhoto = 'unavailable';

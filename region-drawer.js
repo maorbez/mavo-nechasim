@@ -37,6 +37,7 @@
     const link=doc.createElement('link');link.rel='stylesheet';link.href=href;doc.head.append(link);
   }
   function loadMapLibraries(){
+    if(root.MavoMapLoader)return root.MavoMapLoader.load();
     if(!libraryPromise)libraryPromise=(async()=>{
       loadStyle('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');loadStyle('assets/maps/maplibre-gl.css');
       if(!root.L)await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');

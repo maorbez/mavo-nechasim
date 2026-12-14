@@ -164,11 +164,11 @@ The readback response exposes the office save/status, canonical number provenanc
 These rules keep the first screen fast. They change when things load, not what is shown or who may see it.
 
 - `public-catalog-config.js` loads at the top of each catalog page, before the stylesheets, and sends the same keyless `GET /api/properties` while the rest of the page downloads. `db.js` takes that answer once, only while it is under five seconds old, and validates it like its own request. The catalog session counts the 60 second limit from that request. A hidden or offline page sends nothing early.
-- Media is served `no-store`, so `public-photo.js` keeps each downloaded original for the life of the page. A card, its thumbnail and the gallery share one download.
+- Media is served `no-store`, so `public-photo.js` shares recent originals between cards, thumbnails and galleries within a six-million-pixel mobile or twelve-million-pixel desktop budget. Evicted originals may be downloaded again.
 - Cards, list photos, map previews and thumbnails are drawn at the size shown (up to twice the shown size on dense screens). The gallery and the full-screen viewer stay at the full 1600 pixels. Every drawn copy still carries the MAVO badge.
-- Card photos load when they come within 1200 pixels of the screen, six at a time. The first row is fetched ahead once the page has settled. A photo the visitor opens skips the line.
+- Card photos load when they come within 1200 pixels of the screen, six at a time (three with data saver or a 2G connection). The first row is fetched ahead once the page has settled. A photo the visitor opens skips the line.
 - An identical catalog refresh keeps the cards in place. A changed, empty or failed answer still rebuilds or clears them.
-- The map libraries and the area catalog load from `map-loader.js` when a map comes near the screen. Their stylesheets sit in the page with `media="print"` to keep their place in the cascade.
+- Maps share `map-loader.js`. Pins use the compact city and area labels in `map-labels-v1.json`. The full boundaries load only for the area picker or a geographic search URL. Their stylesheets sit in the page with `media="print"` to keep their place in the cascade.
 - Google Translate loads at once for a visitor who chose another language. A Hebrew visit loads it when the language menu is first touched.
 - Heebo is served from this site as WOFF2 and preloaded. The Google Fonts stylesheet is not loaded.
 

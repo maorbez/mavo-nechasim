@@ -143,7 +143,7 @@ test('the session ages an early answer from its request, never from the later re
   const session=db.createCatalogSession({now:()=>time,setTimeout:(fn,ms)=>{timers.push(ms);return timers.length;},clearTimeout(){},
     load:async()=>({properties:[],degraded:false,requestedAt:time-4000})});
   await session.refresh();
-  assert.equal(session.current.degraded,false);assert.equal(timers[0],56000,'expires 60 seconds after the early request');
+  assert.equal(session.current.degraded,false);assert.equal(timers[1],41000);assert.equal(timers[0],56000,'expires 60 seconds after the early request');
   const old=db.createCatalogSession({now:()=>time,setTimeout(){},clearTimeout(){},load:async()=>({properties:[],degraded:false,requestedAt:time-61000})});
   await old.refresh();assert.equal(old.current.degraded,true);
 });
@@ -155,4 +155,49 @@ test('the early request is public, keyless and silent on a hidden or offline pag
   assert.deepEqual(JSON.parse(JSON.stringify(shown.calls[0].init)),{cache:'no-store',credentials:'omit',redirect:'error',headers:{Accept:'application/json'}});
   assert.equal(shown.window.MAVO_EARLY_CATALOG.url,shown.calls[0].url);
   for(const [hidden,onLine] of [[true,true],[false,false]]){const quiet=run(hidden,onLine);assert.equal(quiet.calls.length,0);assert.equal(quiet.window.MAVO_EARLY_CATALOG,undefined);}
+});
+
+test('discard an early response that ages out during JSON parsing', async () => {
+  const early={url:earlyUrl,started:Date.now(),response:Promise.resolve({ok:true,json:async()=>{
+    early.started-=7000;
+    return [row()];
+  }})};
+  let calls=0;
+  const result=await earlyBrowser(early,()=>calls++).loadMavoProperties({renderStatus:false});
+  assert.equal(calls,1);
+  assert.equal(result.properties[0].title,'מענה חדש');
+});
+
+test('early requests are revoked before session startup on hide, offline or pagehide', () => {
+  for (const event of ['visibilitychange','offline','pagehide']) {
+    const listeners={};
+    const addEventListener=(name,fn)=>listeners[name]=fn;
+    const window={AbortController,addEventListener,document:{hidden:false,addEventListener},
+      navigator:{onLine:true},fetch:async()=>response([])};
+    vm.runInNewContext(fs.readFileSync(require.resolve('../public-catalog-config.js'),'utf8'),{window});
+    const early=window.MAVO_EARLY_CATALOG;
+    window.document.hidden=event==='visibilitychange';
+    listeners[event]();
+    assert.equal(early.cancelled,true);
+    assert.equal(window.MAVO_EARLY_CATALOG,null);
+  }
+});
+
+test('catalog timeout covers stalled JSON bodies', {timeout:1000}, async () => {
+  const result=await db.loadMavoProperties({renderStatus:false,timeoutMs:10,
+    fetchImpl:async()=>({ok:true,json:()=>new Promise(()=>{})})});
+  assert.equal(result.source,'unavailable');
+});
+
+test('compact pin data preserves every city and neighborhood placement', () => {
+  const catalog=require('../catalog');
+  const full=require('../assets/regions/neighborhood-catalog-2026-10-08.json');
+  const compact=require('../assets/regions/map-labels-v1.json');
+  assert.equal(compact.version,full.version);
+  for (const city of full.cities) {
+    for (const area of [null,...full.areas.filter(a=>a.city_id===city.id)]) {
+      const property={city:city.name,hood:area?.name};
+      assert.deepEqual(catalog.mapPosition(property,compact),catalog.mapPosition(property,full));
+    }
+  }
 });

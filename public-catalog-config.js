@@ -11,9 +11,28 @@
   try{
     if(typeof root.fetch==='function'&&root.document.hidden===false&&root.navigator.onLine!==false){
       const url=origin+'/api/properties';
-      const response=root.fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',headers:{Accept:'application/json'}});
-      response.catch(()=>{});
-      root.MAVO_EARLY_CATALOG={url,started:Date.now(),response};
+      const controller=root.AbortController && new root.AbortController();
+      const early={url,started:Date.now()};
+      const cancel=()=>{
+        early.cancelled=true;
+        controller?.abort();
+        if(root.MAVO_EARLY_CATALOG===early)root.MAVO_EARLY_CATALOG=null;
+        early.cleanup();
+      };
+      const visibility=()=>{if(root.document.hidden)cancel();};
+      early.cleanup=()=>{
+        root.clearTimeout?.(timer);
+        root.document.removeEventListener?.('visibilitychange',visibility);
+        root.removeEventListener?.('offline',cancel);
+        root.removeEventListener?.('pagehide',cancel);
+      };
+      const timer=root.setTimeout?.(cancel,5000);
+      root.document.addEventListener?.('visibilitychange',visibility);
+      root.addEventListener?.('offline',cancel);
+      root.addEventListener?.('pagehide',cancel);
+      early.response=root.fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',headers:{Accept:'application/json'},signal:controller?.signal});
+      early.response.catch(()=>{});
+      root.MAVO_EARLY_CATALOG=early;
     }
   }catch{}
 })(window);

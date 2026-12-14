@@ -4,14 +4,14 @@
  async function initHoodMap(opts){
   const el=document.getElementById(opts.elementId||'hoodMap');if(!el)return;
   // The map libraries load only when the map is close to the screen.
-  if(typeof L==='undefined'){
+  if(window.MavoMapLoader||typeof L==='undefined'){
    if(!window.MavoMapLoader)return;
    try{await window.MavoMapLoader.near(el);await window.MavoMapLoader.load();}catch{return;}
   }
   const map=L.map(el,{scrollWheelZoom:true}).setView(opts.center,opts.zoom||14);
   addMavoBasemap(map);
   const session=window.getMavoCatalogSession(),regions=await MavoCatalog.loadMapRegions();
-  const count=document.getElementById('hoodMapCount'),unknown=document.createElement('div');unknown.className='map-unlocated';el.after(unknown);let layers=[],initialView=true,type='all';
+  const count=document.getElementById('hoodMapCount'),unknown=document.createElement('div');unknown.className='map-unlocated';el.after(unknown);let layers=[],initialView=true,type=window.mavoCatalogType||'all';
   function render(){
    const filtered=session.current.properties.filter(p=>MavoCatalog.inScope(p,{city:opts.city,hood:opts.neighborhood})&&MavoCatalog.matchesType(p,type));const points=filtered.filter(MavoCatalog.hasCoordinates),placement=MavoCatalog.mapGroups(filtered,regions);
    const clusters=MavoCatalog.clusterMapGroups([...placement.precise,...placement.area],position=>map.latLngToContainerPoint(position));
