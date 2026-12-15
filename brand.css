@@ -1,5 +1,7 @@
 /* MAVO palette and identity. Layout remains owned by the existing site stylesheet. */
 @font-face{font-family:Heebo;src:url('assets/brand/Heebo.woff2') format('woff2'),url('assets/brand/Heebo.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Heebo Fallback';src:local('Arial Hebrew'),local('Arial'),local('Helvetica Neue');size-adjust:97%;ascent-override:102%;descent-override:32%;line-gap-override:0%}
+body{font-family:Heebo,'Heebo Fallback',sans-serif}
 :root{--blue:#7C5C1C;--blue-dark:#242424;--blue-mid:#9A762E;--gold:#C8A052;--gold-dark:#AC833B;--dark:#242424;--dark2:#2D2B27;--dark3:#3D3A34;--text:#242424;--text-muted:#6B655B;--light:#F8F3E9;--white:#F8F3E9;--green:#7C5C1C}
 body{background:var(--light)}
 .hero-bg{background:linear-gradient(155deg,#1B1A18 0%,#242424 55%,#2E2B25 100%)!important}
@@ -305,9 +307,15 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .dynamic-hoods:empty{display:none}
 .prop-photos-pending{position:absolute;inset:auto 12px 10px 34px;padding:6px 10px;border-radius:999px;background:#F8F3E9EC;color:#242424;border:1px solid #C9BCA8;font:600 12px/1.4 Heebo,sans-serif;text-align:center;pointer-events:none}
 
-/* Verified MAVO Tel Aviv buildings skyline anchored cleanly where space allows. */
-.mavo-home-sections #services{background-color:#F8F3E9;background-image:url('assets/brand/mavo-skyline-cream.webp');background-repeat:no-repeat;background-position:center bottom;background-size:min(1260px,100%) auto;padding-bottom:210px}
+/* Verified MAVO Tel Aviv buildings skyline anchored cleanly where space allows.
+   Wait for .lazy-loaded on #services so the home hero never downloads a second skyline above the fold. */
+.mavo-home-sections #services{background-color:#F8F3E9;background-repeat:no-repeat;background-position:center bottom;background-size:min(1260px,100%) auto;padding-bottom:210px}
+.mavo-home-sections #services.lazy-loaded{background-image:url('assets/brand/mavo-skyline-cream.webp')}
+.mavo-home-sections :is(#neighborhoods,#about,#services,#contact),body .footer{content-visibility:auto;contain-intrinsic-size:auto 620px}
+#propertiesGrid:empty{min-height:460px}
 @media(max-width:768px){
- .hero-bg::after{height:140px;bottom:24px;opacity:.42}
+ .hero-bg::after{height:140px;bottom:24px;opacity:.42;background-image:url('assets/brand/mavo-skyline-night-sm.webp')}
+ body[data-city] .hero-bg::after{background-image:url('assets/brand/mavo-skyline-cream-sm.webp')}
  .mavo-home-sections #services{padding-bottom:118px;background-size:min(680px,100%) auto}
+ .mavo-home-sections #services.lazy-loaded{background-image:url('assets/brand/mavo-skyline-cream-sm.webp')}
 }

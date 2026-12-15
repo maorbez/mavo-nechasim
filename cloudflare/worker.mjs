@@ -3,7 +3,7 @@
 export const PUBLIC_COLUMNS=['id','type','price','price_label','title','location','rooms','baths','sqm','extra','description','emoji','bg','lat','lng','photos','has_elevator','has_shelter','has_parking','active','media_manifest'];
 const encoder=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
-const canonical=v=>JSON.stringify(v && typeof v==='object' ? Array.isArray(v)?v.map(x=>JSON.parse(canonical(x))):Object.fromEntries(Object.keys(v).sort().map(k=>[k,JSON.parse(canonical(v[k]))])):v);
+const canonical=v=>v&&typeof v==='object'?(Array.isArray(v)?'['+v.map(x=>x===undefined?'null':canonical(x)).join(',')+']':'{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}'):JSON.stringify(v);
 const digest=async v=>hex(await crypto.subtle.digest('SHA-256',encoder.encode(v)));
 const keys=(v,allowed)=>v && typeof v==='object' && !Array.isArray(v) && Object.keys(v).every(k=>allowed.includes(k));
 const positive=v=>Number.isSafeInteger(v)&&v>0;
@@ -95,17 +95,25 @@ async function publicMedia(request,env,url){
  if(!await eligible())return response(request,{error:'not_found'},404);
  const mime={jpg:'image/jpeg',png:'image/png',webp:'image/webp',mp4:'video/mp4'}[m[4]];
  const valid=o=>o&&o.key===key&&Number.isSafeInteger(o.size)&&o.size>0&&o.customMetadata?.sha256===m[3]&&o.httpMetadata?.contentType===mime&&typeof o.httpEtag==='string'&&/^"[^"\r\n]{1,150}"$/.test(o.httpEtag);
- const metadata=await env.PUBLIC_MEDIA_BUCKET.head(key);
- if(!metadata)return response(request,{error:'not_found'},404);
- if(!valid(metadata))throw Error('media_integrity');
- let range;
- try{range=request.method==='HEAD'?null:mediaRange(request.headers.get('range'),metadata.size);}
- catch {return new Response(null,{status:416,headers:{'content-range':'bytes */'+metadata.size,'cache-control':'no-store','x-content-type-options':'nosniff'}});}
- let object;
- if(request.method==='GET'){
-  object=await env.PUBLIC_MEDIA_BUCKET.get(key,range?{range}:undefined);
+ const rangeHeader=request.headers.get('range');
+ let metadata,range=null,object;
+ if(request.method==='GET'&&rangeHeader===null){
+  // Non-Range GET (all catalog images) reads the object once: R2 get() returns full metadata and body.
+  object=await env.PUBLIC_MEDIA_BUCKET.get(key);
   if(!object)return response(request,{error:'not_found'},404);
-  if(!valid(object)||object.size!==metadata.size||object.httpEtag!==metadata.httpEtag||!object.body)throw Error('media_integrity');
+  if(!valid(object)||!object.body)throw Error('media_integrity');
+  metadata=object;
+ }else{
+  metadata=await env.PUBLIC_MEDIA_BUCKET.head(key);
+  if(!metadata)return response(request,{error:'not_found'},404);
+  if(!valid(metadata))throw Error('media_integrity');
+  try{range=request.method==='HEAD'?null:mediaRange(rangeHeader,metadata.size);}
+  catch {return new Response(null,{status:416,headers:{'content-range':'bytes */'+metadata.size,'cache-control':'no-store','x-content-type-options':'nosniff'}});}
+  if(request.method==='GET'){
+   object=await env.PUBLIC_MEDIA_BUCKET.get(key,range?{range}:undefined);
+   if(!object)return response(request,{error:'not_found'},404);
+   if(!valid(object)||object.size!==metadata.size||object.httpEtag!==metadata.httpEtag||!object.body)throw Error('media_integrity');
+  }
  }
  // Recheck after asynchronous storage I/O. A withdrawal/new selection must not
  // leave a fetched but not-yet-returned private object available to a caller.

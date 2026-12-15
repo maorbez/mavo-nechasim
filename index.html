@@ -139,23 +139,25 @@
   <!-- The catalog and its photos come from this origin; opening the connection early saves a round trip. -->
   <link rel="preconnect" href="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev" crossorigin />
   <!-- Placed before the stylesheets so the catalog request leaves at once. -->
-  <link rel="preload" href="/assets/brand/photo-badge-v5.png" as="image" crossorigin>
   <script src="public-catalog-config.js?v=3"></script>
   <link rel="preload" href="assets/brand/Heebo.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="style.css?v=75" />
+  <link rel="preload" href="assets/brand/mavo-skyline-night-sm.webp" as="image" type="image/webp" media="(max-width: 768px)" fetchpriority="high" />
+  <link rel="preload" href="assets/brand/mavo-skyline-night.webp" as="image" type="image/webp" media="(min-width: 769px)" fetchpriority="high" />
+  <link rel="stylesheet" href="style.min.css?v=76" />
   <!-- Map styles wait with media="print" and the map libraries load from map-loader.js when a map is near the screen. -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" data-mavo-map-style />
+  <link rel="stylesheet" href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
-  <script src="map-loader.js?v=20261214-fast2" defer></script>
-<link rel="stylesheet" href="brand.css?v=20261214-speed">
-<link rel="stylesheet" href="property-status.css?v=1">
+  <script src="map-loader.js?v=20261216-speed" defer></script>
+<link rel="stylesheet" href="brand.css?v=20261216-speed">
+<link rel="stylesheet" href="property-status.css?v=1" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="property-status.css?v=1"></noscript>
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
-<script src="/language-bridge.js?v=20261214-fast2"></script>
-<link rel="stylesheet" href="public-photo.css?v=6">
-<link rel="stylesheet" href="region-drawer.css?v=20261015">
+<link rel="stylesheet" href="public-photo.css?v=6" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="public-photo.css?v=6"></noscript>
+<link rel="stylesheet" href="region-drawer.css?v=20261015" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="region-drawer.css?v=20261015"></noscript>
 <style>
+.region-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbbb9f;border-radius:13px;background:#f8f3e9;color:#242424;font:inherit;text-align:right;cursor:pointer;box-sizing:border-box}
+.region-picker-summary{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.5;font-size:.9rem;color:inherit}
 .search-fields .field-group-region{flex:2;min-width:220px;grid-column:span 2}
 .field-group-region .region-picker-summary{margin:0}
 .map-region-control{max-width:100%;min-width:200px}
@@ -170,8 +172,8 @@
 }
 @media(max-width:480px){.search-fields .field-group-region{min-width:0}}
 </style>
-<link rel="stylesheet" href="catalog-ui.css?v=20261214-speed">
-<link rel="stylesheet" href="home-sections.css?v=20261114">
+<link rel="stylesheet" href="catalog-ui.css?v=20261216-speed" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261216-speed"></noscript>
+<link rel="stylesheet" href="home-sections.css?v=20261114" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="home-sections.css?v=20261114"></noscript>
 </head>
 <body class="mavo-catalog-page mavo-home-sections">
 
@@ -179,8 +181,8 @@
 <header class="navbar" id="navbar">
   <div class="container nav-inner">
     <a href="#" class="logo">
-      <img src="assets/brand/symbol-transparent.svg" class="logo-img brand-symbol-dark" alt="מבוא נכסים" style="width:52px; height:auto; border-radius:12px;"><img src="assets/brand/symbol-header-light.png" class="logo-img brand-symbol-light" alt="" aria-hidden="true" style="width:52px; height:auto; border-radius:12px;">
-      <img src="assets/brand/symbol-transparent-gold.svg" class="logo-img brand-symbol-gold" alt="" aria-hidden="true"><div class="logo-text">
+      <img src="assets/brand/symbol-transparent.svg" class="logo-img brand-symbol-dark" alt="מבוא נכסים" width="60" height="48" loading="lazy" decoding="async" style="width:52px; height:auto; border-radius:12px;"><img src="assets/brand/symbol-header-light.webp" class="logo-img brand-symbol-light" alt="" aria-hidden="true" width="60" height="48" decoding="async" style="width:52px; height:auto; border-radius:12px;">
+      <img src="assets/brand/symbol-transparent-gold.svg" class="logo-img brand-symbol-gold" alt="" aria-hidden="true" width="60" height="48" loading="lazy" decoding="async"><div class="logo-text">
         <span class="logo-main" translate="no">מבוא נכסים</span>
         <span class="logo-sub">מומחים בנדל"ן</span>
       </div>
@@ -700,7 +702,7 @@
 <footer class="footer">
   <div class="container footer-inner">
     <div class="footer-brand">
-      <a href="#" class="footer-identity" aria-label="מבוא נכסים — לראש העמוד"><img src="assets/brand/logo-hebrew-transparent-light.svg" alt="מבוא נכסים" width="170" height="130"></a>
+      <a href="#" class="footer-identity" aria-label="מבוא נכסים — לראש העמוד"><img src="assets/brand/logo-hebrew-transparent-light.svg" alt="מבוא נכסים" width="170" height="130" loading="lazy" decoding="async"></a>
       <p class="footer-tagline">דירות למכירה ולהשכרה בתל אביב ובבת ים.</p>
       <a href="tel:0548026123" class="footer-phone" dir="ltr">054-802-6123</a>
       <a href="#contact" class="pf-cta">דברו איתנו</a>
@@ -832,15 +834,16 @@
 </div>
 
 <script src="catalog.js?v=20261214-fast2"></script>
-<script src="public-photo.js?v=20261214-fast2"></script>
+<script src="public-photo.js?v=20261216-speed"></script>
 <script src="public-media.js?v=4"></script>
 <script src="db.js?v=20261214-fast2"></script>
 <script src="looking-regions.js?v=20261015"></script>
-<script src="region-drawer.js?v=20261214-fast2"></script>
+<script src="region-drawer.js?v=20261216-speed"></script>
 <script src="region-search.js?v=20261025-map3"></script>
-<script src="catalog-ui.js?v=20261214-fast2"></script>
+<script src="catalog-ui.js?v=20261216-speed"></script>
 <script src="app.js?v=20261214-fast2"></script>
 <script src="property-status.js?v=1"></script>
+<script src="/language-bridge.js?v=20261216-speed"></script>
 <script type="text/javascript">
 function googleTranslateElementInit() {
   // If Hebrew is the saved/default language, clear googtrans cookie RIGHT before GT reads it

@@ -7,12 +7,12 @@ import {createHash} from 'node:crypto';
 
 const source=fileURLToPath(new URL('../../',import.meta.url));
 const pages=['index.html','search.html','looking.html','privacy.html','accessibility.html','florentin.html','neve-tzedek.html','north-tel-aviv.html','bat-yam.html','kerem-hateimanim.html','lev-hair.html'];
-const scripts=['db.js','app.js','catalog.js','components.js','public-catalog-config.js','public-media.js','public-photo.js','hood-map.js','map-base.js','looking.js','looking-regions.js'];
-const styles=['style.css','brand.css','looking.css','public-photo.css','legal.css'];
-const assets=['assets/brand/symbol-transparent.svg','assets/brand/symbol-transparent-light.svg','assets/brand/symbol-header-light.png','assets/brand/symbol-transparent-gold.svg','assets/brand/logo-hebrew-transparent-light.svg','assets/brand/favicon-v37.svg','assets/brand/favicon-v37.png','assets/brand/apple-touch-icon-v37.png','assets/brand/photo-badge-v5.png','assets/brand/Heebo.ttf','assets/brand/Heebo-OFL.txt','assets/brand/mavo-share-v32.png','assets/regions/neighborhood-catalog-2026-10-08.json'];
+const scripts=['db.js','app.js','catalog.js','catalog-ui.js','components.js','public-catalog-config.js','public-media.js','public-photo.js','hood-map.js','map-base.js','map-loader.js','looking.js','looking-regions.js','region-drawer.js','region-search.js','property-status.js'];
+const styles=['style.css','style.min.css','brand.css','catalog-ui.css','home-sections.css','looking.css','public-photo.css','property-status.css','region-drawer.css','legal.css'];
+const assets=['assets/brand/symbol-transparent.svg','assets/brand/symbol-transparent-light.svg','assets/brand/symbol-header-light.png','assets/brand/symbol-header-light.webp','assets/brand/symbol-transparent-gold.svg','assets/brand/logo-hebrew-transparent-light.svg','assets/brand/favicon-v37.svg','assets/brand/favicon-v37.png','assets/brand/apple-touch-icon-v37.png','assets/brand/photo-badge-v5.png','assets/brand/Heebo.woff2','assets/brand/Heebo.ttf','assets/brand/Heebo-OFL.txt','assets/brand/mavo-share-v32.png','assets/brand/mavo-skyline-cream.webp','assets/brand/mavo-skyline-cream-sm.webp','assets/brand/mavo-skyline-night.webp','assets/brand/mavo-skyline-night-sm.webp','assets/regions/map-labels-v1.json','assets/regions/neighborhood-catalog-2026-10-08.json'];
 const directories=['assets/neighborhoods','assets/maps'];
 const banner='סביבת בדיקה — נכסים סינתטיים בלבד. פניות, הודעות וכניסת מנהלים חסומות; שום פרט אינו נשמר.';
-const csp="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org; connect-src 'self' https://tile.openstreetmap.org https://tiles.openfreemap.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'";
+const csp="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org; connect-src 'self' https://tile.openstreetmap.org https://tiles.openfreemap.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'";
 
 // The guard runs before copied application scripts. CSP independently prevents forms/frames.
 const guard=`(() => {
@@ -69,9 +69,8 @@ function patch(file,text){
     text=text.slice(0,start)+`  async function fetchPropertiesFromDB(options) {
     const opts=options||{};
     const fetchImpl=opts.fetchImpl||(root&&root.fetch?root.fetch.bind(root):null);
-    const response=await fetchWithTimeout(fetchImpl,'/api/properties.json',{cache:'no-store',credentials:'omit'},opts.timeoutMs||8000);
-    if(!response.ok)throw new Error('Synthetic catalog unavailable');
-    const data=await response.json();
+    const controller=typeof AbortController==='undefined'?null:new AbortController();
+    const data=await readCatalog(fetchImpl('/api/properties.json',{cache:'no-store',credentials:'omit',signal:controller?.signal}),opts.timeoutMs||8000,controller);
     if(!Array.isArray(data))throw new Error('Invalid synthetic catalog');
     return data.map(mapDbRow);
   }
@@ -99,11 +98,11 @@ function patch(file,text){
   }
   if(file==='public-photo.js'){
     // No legacy customer-derived fallback images are exported to this preview.
-    const start=text.indexOf('  async function publicSource(url) {'),end=text.indexOf('\n  async function render(url)',start);
+    const start=text.indexOf('  async function publicSource(url'),end=text.indexOf('\n  function source(url',start);
     if(start<0||end<0)throw new Error('Copied photo renderer changed; review patch');
-    text=text.slice(0,start)+'  async function publicSource(url) { return load(url); }\n'+text.slice(end);
+    text=text.slice(0,start)+'  async function publicSource(url, priority) { return load(url, priority); }\n'+text.slice(end);
   }
-  text=text.replaceAll('https://forms.mavorealestate.com','/preview-disabled').replaceAll('https://tnkiwgewdancvmkhzlwz.supabase.co','https://preview.invalid').replaceAll('https://mavorealestate.com/','/').replaceAll('https://wa.me/','#preview-disabled/');
+  text=text.replaceAll('https://forms.mavorealestate.com','/preview-disabled').replaceAll('https://formsubmit.co','/preview-disabled').replaceAll('https://tnkiwgewdancvmkhzlwz.supabase.co','https://preview.invalid').replaceAll('https://mavorealestate.com/','/').replaceAll('https://wa.me/','#preview-disabled/');
   if(file.endsWith('.html')){
     text=text.replace(/<script[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi,'');
     text=text.replace(/<script[^>]*src=["'][^"']*(?:language-bridge|translate\.google)[^"']*["'][^>]*>\s*<\/script>/gi,'');

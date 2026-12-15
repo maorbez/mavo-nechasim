@@ -1,0 +1,53 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const CATALOG_PAGES = [
+  'index.html',
+  'search.html',
+  'bat-yam.html',
+  'florentin.html',
+  'kerem-hateimanim.html',
+  'lev-hair.html',
+  'neve-tzedek.html',
+  'north-tel-aviv.html',
+];
+
+test('Leaflet and map assets are self-hosted with zero unpkg.com dependencies', () => {
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/maps/leaflet.js')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/maps/leaflet.css')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/maps/LICENSE-leaflet.txt')));
+  const files = [...CATALOG_PAGES, 'looking.html', 'map-loader.js', 'region-drawer.js'];
+  for (const file of files) {
+    const content = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    assert.doesNotMatch(content, /unpkg\.com/, `${file} must not depend on unpkg.com`);
+  }
+  assert.match(fs.readFileSync(path.join(ROOT, 'map-loader.js'), 'utf8'), /assets\/maps\/leaflet\.js/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'region-drawer.js'), 'utf8'), /assets\/maps\/leaflet\.css/);
+});
+
+test('style.min.css stays deterministic and in sync with style.css', async () => {
+  const { minifyCss } = await import('../scripts/minify-css.mjs');
+  const source = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  const built = fs.readFileSync(path.join(ROOT, 'style.min.css'), 'utf8');
+  assert.equal(built, minifyCss(source), 'Run node scripts/minify-css.mjs after editing style.css');
+  assert.ok(built.length < source.length, 'style.min.css must be smaller than style.css');
+});
+
+test('catalog pages preconnect to Worker, preload responsive hero skylines, and avoid CLS on search', () => {
+  for (const file of CATALOG_PAGES) {
+    const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    assert.match(html, /rel="preconnect"\s+href="https:\/\/mavo-catalog-pilot-20261011\.maor-bezalel\.workers\.dev"/, `${file} missing preconnect`);
+    assert.match(html, /rel="preload"\s+href="assets\/brand\/Heebo\.woff2"/, `${file} missing Heebo preload`);
+  }
+  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(home, /mavo-skyline-night-sm\.webp.*fetchpriority="high"/);
+  assert.match(home, /mavo-skyline-night\.webp.*fetchpriority="high"/);
+  const florentin = fs.readFileSync(path.join(ROOT, 'florentin.html'), 'utf8');
+  assert.match(florentin, /mavo-skyline-cream-sm\.webp.*fetchpriority="high"/);
+  const search = fs.readFileSync(path.join(ROOT, 'search.html'), 'utf8');
+  assert.match(search, /class="mavo-skeleton-card"/, 'search.html must render stable loading skeletons');
+});

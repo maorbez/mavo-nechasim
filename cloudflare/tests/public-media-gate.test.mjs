@@ -72,3 +72,27 @@ test('existing Worker delivery alias resolves canonical reference with identical
  await publish(env,{...row(),active:false},2,1);
  for(const options of [{},{method:'HEAD'},{headers:{Range:'bytes=0-3'}}])assert.equal((await read(env,options,alias)).status,404);
 });
+
+test('non-Range GET skips redundant R2 head while preserving no-store, integrity and post-I/O withdrawal gates',async()=>{
+ const s=setup();
+ let heads=0,gets=0;
+ const origHead=s.bucket.head,origGet=s.bucket.get;
+ s.bucket.head=async(...args)=>{heads++;return origHead(...args);};
+ s.bucket.get=async(...args)=>{gets++;return origGet(...args);};
+ await publish(s.env);
+ const r=await read(s.env);
+ assert.equal(r.status,200);
+ assert.equal(r.headers.get('cache-control'),'no-store');
+ assert.equal(r.headers.get('etag'),'"synthetic-etag"');
+ assert.equal(heads,0,'non-Range GET must not perform a redundant head() call');
+ assert.equal(gets,1,'non-Range GET performs exactly one R2 get() call');
+ assert.deepEqual(new Uint8Array(await r.arrayBuffer()),bytes);
+ // HEAD still uses head() only and Range still uses head()+get()
+ const h=await read(s.env,{method:'HEAD'});
+ assert.equal(h.status,200);assert.equal(heads,1);assert.equal(gets,1);
+ const rg=await read(s.env,{headers:{Range:'bytes=0-3'}});
+ assert.equal(rg.status,206);assert.equal(heads,2);assert.equal(gets,2);
+ // Missing body on non-Range GET still fails closed with 503
+ s.bucket.get=async()=>({...s.metadata,body:null});
+ assert.equal((await read(s.env)).status,503);
+});

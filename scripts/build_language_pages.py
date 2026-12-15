@@ -71,6 +71,7 @@ AREAS = [('/neve-tzedek.html','Neve Tzedek'),('/florentin.html','Florentin'),('/
 def alternates():
     return '\n'.join(f'<link rel="alternate" hreflang="{lang}" href="{BASE}{"/" if lang == "he" else "/"+lang+"/"}">' for lang in LANGUAGES) + f'\n<link rel="alternate" hreflang="x-default" href="{BASE}/">'
 def build():
+    inline_css = (ROOT/'language-pages.css').read_text().strip()
     for lang,c in COPY.items():
         e = {k:escape(v) for k,v in c.items()}
         url = BASE+'/'+lang+'/'
@@ -85,9 +86,9 @@ def build():
 <link rel="canonical" href="{url}">
 {alternates()}
 <meta property="og:type" content="website"><meta property="og:site_name" content="MAVO"><meta property="og:title" content="{e['title']}"><meta property="og:description" content="{e['intro']}"><meta property="og:url" content="{url}"><meta property="og:image" content="{BASE}/assets/brand/mavo-share-v38.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}/assets/brand/mavo-share-v38.png">
-<link rel="icon" href="/assets/brand/favicon-v37.svg"><link rel="stylesheet" href="/language-pages.css?v=1">
+<link rel="icon" href="/assets/brand/favicon-v37.svg"><style>{inline_css}</style>
 <script type="application/ld+json">{json.dumps(schema,ensure_ascii=False)}</script></head>
-<body><header><a class="brand" href="/{lang}/" translate="no"><img src="/assets/brand/symbol-transparent.svg" alt="" width="54" height="54">MAVO</a><nav aria-label="Languages">{links}</nav></header>
+<body><header><a class="brand" href="/{lang}/" translate="no"><img src="/assets/brand/symbol-transparent.svg" alt="" width="54" height="54" decoding="async">MAVO</a><nav aria-label="Languages">{links}</nav></header>
 <main><div class="hero"><span class="eyebrow" translate="no">MAVO REAL ESTATE</span><h1>{e['heading']}</h1><p>{e['intro']}</p><div class="actions"><a class="primary" href="/?lang={lang}#properties">{e['browse']}</a><a href="#contact">{e['contact']}</a></div></div>
 <div class="sections">{sections}</div><section><h2>{e['areas']}</h2><p>{e['areaText']}</p><div class="areas">{areas}</div></section>
 <section><div class="actions"><a class="primary" href="/search.html?type=sale&amp;lang={lang}">{e['sale']}</a><a href="/search.html?type=rent&amp;lang={lang}">{e['rent']}</a></div><p>{e['catalogNote']}</p></section>

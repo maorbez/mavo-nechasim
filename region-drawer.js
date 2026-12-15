@@ -39,8 +39,8 @@
   function loadMapLibraries(){
     if(root.MavoMapLoader)return root.MavoMapLoader.load();
     if(!libraryPromise)libraryPromise=(async()=>{
-      loadStyle('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');loadStyle('assets/maps/maplibre-gl.css');
-      if(!root.L)await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
+      loadStyle('assets/maps/leaflet.css');loadStyle('assets/maps/maplibre-gl.css');
+      if(!root.L)await loadScript('assets/maps/leaflet.js');
       if(!root.maplibregl)await loadScript('assets/maps/maplibre-gl.js');
       if(!root.L.maplibreGL)await loadScript('assets/maps/leaflet-maplibre-gl.js');
       if(!root.addMavoBasemap)await loadScript('map-base.js');

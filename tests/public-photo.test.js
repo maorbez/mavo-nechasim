@@ -241,3 +241,15 @@ test('queued downloads skip removed cards and prioritize the new viewport', asyn
   assert.ok(!f.pending.some(p=>p.url==='6.jpg'));
   assert.equal(cards[0].loading,'eager');
 });
+
+test('urgent above-the-fold photos request fetchPriority=high while background lazy photos do not', async () => {
+  const f = fixture();
+  const heroCard = f.element();
+  const lazyCard = { ...f.element(), loading: 'lazy' };
+  f.api.setSource(heroCard, 'hero.jpg', { fit: true });
+  f.api.setSource(lazyCard, 'lazy.jpg', { fit: true });
+  const heroReq = f.pending.find(p => p.url === 'hero.jpg');
+  const lazyReq = f.pending.find(p => p.url === 'lazy.jpg');
+  assert.equal(heroReq.fetchPriority, 'high');
+  assert.equal(lazyReq.fetchPriority, undefined);
+});

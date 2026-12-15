@@ -35,11 +35,12 @@
     };
   }
 
-  function load(url) {
+  function load(url, priority) {
     return new Promise((resolve, reject) => {
       const source = new root.Image();
       source.crossOrigin = 'anonymous';
       source.referrerPolicy = 'no-referrer';
+      if (priority) source.fetchPriority = priority;
       const timer = root.setTimeout?.(() => {
         source.removeAttribute?.('src');
         reject(new Error('Public photo timeout'));
@@ -50,9 +51,9 @@
     });
   }
 
-  function artwork() {
+  function artwork(priority) {
     if (!artworkPromise) {
-      artworkPromise = load('/assets/brand/photo-badge-v5.png').catch(error => {
+      artworkPromise = load('/assets/brand/photo-badge-v5.png', priority).catch(error => {
         artworkPromise = null;
         throw error;
       });
@@ -60,9 +61,9 @@
     return artworkPromise;
   }
 
-  async function publicSource(url) {
+  async function publicSource(url, priority) {
     try {
-      return await load(url);
+      return await load(url, priority);
     } catch (error) {
       // A gated R2 failure is authoritative; never revive a local legacy copy.
       if (url.startsWith('https://media.mavorealestate.com/')) throw error;
@@ -78,15 +79,15 @@
       }
       const path = (await fallbacksPromise)[key];
       if (typeof path !== 'string' || !/^\/assets\/property-photos\/v5\/[a-f0-9]{64}\.webp$/.test(path)) throw error;
-      return load(path);
+      return load(path, priority);
     }
   }
 
-  function source(url) {
+  function source(url, priority) {
     let pending = sources.get(url);
     if (pending) sources.delete(url);
     else {
-      pending = publicSource(url).then(async image => {
+      pending = publicSource(url, priority).then(async image => {
         // Decode away from the main thread so drawing does not stall scrolling.
         try { await image.decode?.(); } catch (_) {}
         pending.pixels = image.naturalWidth * image.naturalHeight;
@@ -133,10 +134,10 @@
             return;
           }
           active++;
-          draw(url, side).then(resolve, reject).finally(() => { active--; pump(); });
+          draw(url, side, entry.highPriority ? 'high' : undefined).then(resolve, reject).finally(() => { active--; pump(); });
         };
       });
-      entry = { promise, begin,
+      entry = { promise, begin, highPriority: urgent,
         add(state) { if (!started) consumers.add(state); },
         visible() {
           return [...consumers].some(state => {
@@ -152,6 +153,7 @@
     }
     entry.add(consumer);
     if (urgent) {
+      entry.highPriority = true;
       const index = waiting.indexOf(entry);
       if (index !== -1) waiting.splice(index, 1);
       entry.begin();
@@ -169,8 +171,8 @@
     return Math.min(MAX_SIDE, Math.max(SIZE_STEP, Math.ceil(shown * density / SIZE_STEP) * SIZE_STEP));
   }
 
-  async function draw(url, side) {
-    const [photo, badge] = await Promise.all([source(url), artwork()]);
+  async function draw(url, side, priority) {
+    const [photo, badge] = await Promise.all([source(url, priority), artwork(priority)]);
     const canvas = doc.createElement('canvas');
     const scale = Math.min(1, side / Math.max(photo.naturalWidth || 1, photo.naturalHeight || 1));
     canvas.width = Math.round(photo.naturalWidth * scale);

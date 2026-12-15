@@ -3,7 +3,7 @@
   'use strict';
   const doc = root.document;
   const SCRIPTS = [
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+    'assets/maps/leaflet.js',
     'assets/maps/maplibre-gl.js',
     'assets/maps/leaflet-maplibre-gl.js',
     'map-base.js?v=34'
@@ -49,7 +49,7 @@
   // Resolves when the element is close to the screen. A map that is still below the screen
   // waits for the page itself to finish loading (three seconds at most), so it never
   // competes with the first screen.
-  function near(element, margin = '600px') {
+  function near(element, margin = '250px') {
     return new Promise(resolve => {
       const go = () => {
         const onScreen = element.getBoundingClientRect().top < root.innerHeight;
