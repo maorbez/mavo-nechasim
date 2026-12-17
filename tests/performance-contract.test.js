@@ -114,7 +114,9 @@ test('home opens on the brand skyline without loading a neighborhood cover', () 
   assert.doesNotMatch(hero, /assets\/neighborhoods\//);
   assert.doesNotMatch(home, /<link[^>]+rel="preload"[^>]+assets\/neighborhoods\//);
   const headline = hero.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]+>/g, '').trim().replace(/\s+/g, ' ');
-  assert.equal(headline, 'הנכסים הכי שווים, לפני כולם');
+  assert.equal(headline, 'הנכסים הכי שווים, לפני כולם!');
+  assert.ok(home.includes(`<title>מבוא נכסים | ${headline}</title>`));
+  assert.ok(home.includes(`property="og:title" content="מבוא נכסים | ${headline}"`));
 });
 
 test('each neighborhood card defers its own lightweight local guide illustration', () => {
