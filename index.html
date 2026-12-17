@@ -148,7 +148,7 @@
   <link rel="stylesheet" href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
   <script src="map-loader.js?v=20261217-scroll" defer></script>
-<link rel="stylesheet" href="brand.css?v=20261217-view">
+<link rel="stylesheet" href="brand.css?v=20261217-city">
 <link rel="stylesheet" href="property-status.css?v=1" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="property-status.css?v=1"></noscript>
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
@@ -158,21 +158,10 @@
 <style>
 .region-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbbb9f;border-radius:13px;background:#f8f3e9;color:#242424;font:inherit;text-align:right;cursor:pointer;box-sizing:border-box}
 .region-picker-summary{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.5;font-size:.9rem;color:inherit}
-.search-fields .field-group-region{flex:2;min-width:220px;grid-column:span 2}
-.field-group-region .region-picker-summary{margin:0}
 .map-region-control{max-width:100%;min-width:200px}
 .filter-group-cities .region-picker-summary{margin:0}
-@media(min-width:769px){
-  .hero .search-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:start}
-  .hero .search-fields .field-group{min-width:0;gap:6px}
-  .hero .search-fields .field-group-region{grid-column:auto}
-  .hero .search-fields .field-group>label{line-height:20px}
-  .hero .search-fields .field-group>:is(input,select,button){height:50px;min-height:50px}
-  .hero .search-fields>.search-btn{margin-top:26px;height:50px}
-}
-@media(max-width:480px){.search-fields .field-group-region{min-width:0}}
 </style>
-<link rel="stylesheet" href="catalog-ui.css?v=20261217-view" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261217-view"></noscript>
+<link rel="stylesheet" href="catalog-ui.css?v=20261217-city" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261217-city"></noscript>
 <link rel="stylesheet" href="home-sections.css?v=20261114" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="home-sections.css?v=20261114"></noscript>
 </head>
 <body class="mavo-catalog-page mavo-home-sections">
@@ -229,43 +218,37 @@
 
 <!-- ========== HERO ========== -->
 <section class="hero">
-  <div class="hero-bg">
-    <div class="hero-overlay"></div>
-    <div class="hero-shapes">
-      <div class="shape shape-1"></div>
-      <div class="shape shape-2"></div>
-      <div class="shape shape-3"></div>
+  <div class="container hero-content">
+    <div class="home-intro">
+      <h1 class="hero-title">
+        דירות ונכסים מסחריים<br/>
+        <span class="hero-cities">בתל אביב ובבת ים</span>
+      </h1>
+      <p class="hero-subtitle">בחרו אזור ותקציב, או חפשו ישירות על המפה.</p>
+
+      <form class="search-box home-search" onsubmit="event.preventDefault();doSearch()">
+        <div class="search-tabs"><button type="button" data-type="all" class="tab active" aria-pressed="true" onclick="setTab(this,'all')">כל הנכסים</button><button type="button" data-type="sale" class="tab" aria-pressed="false" onclick="setTab(this,'sale')">למכירה</button><button type="button" data-type="rent" class="tab" aria-pressed="false" onclick="setTab(this,'rent')">להשכרה</button><button type="button" data-type="commercial" class="tab" aria-pressed="false" onclick="setTab(this,'commercial')">מסחרי</button></div>
+        <div class="search-fields">
+          <div class="field-group field-group-region"><label for="heroRegions">עיר ושכונות</label><button type="button" id="heroRegions" class="region-picker-trigger" aria-haspopup="dialog" onclick="openMainRegions()"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg><span id="heroRegionSummary">כל הערים והשכונות</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <div class="field-group"><label for="heroBudget">תקציב עד</label><input id="heroBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="ללא הגבלה"></div>
+          <div class="field-group"><label for="heroRooms">חדרים</label><select id="heroRooms"><option value="all">הכל</option><option>1</option><option>1.5</option><option>2</option><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option><option value="5">5 ומעלה</option></select></div>
+          <button type="submit" class="search-btn">חיפוש נכסים <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
+        </div>
+      </form>
+      <nav class="hero-local-link" aria-label="חיפוש נוסף">
+        <a href="#map-section"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>חיפוש במפה</a>
+        <a href="#properties"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>לרשימת הנכסים</a>
+        <a href="#neighborhoods"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21h20M5 21V4h10v17m0-12h5v12M9 8h2m-2 4h2m-2 9v-5h2v5"/></svg>מדריך השכונות</a>
+      </nav>
+    </div>
+    <div class="home-print">
+      <picture>
+        <source media="(min-width: 901px)" srcset="assets/neighborhoods/lev-hair-wide.webp">
+        <img src="assets/neighborhoods/lev-hair.webp" alt="איור של רחוב בלב תל אביב" width="720" height="480" fetchpriority="high">
+      </picture>
+      <a href="lev-hair.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>לב העיר, תל אביב <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
     </div>
   </div>
-  <div class="container hero-content">
-    <h1 class="hero-title">
-      דירות ונכסים מסחריים<br/>
-      <span class="gradient-text">בתל אביב ובבת ים</span>
-    </h1>
-    <p class="hero-subtitle">בחרו אזור ותקציב, או חפשו ישירות על המפה.</p>
-
-    <form class="search-box glass home-search" onsubmit="event.preventDefault();doSearch()">
-      <div class="search-tabs"><button type="button" data-type="all" class="tab active" aria-pressed="true" onclick="setTab(this,'all')">כל הנכסים</button><button type="button" data-type="sale" class="tab" aria-pressed="false" onclick="setTab(this,'sale')">למכירה</button><button type="button" data-type="rent" class="tab" aria-pressed="false" onclick="setTab(this,'rent')">להשכרה</button><button type="button" data-type="commercial" class="tab" aria-pressed="false" onclick="setTab(this,'commercial')">מסחרי</button></div>
-      <div class="search-fields">
-        <div class="field-group field-group-region"><label for="heroRegions">עיר ושכונות</label><button type="button" id="heroRegions" class="region-picker-trigger" aria-haspopup="dialog" aria-describedby="heroRegionSummary" onclick="openMainRegions()">בחירה במפה או ברשימה</button><p id="heroRegionSummary" class="region-picker-summary">כל הערים והשכונות</p></div>
-        <div class="field-group"><label for="heroBudget">תקציב עד</label><input id="heroBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="ללא הגבלה"></div>
-        <div class="field-group"><label for="heroRooms">חדרים</label><select id="heroRooms"><option value="all">הכל</option><option>1</option><option>1.5</option><option>2</option><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option><option value="5">5 ומעלה</option></select></div>
-        <button type="submit" class="search-btn">חיפוש נכסים <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
-      </div>
-    </form>
-    <nav class="hero-local-link" aria-label="חיפוש נוסף">
-      <a href="#map-section"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>חיפוש במפה</a>
-      <a href="#neighborhoods">מדריך השכונות</a>
-    </nav>
-  </div>
-  <a href="#map-section" class="hero-scroll-hint">
-    <span>גלול למטה</span>
-    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 9-7 7-7-7"/></svg>
-  </a>
-  <!-- Wave overlay INSIDE hero — keeps gradient continuous, no seam -->
-  <svg class="hero-wave-bottom" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#f8fafc"/>
-  </svg>
 </section>
 
 <!-- ========== INTERACTIVE MAP ========== -->
@@ -349,11 +332,35 @@
 <section class="section section-light" id="neighborhoods">
   <div class="container">
     <div class="section-header">
-      <div class="section-tag">לפי שכונה</div>
-      <h2 class="section-title">גלה את <span class="accent">השכונות</span></h2>
-      <p class="section-desc">בחרו שכונה כדי לראות את הנכסים והסימונים שלה במפה</p>
+      <h2 class="section-title">מדריך <span class="accent">השכונות</span></h2>
+      <p class="section-desc">בחרו אזור כדי לראות את הנכסים שבו ולמצוא אותם במפה.</p>
     </div>
-    <div class="hoods-grid"><a href="neve-tzedek.html" class="hood-card area-card" style="--area-color:#E4D3B4"><div class="area-swatch" aria-hidden="true"></div><div class="hood-card-body"><div class="hood-card-name">נווה צדק</div><div class="hood-card-stat">לנכסים באזור ←</div></div></a><a href="florentin.html" class="hood-card area-card" style="--area-color:#DBC3B2"><div class="area-swatch" aria-hidden="true"></div><div class="hood-card-body"><div class="hood-card-name">פלורנטין</div><div class="hood-card-stat">לנכסים באזור ←</div></div></a><a href="north-tel-aviv.html" class="hood-card area-card" style="--area-color:#CED7CA"><div class="area-swatch" aria-hidden="true"></div><div class="hood-card-body"><div class="hood-card-name">הצפון הישן</div><div class="hood-card-stat">לנכסים באזור ←</div></div></a><a href="kerem-hateimanim.html" class="hood-card area-card" style="--area-color:#E5DDBF"><div class="area-swatch" aria-hidden="true"></div><div class="hood-card-body"><div class="hood-card-name">כרם התימנים</div><div class="hood-card-stat">לנכסים באזור ←</div></div></a><a href="bat-yam.html" class="hood-card area-card" style="--area-color:#CDDDE0"><div class="area-swatch" aria-hidden="true"></div><div class="hood-card-body"><div class="hood-card-name">בת ים</div><div class="hood-card-stat">לנכסים באזור ←</div></div></a><a href="lev-hair.html" class="hood-card area-card" style="--area-color:#D8CDD9"><div class="area-swatch" aria-hidden="true"></div><div class="hood-card-body"><div class="hood-card-name">לב העיר</div><div class="hood-card-stat">לנכסים באזור ←</div></div></a></div>
+    <div class="hoods-grid">
+      <a href="neve-tzedek.html" class="hood-card area-card" style="--area-color:#E4D3B4">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/neve-tzedek.webp" alt="">
+        <div class="hood-card-body"><span class="hood-card-name">נווה צדק</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
+      </a>
+      <a href="florentin.html" class="hood-card area-card" style="--area-color:#DBC3B2">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/florentin.webp" alt="">
+        <div class="hood-card-body"><span class="hood-card-name">פלורנטין</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
+      </a>
+      <a href="north-tel-aviv.html" class="hood-card area-card" style="--area-color:#CED7CA">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/north-tlv.webp" alt="">
+        <div class="hood-card-body"><span class="hood-card-name">הצפון הישן</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
+      </a>
+      <a href="kerem-hateimanim.html" class="hood-card area-card" style="--area-color:#E5DDBF">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/kerem-hateimanim.webp" alt="">
+        <div class="hood-card-body"><span class="hood-card-name">כרם התימנים</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
+      </a>
+      <a href="bat-yam.html" class="hood-card area-card" style="--area-color:#CDDDE0">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/bat-yam.webp" alt="">
+        <div class="hood-card-body"><span class="hood-card-name">בת ים</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
+      </a>
+      <a href="lev-hair.html" class="hood-card area-card" style="--area-color:#D8CDD9">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/lev-hair.webp" alt="">
+        <div class="hood-card-body"><span class="hood-card-name">לב העיר</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
+      </a>
+    </div>
   </div>
 </section>
 
@@ -462,7 +469,6 @@
 <section class="section" id="properties">
   <div class="container">
     <div class="section-header">
-      <div class="section-tag">הנכסים של מבוא</div>
       <h2 class="section-title">הנכסים <span class="accent">הזמינים</span></h2>
       <p class="section-desc">חפשו, שמרו והשוו בין הנכסים שמתאימים לכם.</p>
     </div>
@@ -476,12 +482,9 @@
       </div>
       <div class="filter-divider"></div>
       <div class="filter-group-cities">
-        <button type="button" id="catalogRegions" class="region-picker-trigger" aria-haspopup="dialog" aria-describedby="catalogRegionSummary" onclick="openMainRegions()">בחירת עיר ושכונות</button>
-        <p id="catalogRegionSummary" class="region-picker-summary">כל הערים והשכונות</p>
+        <button type="button" id="catalogRegions" class="region-picker-trigger" aria-haspopup="dialog" onclick="openMainRegions()"><span id="catalogRegionSummary">כל הערים והשכונות</span></button>
       </div>
-      <a href="search.html" class="filter-btn" style="text-decoration:none; margin-right:auto; background:var(--gold,#F5B731); color:#1a1a1a; border-color:var(--gold,#F5B731); display:inline-flex; align-items:center; gap:5px;">
-        ⚙ סינונים נוספים
-      </a>
+      <a href="search.html" class="filter-btn additional-filters"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>סינונים נוספים</a>
     </div>
     <div class="dynamic-hoods" id="dynamicHoods"></div>
 
@@ -771,7 +774,7 @@
     aria-expanded="false"
     aria-controls="a11yMenu"
     aria-haspopup="menu">
-    <span aria-hidden="true">♿</span>
+    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="6.7" r="1.3" fill="currentColor" stroke="none"/><path d="m6.6 9.5 5.4 1 5.4-1m-5.4 1v2.6m-2.8 4.8 2.8-4.8 2.8 4.8"/></svg>
   </button>
   <div class="a11y-menu" id="a11yMenu" role="menu" aria-hidden="true">
     <div class="a11y-menu-header">כלי נגישות</div>
@@ -832,7 +835,7 @@
 </a>
 
 <!-- Scroll to top -->
-<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<button class="scroll-top" id="scrollTop" type="button" aria-label="חזרה לראש העמוד" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
 
 <!-- Fullscreen image lightbox -->
 <div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">
@@ -851,7 +854,7 @@
 <script src="region-drawer.js?v=20261216-speed"></script>
 <script src="region-search.js?v=20261025-map3"></script>
 <script src="catalog-ui.js?v=20261217-view"></script>
-<script src="app.js?v=20261217-view"></script>
+<script src="app.js?v=20261217-city"></script>
 <script src="property-status.js?v=1"></script>
 <script src="/language-bridge.js?v=20261216-speed"></script>
 <script type="text/javascript">

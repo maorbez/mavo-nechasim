@@ -134,8 +134,8 @@ function setupMapAreas(props) {
  if(window.MavoRegionDrawer&&document.getElementById('heroRegions')){
   const root=document.querySelector('.map-controls');if(!root||document.getElementById('mapRegions'))return;
   const group=document.createElement('div');group.className='map-region-control';
-  const button=document.createElement('button');button.type='button';button.id='mapRegions';button.className='region-picker-trigger';button.setAttribute('aria-haspopup','dialog');button.textContent='בחירת עיר ושכונות';button.onclick=()=>openMainRegions();
-  const summary=document.createElement('p');summary.className='region-picker-summary';summary.id='mapRegionSummary';group.append(button,summary);root.prepend(group);updateMainRegionSummaries();return;
+  const button=document.createElement('button');button.type='button';button.id='mapRegions';button.className='region-picker-trigger';button.setAttribute('aria-haspopup','dialog');button.onclick=()=>openMainRegions();
+  const summary=document.createElement('span');summary.id='mapRegionSummary';button.append(summary);group.append(button);root.prepend(group);updateMainRegionSummaries();return;
  }
  const root=document.querySelector('.map-controls')||document.getElementById('mainMap')?.parentElement;if(!root||document.getElementById('mapArea'))return;
  const label=document.createElement('label');label.htmlFor='mapArea';label.textContent='אזור במפה';
@@ -1004,7 +1004,7 @@ document.querySelectorAll('.btn-fav').forEach(btn => {
   });
 });
 
-document.querySelectorAll('a[href^="#"]').forEach(a => {
+document.querySelectorAll('a[href^="#"]:not([href="#hoodMap"])').forEach(a => {
   a.addEventListener('click', function(e) {
     const t = document.querySelector(this.getAttribute('href'));
     if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); }
@@ -1334,22 +1334,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
   });
   // A neighborhood's property grid grows above its map on the first live response.
-  // Restore the incoming fragment only once, unless the visitor has moved on.
-  const hoodAnchor = !propId && window.location.hash === '#hoodMap' && document.getElementById('hoodMap');
-  const anchorWatch = hoodAnchor && new AbortController();
+  // Keep an early map tap or fragment in view once, unless the visitor moves on.
+  const hoodAnchor = document.getElementById('hoodMap');
+  let anchorWatch;
   function restoreHoodAnchor() {
     // The non-blocking card stylesheet can finish after the first catalog response.
     if (!anchorWatch || anchorWatch.signal.aborted || document.readyState !== 'complete') return;
     if (session.current.loading || session.current.degraded) return;
     anchorWatch.abort();
-    if (window.location.hash === '#hoodMap') hoodAnchor.scrollIntoView({block:'center', behavior:'instant'});
+    hoodAnchor.scrollIntoView({block:'center', behavior:'instant'});
   }
-  if (anchorWatch) {
+  function watchHoodAnchor() {
+    anchorWatch?.abort();
+    anchorWatch = new AbortController();
     const {signal} = anchorWatch;
-    for (const event of ['pointerdown', 'wheel', 'keydown', 'touchstart']) {
+    for (const event of ['pointerdown', 'wheel', 'keydown', 'touchstart', 'hashchange']) {
       window.addEventListener(event, () => anchorWatch.abort(), {passive:true, signal});
     }
     window.addEventListener('load', restoreHoodAnchor, {once:true, signal});
+  }
+  if (hoodAnchor) {
+    if (!propId && window.location.hash === '#hoodMap') watchHoodAnchor();
+    document.querySelector('.guide-map-link')?.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      hoodAnchor.scrollIntoView({block:'center', behavior:'instant'});
+      if (session.current.loading || document.readyState !== 'complete') watchHoodAnchor();
+    });
   }
   session.subscribe(result => {
     updatePublicCatalog(result);

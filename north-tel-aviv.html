@@ -53,12 +53,12 @@
     .shape-2 { background: #10b981; opacity:.12; }
     .shape-3 { background: #60a5fa; opacity:.18; }
   </style>
-<link rel="stylesheet" href="brand.css?v=20261217-view">
+<link rel="stylesheet" href="brand.css?v=20261217-city">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
 <link rel="stylesheet" href="public-photo.css?v=6" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="public-photo.css?v=6"></noscript>
-<link rel="stylesheet" href="catalog-ui.css?v=20261217-view" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261217-view"></noscript>
+<link rel="stylesheet" href="catalog-ui.css?v=20261217-city" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261217-city"></noscript>
 </head>
 <body class="mavo-catalog-page" style="--area-color:#CED7CA" data-hood="הצפון הישן" data-city="תל אביב">
 
@@ -94,62 +94,24 @@
 <section class="hero">
   <div class="hero-bg">
     <div class="hero-overlay"></div>
-    <div class="hero-shapes">
-      <div class="shape shape-1"></div>
-      <div class="shape shape-2"></div>
-      <div class="shape shape-3"></div>
-    </div>
   </div>
-  <div class="hero-en-inline">NORTH TEL AVIV</div>
   <div class="container hero-content">
-    <nav class="hood-breadcrumb" aria-label="ניווט מיקום">
-      <a href="index.html">מבוא נכסים</a><span>›</span><a href="index.html">תל אביב</a><span>›</span><span>הצפון הישן</span>
-    </nav>
-    <div class="hero-badge">
-      <span class="badge-dot"></span>
-      🏛️ באוהאוס · הצפון הישן · תל אביב
+    <div class="area-intro">
+      <nav class="hood-breadcrumb" aria-label="ניווט מיקום">
+        <a href="index.html">מבוא נכסים</a><span>›</span><a href="index.html">תל אביב</a><span>›</span><span>הצפון הישן</span>
+      </nav>
+      <h1 class="hero-title">
+        דירות למכירה<br/>
+        <span class="area-cities">ולהשכרה בהצפון הישן</span>
+      </h1>
+      <p class="hero-subtitle">דירות למכירה ולהשכרה באזור הצפון הישן. עיינו בנכסים המוצגים באתר, סננו לפי סוג העסקה ופנו למבוא נכסים לפרטים ולתיאום ביקור.</p>
+      <div class="hero-cta">
+        <a href="#properties" class="btn-primary large">לנכסים באזור</a>
+        <a href="#hoodMap" class="guide-map-link">למפה <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
+      </div>
     </div>
-    <h1 class="hero-title">
-      דירות למכירה<br/>
-      <span class="gradient-text">ולהשכרה בהצפון הישן</span>
-    </h1>
-    <p class="hero-subtitle">דירות למכירה ולהשכרה באזור הצפון הישן. עיינו בנכסים המוצגים באתר, סננו לפי סוג העסקה ופנו למבוא נכסים לפרטים ולתיאום ביקור.</p>
-    <div class="hero-cta">
-      <a href="#properties" class="btn-primary large">צפה בנכסים</a>
-    </div>
+    <img class="area-print" src="assets/neighborhoods/north-tlv.webp" alt="איור בהשראת הצפון הישן" width="720" height="480" fetchpriority="high">
   </div>
-  <!-- Scroll hint arrow -->
-  <a href="#properties" class="hero-scroll-hint">
-    <span>גלול למטה</span>
-    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 9-7 7-7-7"/></svg>
-  </a>
-  <div class="hero-stats">
-    <div class="container hero-stats-inner">
-      <div class="stat-item">
-        <span class="stat-num">קנייה</span>
-        <span class="stat-label">נכסים למכירה</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <span class="stat-num">שכירות</span>
-        <span class="stat-label">נכסים להשכרה</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <span class="stat-num">חיפוש</span>
-        <span class="stat-label">לפי הצרכים שלכם</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <span class="stat-num">מסחרי</span>
-        <span class="stat-label">נכסים מסחריים</span>
-      </div>
-    </div>
-  </div>
-  <!-- Wave overlay INSIDE hero — keeps gradient continuous, no seam -->
-  <svg class="hero-wave-bottom" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#f8fafc"/>
-  </svg>
 </section>
 
 <!-- PROPERTIES -->
@@ -291,7 +253,7 @@
 
 <!-- Accessibility Widget -->
 <div class="a11y-widget" id="a11yWidget" role="region" aria-label="תפריט נגישות">
-  <button class="a11y-toggle" id="a11yToggle" title="נגישות" aria-label="פתיחת תפריט נגישות" aria-expanded="false" aria-controls="a11yMenu" aria-haspopup="menu"><span aria-hidden="true">♿</span></button>
+  <button class="a11y-toggle" id="a11yToggle" title="נגישות" aria-label="פתיחת תפריט נגישות" aria-expanded="false" aria-controls="a11yMenu" aria-haspopup="menu"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="6.7" r="1.3" fill="currentColor" stroke="none"/><path d="m6.6 9.5 5.4 1 5.4-1m-5.4 1v2.6m-2.8 4.8 2.8-4.8 2.8 4.8"/></svg></button>
   <div class="a11y-menu" id="a11yMenu" role="menu" aria-hidden="true">
     <div class="a11y-menu-header">כלי נגישות</div>
     <div class="a11y-section-label">תצוגה</div>
@@ -313,7 +275,7 @@
 <div class="toast" id="toast"><div class="toast-icon">✅</div><div><strong>הפנייה נשלחה!</strong><p>ניצור קשר תוך שעה</p></div></div>
 <div class="lang-panel-wrapper" translate="no"><div class="lang-side-panel collapsed"><div class="lang-items"><button onclick="changeWebsiteLanguage('iw')" title="עברית">HE</button><button onclick="changeWebsiteLanguage('en')" title="English">EN</button><button onclick="changeWebsiteLanguage('fr')" title="Français">FR</button><button onclick="changeWebsiteLanguage('de')" title="Deutsch">DE</button><button onclick="changeWebsiteLanguage('es')" title="Español">ES</button><button onclick="changeWebsiteLanguage('ar')" title="العربية">AR</button></div></div><button class="lang-collapse-btn" onclick="toggleLangPanel()" aria-label="פאנל שפות">›</button></div>
 <a href="https://wa.me/972548026123?text=שלום%2C+אני+מעוניין+בנכס+בהצפון+הישן" class="float-wa" target="_blank" rel="noopener" aria-label="WhatsApp"><span class="float-wa-tooltip" translate="no">דברו איתנו עכשיו</span><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg></a>
-<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<button class="scroll-top" id="scrollTop" type="button" aria-label="חזרה לראש העמוד" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
 
 <script src="components.js?v=20261025-phone"></script>
 <script src="catalog.js?v=20261217-view"></script>
@@ -331,7 +293,7 @@
 </div>
 
 <script src="catalog-ui.js?v=20261217-view"></script>
-<script src="app.js?v=20261217-view"></script>
+<script src="app.js?v=20261217-city"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   if (typeof initHoodMap === 'function') {

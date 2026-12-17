@@ -158,14 +158,6 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
 /* Keep prices visible, with compact category-colored labels. */
 .mavo-map-dot{width:auto;min-width:64px;max-width:110px;height:30px;padding:0 9px;border-radius:16px;font-size:12px;white-space:nowrap;direction:rtl;box-sizing:border-box}
 .mavo-map-target:hover .mavo-map-dot,.mavo-map-target:focus .mavo-map-dot{transform:scale(1.05)}
-/* Home hero: reserve separate space for navigation, content and bottom scroll cue. */
-body:not([data-city]) .hero{min-height:100svh;height:auto;padding:112px 0 112px;box-sizing:border-box;justify-content:center}
-body:not([data-city]) .hero-content{padding-top:0!important;padding-bottom:0!important}
-body:not([data-city]) .hero-badge{margin-bottom:20px}
-body:not([data-city]) .hero-title{margin-bottom:22px}
-body:not([data-city]) .hero-subtitle{margin-bottom:28px}
-body:not([data-city]) .hero-scroll-hint{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);margin:0;animation:none;color:#F8F3E9;min-height:32px}
-@media(max-width:768px){body:not([data-city]) .hero{padding-top:108px;padding-bottom:112px}body:not([data-city]) .hero-badge{margin-bottom:16px}body:not([data-city]) .hero-title{margin-bottom:18px}body:not([data-city]) .hero-subtitle{margin-bottom:24px}}
 /* Mobile navigation must use the same selected and pressed palette as desktop. */
 .mobile-menu a:hover,.mobile-menu a:active,.mobile-menu a:focus-visible{background:#E8DDC7!important;color:#242424!important}
 .mobile-menu .mobile-phone{background:#F8F3E9;color:#242424!important;border-color:#C9BCA8}
@@ -185,44 +177,12 @@ body:not([data-city]) .hero-scroll-hint{position:absolute;bottom:48px;left:50%;t
 .mobile-menu>a{border-bottom:1px solid #DCD2BF!important}
 .mobile-menu>div{border-top:0!important;padding:16px 24px 20px!important}
 .mobile-menu .mobile-phone{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;width:auto!important;padding:10px 22px!important;border:1px solid #C9BCA8!important;border-radius:999px;background:#EAE0CD!important;color:#242424!important}
-/* Restore breathing room within the hero and the original scroll cue motion. */
-@keyframes mavo-scroll-cue{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,7px)}}
-body:not([data-city]) .hero-scroll-hint{animation:mavo-scroll-cue 1.8s ease-in-out infinite}
-body:not([data-city]) .hero-badge{margin-bottom:24px}
-body:not([data-city]) .hero-title{margin-bottom:28px}
-body:not([data-city]) .hero-subtitle{margin-bottom:36px}
-body:not([data-city]) .hero-local-link{margin-top:28px}
-@media(max-width:768px){
- body:not([data-city]) .hero{justify-content:flex-start;padding-top:128px;padding-bottom:124px}
- body:not([data-city]) .hero-content{width:100%}
- body:not([data-city]) .hero-title{line-height:1.25;margin-bottom:26px}
- body:not([data-city]) .hero-subtitle{line-height:1.75;margin-bottom:32px}
- body:not([data-city]) .search-fields{padding:20px;gap:18px 14px}
- body:not([data-city]) .field-group{gap:8px}
- body:not([data-city]) .field-group input,body:not([data-city]) .field-group select{min-height:44px}
- body:not([data-city]) .search-btn{height:46px}
- body:not([data-city]) .search-tabs{padding:6px;gap:6px}
- body:not([data-city]) .search-tabs .tab{padding:10px 4px}
-}
-@media(prefers-reduced-motion:reduce){body:not([data-city]) .hero-scroll-hint{animation:none}}
-
-/* Original search treatment, translated to the cream and gold identity. */
-body:not([data-city]) .hero .search-box.glass{background:rgba(248,243,233,.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:20px;border:1px solid rgba(248,243,233,.3);box-shadow:0 20px 60px rgba(0,0,0,.2)}
-body:not([data-city]) .hero .search-tabs{background:#EEE8DC;gap:4px;border-bottom:0}
-body:not([data-city]) .hero .search-tabs .tab{border-radius:10px}
-body:not([data-city]) .hero .search-tabs .tab.active{background:#C8A052!important;color:#242424!important;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-body:not([data-city]) .hero .field-group input,body:not([data-city]) .hero .field-group select{border:1.5px solid #DED5C5;border-radius:10px;background-color:#F8F3E9}
-body:not([data-city]) .hero .search-btn{background:linear-gradient(135deg,#C8A052,#D7B46D)!important;color:#242424!important;border:none;border-radius:10px;box-shadow:0 4px 16px #C8A05266}
-body:not([data-city]) .hero .search-btn:hover{box-shadow:0 6px 20px #C8A05280;transform:translateY(-1px)}
-body:not([data-city]) .hero-scroll-hint{opacity:.55}
-
 /* One control style for the home hero's region button, budget and rooms. */
 body:not([data-city]) .hero .home-search{font-family:Heebo,sans-serif}
 body:not([data-city]) .hero .home-search .field-group>label{font:600 13px/20px Heebo,sans-serif;letter-spacing:normal;color:var(--text-muted)}
-body:not([data-city]) .hero .home-search .field-group :is(input,select,.region-picker-trigger){font:400 16px/1.5 Heebo,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:normal;color:var(--text);background-color:var(--light);border:1.5px solid #DED5C5;border-radius:10px;box-sizing:border-box;height:50px;min-height:50px;padding:10px 14px;text-align:start}
+body:not([data-city]) .hero .home-search .field-group :is(input,select,.region-picker-trigger){font:400 16px/1.5 Heebo,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:normal;color:var(--text);background-color:#fffdf8;border:1px solid #c9bca8;border-radius:10px;box-sizing:border-box;height:50px;min-height:50px;padding:10px 12px;text-align:start}
 body:not([data-city]) .hero .home-search input::placeholder{font:inherit;color:var(--text);opacity:1}
-body:not([data-city]) .hero .home-search .region-picker-summary{font:400 12px/1.5 Heebo,sans-serif;color:var(--text-muted)}
-body:not([data-city]) .hero .home-search .tab{font:600 14px/1.5 Heebo,sans-serif}
+.home-search .tab{font:600 14px/1.5 Heebo,sans-serif}
 body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,sans-serif}
 
 /* Vector streets keep their designed colors; only raster fallback uses tile filtering. */
@@ -461,15 +421,224 @@ dialog.map-results{inset:auto 0 0;margin:0 auto;width:min(100%,520px);border-rad
  @keyframes mavo-sheet-in{from{transform:translateY(32px);opacity:0}to{transform:none;opacity:1}}
 }
 
-/* Direct paths to the map and neighborhood guides from the search form. */
-.mavo-home-sections .hero .hero-title{font-size:clamp(42px,4.5vw,70px);line-height:1.12}
-.mavo-home-sections .hero .hero-local-link{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 24px;margin:14px auto 0}
-.hero .hero-local-link a{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:#fff;font-weight:500;text-underline-offset:5px}
-.hero .hero-local-link a:hover{color:#e2bf77}
-.hero .home-search .search-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:none}
+/* The home print and search share the same top edge and baseline. */
+.mavo-home-sections .hero{
+  min-height:100svh;padding:108px 0 52px;justify-content:center;
+  background:linear-gradient(155deg,#1b1a18,#242424 58%,#302c24)
+}
+.mavo-home-sections .hero-content,body[data-city] .hero .hero-content{
+  width:100%;display:grid;align-items:stretch;gap:clamp(32px,5vw,80px);
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-block:0
+}
+.home-intro{min-width:0;position:relative;z-index:1}
+.home-intro::after{
+  content:"";display:block;margin-top:18px;aspect-ratio:6;
+  background:center bottom / contain no-repeat url('assets/brand/mavo-skyline-night.webp')
+}
+.home-intro .hero-title{font-size:clamp(37px,4.05vw,57px);line-height:1.13;letter-spacing:-.025em;font-weight:800;margin:0}
+.hero-cities{color:#e2bf77}
+.home-intro .hero-subtitle{font-size:17px;margin:15px 0 28px;color:#e2ddcf}
+.home-print{position:relative;overflow:hidden;border-radius:110px 16px 16px;isolation:isolate;background:#3d3a34}
+.home-print picture,.home-print img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% center}
+.home-print a{
+  position:absolute;inset:auto 0 0;text-decoration:none;display:flex;gap:8px;align-items:center;color:var(--light);
+  padding:64px 26px 24px;font-size:16px;font-weight:600;background:linear-gradient(transparent,rgba(24,22,17,.84))
+}
+.home-print a svg:last-child,.area-card .hood-card-body svg{margin-inline-start:auto}
+.home-intro .home-search{background:var(--light);border-radius:16px;padding:0 24px 24px}
+.home-search .search-tabs{padding:0;gap:0;background:transparent;border-bottom:1px solid #d7cdbb}
+.home-search .search-tabs .tab{
+  position:relative;min-height:56px;background:none!important;border-radius:0;padding:8px 2px;
+  box-shadow:none;color:#615a4f;font-size:16px
+}
+.home-search .search-tabs .tab.active{color:#242424!important}
+.home-search .search-tabs .tab.active::after{
+  content:"";position:absolute;inset:auto 0 -1px;height:3px;background:#ac833b
+}
+.home-search .search-fields{
+  display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;
+  align-items:end;gap:14px 12px;padding:18px 0 0
+}
+.home-search .field-group{min-width:0;gap:4px}
+.home-search .field-group-region{grid-column:1/-1}
+.home-search #heroRegions{justify-content:start;gap:9px}
+#heroRegions svg{flex:none}
+#heroRegions svg:last-child{margin-inline-start:auto}
+#heroRegionSummary{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mavo-home-sections .hero .home-search .search-btn{
+  min-height:50px;justify-content:center;background:var(--gold)!important;color:var(--dark)!important;
+  padding:10px 20px;box-shadow:none;border-radius:10px;white-space:nowrap;transform:none
+}
+.mavo-home-sections .hero .home-search .search-btn:hover{background:#deb96f!important}
+.hero .hero-local-link{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0}
+.hero-local-link a,.guide-map-link{
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;
+  font:500 15px/1.4 Heebo,sans-serif;text-decoration:none;text-underline-offset:5px
+}
+.hero-local-link a svg{color:#e2bf77}
+.hero-local-link a:hover,.guide-map-link:hover{text-decoration:underline}
+.mavo-catalog-page :is(.home-search,.hero-local-link,.hoods-grid,.hero-cta) :focus-visible,
+.home-print:has(a:focus-visible){outline:3px solid #ac833b;outline-offset:3px}
+.home-search .search-tabs .tab:focus-visible{outline-offset:-4px}
+@media(max-width:1100px) and (min-width:901px){
+  .home-search .search-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero .home-search .search-btn{width:100%;grid-column:1/-1}
+  .hero .hero-local-link a{gap:5px;font-size:14px}
+}
+@media(max-width:900px){
+  .mavo-home-sections .hero{--art-height:clamp(268px,36svh,355px);justify-content:flex-start;padding:0 0 22px;background:#242424}
+  .mavo-home-sections .hero-content{display:block;position:static;max-width:600px;padding-inline:18px}
+  .hero .home-print{position:absolute;inset:0 0 auto;height:var(--art-height);border-radius:0;z-index:0}
+  .home-print picture::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(#171611e6,rgba(23,22,17,.13) 35%,rgba(26,25,21,.08) 43%,rgba(28,27,24,.84) 73%,#242424)
+  }
+  .home-print img{object-position:50% 44%}
+  .home-print a,.home-intro .hero-subtitle{display:none}
+  .home-intro .hero-title{
+    display:flex;flex-direction:column;justify-content:end;text-align:start;
+    min-height:var(--art-height);padding:100px 4px 20px;line-height:1.13;
+    font-size:clamp(26px,8.2vw,46px);text-shadow:0 1px 10px #24242466
+  }
+  .home-intro .hero-title br{display:none}
+  .home-intro .home-search{padding:0 16px 16px}
+  .home-search .search-tabs .tab{min-height:48px;font-size:14px}
+  .home-search .search-fields{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:14px;gap:12px}
+  .hero .home-search .search-btn{width:100%;grid-column:1/-1}
+  .hero .hero-local-link{margin-top:14px;gap:6px}
+  .hero .hero-local-link a{flex-direction:column;justify-content:center;gap:5px;font-size:13px;flex:1;text-align:center;min-height:62px}
+  .home-intro::after{margin-top:25px}
+}
 @media(max-width:768px){
- .mavo-home-sections .hero .hero-title{font-size:clamp(25px,7vw,39px);line-height:1.2;text-align:center;margin-bottom:20px}
- .mavo-home-sections .hero .hero-local-link{font-size:14px;gap:4px 16px}
- .mavo-home-sections .hero .home-search{border-radius:18px}
- .mavo-home-sections .hero .home-search .tab{min-height:44px;padding-inline:4px}
+  .home-intro::after{background-image:url('assets/brand/mavo-skyline-night-sm.webp')}
+}
+
+/* Separate the guide illustrations from real listing photography. */
+.mavo-home-sections :is(#map-section,#neighborhoods,#properties) .section-header,
+body[data-city] #properties .section-header{text-align:start;margin-bottom:26px}
+.mavo-home-sections :is(#map-section,#neighborhoods,#properties) .section-desc,
+body[data-city] #properties .section-desc{margin:0;font-size:16px;color:#625c50}
+.mavo-home-sections :is(#map-section,#neighborhoods,#properties) .section-title,
+body[data-city] #properties .section-title{font-size:clamp(28px,3.1vw,40px);font-weight:750;letter-spacing:-.025em;margin:0 0 6px}
+.mavo-home-sections .hoods-grid{gap:24px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.hoods-grid .area-card{
+  background:none!important;position:relative;display:block;min-height:0;box-shadow:none;
+  border-radius:14px 14px 0 0;transform:none
+}
+.hoods-grid .area-card img{
+  width:100%;height:auto;display:block;aspect-ratio:3/2;object-fit:cover;border-radius:14px;
+  background:var(--area-color)
+}
+.hoods-grid .hood-card-body{display:flex;align-items:center;padding:12px 0;gap:6px}
+.hoods-grid .hood-card-name{font-size:22px;font-weight:650;margin:0;color:var(--text)}
+.area-card .hood-card-body svg{color:var(--blue)}
+.area-card:hover .hood-card-name{color:var(--blue)}
+@media(prefers-reduced-motion:no-preference){
+  .home-print img{transition:transform .6s cubic-bezier(.16,1,.3,1)}
+  .home-print:hover img{transform:scale(1.035)}
+}
+@media(max-width:800px){
+  .mavo-home-sections .hoods-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .hoods-grid .hood-card-body{padding:9px 0}
+  .hoods-grid .hood-card-name{font-size:clamp(16px,4.5vw,21px)}
+  .hoods-grid .hood-card-body svg{width:16px;flex:none}
+}
+body[data-city] .hero:has(.area-print){padding:105px 0 0;min-height:0;justify-content:flex-start}
+body[data-city] .hero .hero-content{align-items:center}
+body[data-city] .hero .hero-cta .btn-primary.large{margin-block:0}
+body[data-city] .hero:has(.area-print)::after{
+  content:"";position:relative;display:block;margin:28px auto 12px;width:min(1180px,100%);aspect-ratio:6;
+  background:center/contain no-repeat url('assets/brand/mavo-skyline-cream.webp');opacity:.66
+}
+body[data-city] .hero-bg::after{display:none}
+.area-print{display:block;width:100%;height:auto;aspect-ratio:3/2;border-radius:80px 14px 14px}
+body[data-city] .hero .area-intro{text-align:start}
+body[data-city] .area-intro .hero-title{font:800 clamp(34px,4vw,56px)/1.15 Heebo,sans-serif;letter-spacing:-.025em}
+body[data-city] .area-intro .hero-subtitle{font-size:16px;max-width:52ch;margin:18px 0 22px}
+body[data-city] .area-intro .hero-cta{justify-content:flex-start;gap:22px;padding:0}
+.area-intro .hero-cta::before{display:none}
+.area-intro .guide-map-link{color:var(--text);font-weight:600}
+body[data-city] .area-intro .btn-primary{margin:0;background:#242424!important;color:#f8f3e9!important;box-shadow:none}
+@media(max-width:768px){
+  body[data-city] .hero:has(.area-print){padding-top:85px}
+  body[data-city] .hero:has(.area-print)::after{background-image:url('assets/brand/mavo-skyline-cream-sm.webp');margin-top:14px}
+  body[data-city] .hero .hero-content{padding-inline:20px;display:flex;flex-direction:column;gap:20px;align-items:stretch}
+  .area-print{order:-1;aspect-ratio:2.2;object-fit:cover;border-radius:44px 12px 12px}
+  body[data-city] .area-intro .hood-breadcrumb{display:flex;flex-wrap:wrap;justify-content:start;margin-bottom:10px}
+  body[data-city] .area-intro .hero-subtitle{margin:12px 0 18px;line-height:1.5}
+}
+@media(min-width:901px) and (max-width:1280px){
+  .mavo-home-sections .hero-content,body[data-city] .hero .hero-content{padding-inline:46px}
+  .home-intro .hero-title{font-size:3.85vw}
+}
+@media(max-width:360px){
+  .home-search .search-tabs .tab{font-size:12px;padding-inline:0}
+  .home-intro .home-search{padding-inline:12px}
+}
+.mavo-catalog-page .scroll-top{
+  display:grid;place-items:center;left:31px;bottom:101px;
+  background:#fffdf8;color:#242424;border:1px solid #c9bca8;box-shadow:none
+}
+.mavo-catalog-page .scroll-top:not(.visible){visibility:hidden}
+.mavo-catalog-page .float-wa{box-shadow:0 3px 12px #24242429}
+.mavo-catalog-page.has-mavo-comparison .scroll-top{bottom:168px}
+/* Keep persistent actions off the map and photos on phones. */
+@media(max-width:768px){
+  .mavo-catalog-page .nav-inner{padding-inline:16px}
+  .mavo-catalog-page :is(.float-wa,.scroll-top,.a11y-widget){
+    top:14px;bottom:auto;left:auto;right:auto;width:44px;height:44px
+  }
+  .mavo-catalog-page .hamburger{align-items:center;justify-content:center;width:44px;height:44px}
+  .mavo-catalog-page .float-wa{inset-inline-end:60px;animation:none}
+  .mavo-catalog-page .a11y-widget{inset-inline-end:104px}
+  .mavo-catalog-page .scroll-top{inset-inline-end:148px;z-index:2001}
+  .mavo-catalog-page .a11y-toggle{width:44px;height:44px}
+  .mavo-catalog-page :is(.float-wa,.a11y-toggle,.scroll-top){
+    background:transparent;border:0;box-shadow:none;color:#242424;transform:none
+  }
+  .mavo-home-sections:has(.navbar:not(.scrolled)):not(:has(.mobile-menu.open)) :is(.float-wa,.a11y-toggle){color:#f8f3e9}
+  .mavo-catalog-page .float-wa svg{width:24px;height:24px;fill:currentColor}
+  .mavo-catalog-page .float-wa-tooltip{display:none}
+  .mavo-catalog-page .a11y-menu{
+    position:fixed;inset:72px auto auto;inset-inline-end:14px;transform-origin:top center;
+    max-height:calc(100dvh - 88px);overflow:auto
+  }
+  .mavo-catalog-page .a11y-widget:not(.open) .a11y-menu{visibility:hidden}
+  .mavo-catalog-page:has(.mobile-menu.open) .scroll-top{visibility:hidden}
+}
+@media(max-width:383px){
+  .mavo-catalog-page .nav-inner{padding-inline:7px}
+  .mavo-catalog-page .float-wa{inset-inline-end:51px}
+  .mavo-catalog-page .a11y-widget{inset-inline-end:95px}
+  .mavo-catalog-page .scroll-top{inset-inline-end:139px}
+  .mavo-catalog-page .navbar .logo{gap:3px}
+  .mavo-catalog-page .navbar .logo-main{font-size:18px!important}
+  .mavo-catalog-page .navbar .logo-img{width:39px!important}
+}
+.mavo-catalog-page :is(#neighborhoods,#properties){padding-block:54px}
+.mavo-home-sections #map-section{padding-block:54px 32px}
+.mavo-home-sections :is(#neighborhoods,#properties) .container{border-top:1px solid #ded5c5;padding-top:48px}
+.mavo-home-sections #properties{padding-top:0}
+.mavo-home-sections #neighborhoods{padding-top:18px}
+#map-section .map-controls{margin-bottom:12px}
+#map-section .map-amenities legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#map-section .map-amenities label{border:0;padding:6px 0;border-radius:6px;min-height:44px;background:transparent}
+#map-section .map-amenities label:has(input:checked){font-weight:700}
+#map-section .map-amenities{gap:6px 24px;margin-bottom:12px}
+#map-section .map-region-control{min-width:0;flex:1 1 200px}
+.mavo-home-sections :is(#catalogRegions,#mapRegions){
+  min-height:44px;max-width:100%;border-radius:10px;font:500 14px/1.5 Heebo,sans-serif;
+  padding:10px 14px;background:#fffdf8;border:1px solid #c9bca8
+}
+:is(#mapRegions,#catalogRegions) span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#mapRegions,#catalogRegions)::after{
+  content:"";width:7px;height:7px;flex:none;border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)
+}
+@media(max-width:768px){
+  .mavo-catalog-page #properties,.mavo-home-sections #map-section{padding-block:28px}
+  .mavo-home-sections :is(#neighborhoods,#properties) .container{padding-top:32px}
+  .mavo-home-sections :is(#neighborhoods,#properties){padding-block:0 26px}
+  .mavo-home-sections #map-section .section-header{margin-bottom:14px}
+  #map-section .map-amenities{gap:4px 15px}
 }

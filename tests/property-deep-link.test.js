@@ -22,7 +22,7 @@ function fixture(search = '?prop=79', {visible = false, result = verified([other
   let ready;
   const ctx = {
     window: {getMavoCatalogSession: () => session, location: {search}},
-    document: {addEventListener: (_, handler) => { ready = handler; }, getElementById: () => null},
+    document: {addEventListener: (_, handler) => { ready = handler; }, getElementById: () => null, querySelector: () => null},
     URLSearchParams, properties: [], currentPropertyId: null, map: null,
     MavoCatalog: {loadMapRegions: async () => null},
     updatePublicCatalog(result) { ctx.properties = result.properties; },
@@ -113,5 +113,27 @@ test('a fast catalog waits for the non-blocking card styles before restoring a m
     ctx.document.readyState = 'complete';
     events.dispatchEvent(new Event('load'));
     assert.equal(visits, moved ? 0 : 1);
+  }
+});
+
+test('an early guide map tap follows the incoming cards once, unless the visitor moves on', async () => {
+  for (const moved of [false, true]) {
+    const {state, session, ready, ctx} = fixture('');
+    const link = new EventTarget();
+    const events = new EventTarget();
+    let visits = 0;
+    ctx.AbortController = AbortController;
+    ctx.document.readyState = 'complete';
+    ctx.window.addEventListener = events.addEventListener.bind(events);
+    ctx.document.getElementById = id => id === 'hoodMap' ? {scrollIntoView() { visits++; }} : null;
+    ctx.document.querySelector = selector => selector === '.guide-map-link' ? link : null;
+    await ready();
+    link.dispatchEvent(new Event('click'));
+    assert.equal(visits, 1);
+    if (moved) events.dispatchEvent(new Event('touchstart'));
+    state.visible = true;
+    await session.refresh();
+    await session.refresh();
+    assert.equal(visits, moved ? 1 : 2);
   }
 });

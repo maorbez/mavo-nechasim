@@ -105,3 +105,30 @@ test('the home search stays clear of map downloads until the visitor approaches 
   assert.ok(parseInt(margins[0]) > 0 && parseInt(margins[0]) < 210);
   assert.equal(margins[1], '250px');
 });
+
+test('the homepage reserves the wide edition of the illustration for desktop', () => {
+  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const picture = home.match(/<div class="home-print">\s*<picture>([\s\S]*?)<\/picture>/)?.[1];
+  assert.ok(picture, 'home illustration requires a responsive picture');
+  assert.match(picture, /<source media="\(min-width: 901px\)" srcset="assets\/neighborhoods\/lev-hair-wide\.webp"/);
+  assert.match(picture, /<img src="assets\/neighborhoods\/lev-hair\.webp"[^>]+fetchpriority="high"/);
+  assert.ok(fs.statSync(path.join(ROOT, 'assets/neighborhoods/lev-hair-wide.webp')).size < 200 * 1024);
+});
+
+test('each neighborhood card defers its own lightweight local guide illustration', () => {
+  const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const images = new Set();
+  for (const page of CATALOG_PAGES.filter(file => !['index.html','search.html'].includes(file))) {
+    const guide = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    const src = 'assets/neighborhoods/' + page.replace('.html', '.webp').replace('north-tel-aviv', 'north-tlv');
+    const card = home.split(`<a href="${page}" class="hood-card area-card"`)[1]?.split('</a>')[0];
+    assert.ok(card?.includes(`src="${src}"`), page);
+    assert.match(card, /<img [^>]*loading="lazy"[^>]+fetchpriority="low"/);
+    assert.ok(guide.includes(`class="area-print" src="${src}"`), page);
+    const bytes = fs.readFileSync(path.join(ROOT, src));
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    assert.ok(bytes.length < 100 * 1024, src);
+    images.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+  }
+  assert.equal(images.size, 6);
+});

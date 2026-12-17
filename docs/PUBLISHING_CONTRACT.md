@@ -172,6 +172,12 @@ These rules keep the first screen fast. They change when things load, not what i
 - Google Translate loads at once for a visitor who chose another language. A Hebrew visit loads it when the language menu is first touched.
 - Heebo is served from this site as WOFF2 and preloaded. The Google Fonts stylesheet is not loaded.
 
+### Neighborhood artwork (2026-12-17)
+
+The six neighborhood guide illustrations were generated from text descriptions without using the previous photographs as references. The home page reuses the Lev HaIr illustration with a wider WebP for desktop. The guide cards load their small WebPs lazily. Five unused neighborhood JPEGs were removed from the published tree. Earlier revisions and backups retain them.
+
+These illustrations represent areas only. Keep the existing brand artwork and the verified listing media separate. Never use neighborhood illustrations as photos of a particular property or as replacements for missing listing media.
+
 ## Recovery debt
 
 The historical snapshot includes Supabase row `id=23` whose description/extra text mentions `#49`. There is currently no provider-backed Office CRM readback proving that row is property 49. Preserve it as unresolved recovery debt; do not rewrite either identifier from free text.
