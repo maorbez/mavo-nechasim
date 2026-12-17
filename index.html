@@ -148,7 +148,7 @@
   <link rel="stylesheet" href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
   <script src="map-loader.js?v=20261217-scroll" defer></script>
-<link rel="stylesheet" href="brand.css?v=20261217-slogan">
+<link rel="stylesheet" href="brand.css?v=20261217-sky">
 <link rel="stylesheet" href="property-status.css?v=1" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="property-status.css?v=1"></noscript>
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
@@ -218,6 +218,7 @@
 
 <!-- ========== HERO ========== -->
 <section class="hero">
+  <div class="hero-bg" aria-hidden="true"><div class="hero-overlay"></div></div>
   <div class="container hero-content">
     <div class="home-intro">
       <div class="home-heading">
@@ -242,13 +243,6 @@
         <a href="#properties"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>לרשימת הנכסים</a>
         <a href="#neighborhoods"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21h20M5 21V4h10v17m0-12h5v12M9 8h2m-2 4h2m-2 9v-5h2v5"/></svg>מדריך השכונות</a>
       </nav>
-    </div>
-    <div class="home-print">
-      <picture>
-        <source media="(min-width: 901px)" srcset="assets/neighborhoods/lev-hair-wide.webp">
-        <img src="assets/neighborhoods/lev-hair.webp" alt="איור של רחוב בלב תל אביב" width="720" height="480" fetchpriority="high">
-      </picture>
-      <a href="lev-hair.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>לב העיר, תל אביב <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
     </div>
   </div>
 </section>
@@ -339,27 +333,27 @@
     </div>
     <div class="hoods-grid">
       <a href="neve-tzedek.html" class="hood-card area-card" style="--area-color:#E4D3B4">
-        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/neve-tzedek.webp" alt="">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" data-guide-src="assets/neighborhoods/neve-tzedek.webp" alt="">
         <div class="hood-card-body"><span class="hood-card-name">נווה צדק</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
       </a>
       <a href="florentin.html" class="hood-card area-card" style="--area-color:#DBC3B2">
-        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/florentin.webp" alt="">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" data-guide-src="assets/neighborhoods/florentin.webp" alt="">
         <div class="hood-card-body"><span class="hood-card-name">פלורנטין</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
       </a>
       <a href="north-tel-aviv.html" class="hood-card area-card" style="--area-color:#CED7CA">
-        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/north-tlv.webp" alt="">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" data-guide-src="assets/neighborhoods/north-tlv.webp" alt="">
         <div class="hood-card-body"><span class="hood-card-name">הצפון הישן</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
       </a>
       <a href="kerem-hateimanim.html" class="hood-card area-card" style="--area-color:#E5DDBF">
-        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/kerem-hateimanim.webp" alt="">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" data-guide-src="assets/neighborhoods/kerem-hateimanim.webp" alt="">
         <div class="hood-card-body"><span class="hood-card-name">כרם התימנים</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
       </a>
       <a href="bat-yam.html" class="hood-card area-card" style="--area-color:#CDDDE0">
-        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/bat-yam.webp" alt="">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" data-guide-src="assets/neighborhoods/bat-yam.webp" alt="">
         <div class="hood-card-body"><span class="hood-card-name">בת ים</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
       </a>
       <a href="lev-hair.html" class="hood-card area-card" style="--area-color:#D8CDD9">
-        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" src="assets/neighborhoods/lev-hair.webp" alt="">
+        <img loading="lazy" decoding="async" fetchpriority="low" width="720" height="480" data-guide-src="assets/neighborhoods/lev-hair.webp" alt="">
         <div class="hood-card-body"><span class="hood-card-name">לב העיר</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></div>
       </a>
     </div>
@@ -856,7 +850,7 @@
 <script src="region-drawer.js?v=20261216-speed"></script>
 <script src="region-search.js?v=20261025-map3"></script>
 <script src="catalog-ui.js?v=20261217-view"></script>
-<script src="app.js?v=20261217-city"></script>
+<script src="app.js?v=20261217-sky"></script>
 <script src="property-status.js?v=1"></script>
 <script src="/language-bridge.js?v=20261216-speed"></script>
 <script type="text/javascript">

@@ -106,13 +106,15 @@ test('the home search stays clear of map downloads until the visitor approaches 
   assert.equal(margins[1], '250px');
 });
 
-test('the homepage reserves the wide edition of the illustration for desktop', () => {
+test('home opens on the brand skyline without loading a neighborhood cover', () => {
   const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const picture = home.match(/<div class="home-print">\s*<picture>([\s\S]*?)<\/picture>/)?.[1];
-  assert.ok(picture, 'home illustration requires a responsive picture');
-  assert.match(picture, /<source media="\(min-width: 901px\)" srcset="assets\/neighborhoods\/lev-hair-wide\.webp"/);
-  assert.match(picture, /<img src="assets\/neighborhoods\/lev-hair\.webp"[^>]+fetchpriority="high"/);
-  assert.ok(fs.statSync(path.join(ROOT, 'assets/neighborhoods/lev-hair-wide.webp')).size < 200 * 1024);
+  const hero = home.match(/<section class="hero">([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(hero);
+  assert.match(hero, /class="hero-bg"/);
+  assert.doesNotMatch(hero, /assets\/neighborhoods\//);
+  assert.doesNotMatch(home, /<link[^>]+rel="preload"[^>]+assets\/neighborhoods\//);
+  const headline = hero.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]+>/g, '').trim().replace(/\s+/g, ' ');
+  assert.equal(headline, 'הנכסים הכי שווים, לפני כולם');
 });
 
 test('each neighborhood card defers its own lightweight local guide illustration', () => {
@@ -122,7 +124,8 @@ test('each neighborhood card defers its own lightweight local guide illustration
     const guide = fs.readFileSync(path.join(ROOT, page), 'utf8');
     const src = 'assets/neighborhoods/' + page.replace('.html', '.webp').replace('north-tel-aviv', 'north-tlv');
     const card = home.split(`<a href="${page}" class="hood-card area-card"`)[1]?.split('</a>')[0];
-    assert.ok(card?.includes(`src="${src}"`), page);
+    assert.ok(card?.includes(`data-guide-src="${src}"`), page);
+    assert.doesNotMatch(card, /<img [^>]*\ssrc(set)?=/);
     assert.match(card, /<img [^>]*loading="lazy"[^>]+fetchpriority="low"/);
     assert.ok(guide.includes(`class="area-print" src="${src}"`), page);
     const bytes = fs.readFileSync(path.join(ROOT, src));
@@ -131,4 +134,28 @@ test('each neighborhood card defers its own lightweight local guide illustration
     images.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
   }
   assert.equal(images.size, 6);
+});
+
+test('the guide loads its illustrations when approached, including without an observer', () => {
+  const vm = require('node:vm');
+  const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  const source = app.slice(app.indexOf('function initLazySections()'), app.indexOf('// === END PAGINATION ==='));
+  const img = {dataset: {guideSrc: 'guide.webp'}};
+  const section = {id: 'neighborhoods', classList: {add() {}}, querySelectorAll: () => [img]};
+  const document = {querySelectorAll: () => [section]};
+  let notify;
+  class Observer {
+    constructor(callback) { notify = callback; }
+    observe(target) { assert.equal(target, section); }
+    unobserve(target) { assert.equal(target, section); }
+  }
+  const window = {IntersectionObserver: Observer};
+  vm.runInNewContext(source + 'initLazySections()', {document, window, IntersectionObserver: Observer});
+  notify([{target: section, isIntersecting: false}]);
+  assert.equal(img.src, undefined);
+  notify([{target: section, isIntersecting: true}]);
+  assert.equal(img.src, 'guide.webp');
+  delete img.src;
+  vm.runInNewContext(source + 'initLazySections()', {document, window: {}});
+  assert.equal(img.src, 'guide.webp');
 });

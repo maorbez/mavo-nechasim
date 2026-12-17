@@ -1308,16 +1308,28 @@ function syncPagination(keepPages) {
 }
 
 function initLazySections() {
+  function reveal(section) {
+    section.classList.add('lazy-loaded');
+    // Native lazy loading can request the whole guide while the hero is still visible.
+    if (section.id === 'neighborhoods') {
+      section.querySelectorAll('img[data-guide-src]').forEach(img => {
+        img.src = img.dataset.guideSrc;
+      });
+    }
+  }
+  const sections = document.querySelectorAll('section');
   if (!window.IntersectionObserver) {
-    document.querySelectorAll('section').forEach(el => el.classList.add('lazy-loaded'));
+    sections.forEach(reveal);
     return;
   }
   const obs = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add("lazy-loaded"); obs.unobserve(e.target); }
-    });
-  }, { rootMargin: "100px" });
-  document.querySelectorAll("section").forEach(el => obs.observe(el));
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      obs.unobserve(entry.target);
+      reveal(entry.target);
+    }
+  }, { rootMargin: '360px 0px' });
+  sections.forEach(section => obs.observe(section));
 }
 // === END PAGINATION ===
 
@@ -1389,6 +1401,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
     startMap().catch(() => { mapEl.textContent='לא ניתן להציג את המפה. הנכסים זמינים ברשימה.'; });
   }
+  initLazySections();
   await session.refresh();
   setupHeroSearch(properties);
   applyCatalogFilters();
@@ -1399,6 +1412,4 @@ document.addEventListener('DOMContentLoaded', async () => {
   initPagination();
   const lmb = document.getElementById("loadMoreBtn");
   if (lmb) lmb.textContent = "טען עוד נכסים";
-  initLazySections();
-
 });

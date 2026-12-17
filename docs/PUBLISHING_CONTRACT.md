@@ -174,7 +174,7 @@ These rules keep the first screen fast. They change when things load, not what i
 
 ### Neighborhood artwork (2026-12-17)
 
-The six neighborhood guide illustrations were generated from text descriptions without using the previous photographs as references. The home page reuses the Lev HaIr illustration with a wider WebP for desktop. The guide cards load their small WebPs lazily. Five unused neighborhood JPEGs were removed from the published tree. Earlier revisions and backups retain them.
+The six neighborhood guide illustrations were generated from text descriptions without using the previous photographs as references. The home search uses the original MAVO skyline. The Lev HaIr illustration appears in the guide and on its neighborhood page. The guide cards load their small WebPs lazily. Five unused neighborhood JPEGs were removed from the published tree. Earlier revisions and backups retain them.
 
 These illustrations represent areas only. Keep the existing brand artwork and the verified listing media separate. Never use neighborhood illustrations as photos of a particular property or as replacements for missing listing media.
 
