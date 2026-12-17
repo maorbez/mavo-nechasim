@@ -148,7 +148,7 @@
   <link rel="stylesheet" href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
   <script src="map-loader.js?v=20261217-scroll" defer></script>
-<link rel="stylesheet" href="brand.css?v=20261217-city">
+<link rel="stylesheet" href="brand.css?v=20261217-slogan">
 <link rel="stylesheet" href="property-status.css?v=1" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="property-status.css?v=1"></noscript>
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
@@ -220,11 +220,13 @@
 <section class="hero">
   <div class="container hero-content">
     <div class="home-intro">
-      <h1 class="hero-title">
-        דירות ונכסים מסחריים<br/>
-        <span class="hero-cities">בתל אביב ובבת ים</span>
-      </h1>
-      <p class="hero-subtitle">בחרו אזור ותקציב, או חפשו ישירות על המפה.</p>
+      <div class="home-heading">
+        <h1 class="hero-title">
+          הנכסים הכי שווים,
+          <span class="hero-accent">לפני כולם</span>
+        </h1>
+        <p class="hero-subtitle">דירות ונכסים מסחריים בתל אביב ובבת ים</p>
+      </div>
 
       <form class="search-box home-search" onsubmit="event.preventDefault();doSearch()">
         <div class="search-tabs"><button type="button" data-type="all" class="tab active" aria-pressed="true" onclick="setTab(this,'all')">כל הנכסים</button><button type="button" data-type="sale" class="tab" aria-pressed="false" onclick="setTab(this,'sale')">למכירה</button><button type="button" data-type="rent" class="tab" aria-pressed="false" onclick="setTab(this,'rent')">להשכרה</button><button type="button" data-type="commercial" class="tab" aria-pressed="false" onclick="setTab(this,'commercial')">מסחרי</button></div>
