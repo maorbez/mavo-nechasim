@@ -83,3 +83,25 @@ test('a failed map script exposes a working retry without replacing the loaded L
   assert.equal(loaded.filter(x=>x.endsWith('/maplibre-gl.js')).length,2);
   assert.equal(typeof window.L.maplibreGL,'function');
 });
+
+test('the home search stays clear of map downloads until the visitor approaches the map', async () => {
+  const vm = require('node:vm');
+  const margins = [];
+  const window = {
+    document: {readyState: 'complete'}, innerHeight: 844, clearTimeout,
+    IntersectionObserver: class {
+      constructor(callback, options) {
+        this.callback = callback;
+        margins.push(options.rootMargin);
+      }
+      observe() { this.callback([{isIntersecting: true}]); }
+      disconnect() {}
+    }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'map-loader.js'), 'utf8'), {window});
+  for (const id of ['mainMap', 'hoodMap']) {
+    await window.MavoMapLoader.near({id, getBoundingClientRect: () => ({top: 900})});
+  }
+  assert.ok(parseInt(margins[0]) > 0 && parseInt(margins[0]) < 210);
+  assert.equal(margins[1], '250px');
+});

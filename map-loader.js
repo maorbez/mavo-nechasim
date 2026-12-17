@@ -76,7 +76,9 @@
   // Resolves when the element is close to the screen. A map that is still below the screen
   // waits for the page itself to finish loading (three seconds at most), so it never
   // competes with the first screen.
-  function near(element, margin = '250px') {
+  // The home map sits about 210px below the fold on phones. A 250px margin
+  // starts tile and font downloads while a visitor is still using the search form.
+  function near(element, margin = element.id === 'mainMap' ? '96px' : '250px') {
     return new Promise(resolve => {
       let timer, visible;
       const start = () => {
