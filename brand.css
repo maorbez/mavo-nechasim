@@ -261,6 +261,15 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 
 .gallery-media-notice{position:absolute;bottom:12px;right:12px;padding:7px 12px;border-radius:8px;background:#F8F3E9E6;color:#242424;font:13px Heebo,sans-serif}
 
+/* Keep floating page actions behind the open gallery and the logo clear. */
+.mavo-catalog-page .prop-modal-overlay{z-index:10100}
+.mavo-catalog-page .lightbox{z-index:10101}
+.prop-modal .modal-close{
+  top:10px;right:10px;left:auto;width:44px;height:44px;background:#f8f3e9;color:#242424;
+  box-shadow:0 2px 8px #24242440;font-size:18px;touch-action:manipulation
+}
+.prop-modal .gallery-badge{right:62px;top:18px}
+
 /* Preserve full media framing and let the property gallery follow natural orientation. */
 .modal-gallery{height:auto;background:#242424}
 .gallery-main{position:relative;height:auto;aspect-ratio:var(--media-ratio,16 / 9);max-height:65svh;overflow:hidden;transition:opacity .2s;background-color:#242424!important}
@@ -320,6 +329,42 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
  .mavo-home-sections #services.lazy-loaded{background-image:url('assets/brand/mavo-skyline-cream-sm.webp')}
 }
 
+/* A pending smooth fragment scroll in WebKit can undo the post-catalog position. */
+html:has(#hoodMap:target){scroll-behavior:auto}
+#map-section,#hoodMap{scroll-margin-top:74px}
+/* Map filters stay visible on desktop and collapse on phones. */
+.map-filter-toggle{display:none}
+.map-controls .rooms-filter{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.map-controls .map-rooms-select{
+  appearance:none;font:400 16px Heebo,sans-serif;color:#242424;padding:6px 12px 6px 30px;
+  min-height:44px;min-width:74px;border-radius:10px;border:1px solid #c9bca8;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='m2 2 5 5 5-5' fill='none' stroke='%23242424' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat left 10px center
+}
+[dir="ltr"] .map-controls .map-rooms-select{background-position:right 10px center;padding:6px 30px 6px 12px}
+.map-controls .map-filter-btn{min-height:44px;border-color:#d8cbb5;color:#242424}
+@media(max-width:768px){
+  #map-section{padding-block:24px}
+  #map-section .section-header{margin-bottom:16px;text-align:start}
+  #map-section .section-title{font-size:28px;margin-bottom:4px}
+  #map-section .section-desc{font-size:15px;margin:0}
+  .map-filter-toggle{
+    display:flex;align-items:center;gap:9px;min-height:46px;width:100%;margin-bottom:12px;padding:8px 14px;
+    border-radius:14px;border:1px solid #c9bca8;background:#fff;color:#242424;font:600 16px/1.4 Heebo,sans-serif;cursor:pointer
+  }
+  .map-filter-toggle::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;margin-inline-start:auto;transform:translateY(-2px) rotate(45deg)}
+  .map-filter-toggle[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
+  #mapFilterCount:not(:empty){background:#242424;color:#fff;min-width:24px;border-radius:12px;font-size:14px;line-height:24px}
+  .map-filter-toggle[aria-expanded="false"] + #mapFilterOptions{display:none}
+  .map-controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:14px}
+  .map-controls .map-region-control,.map-controls>label,.map-controls .rooms-filter{grid-column:1/-1}
+  .map-controls .region-picker-trigger{width:100%}
+  .map-controls .map-filter-btn{grid-column:span 2;justify-content:center;font-size:14px;padding:6px 4px}
+  .map-controls [data-filter^="commercial-"]{grid-column:span 3}
+  .map-controls .map-rooms-select{flex:1;min-width:0}
+  .map-amenities{gap:6px}
+  .map-amenities label{font-size:13px;padding:6px 10px;gap:5px}
+}
+
 /* Property maps. Preserve page scrolling inline, give all gestures to the expanded map. */
 .map-wrapper .map-kind-legend{gap:6px 12px;padding:4px 12px;min-height:52px}
 .mavo-expand-map,.mavo-view-bar button,.map-retry button,.map-results .sheet-close{
@@ -328,6 +373,13 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 }
 .mavo-expand-map{margin-inline-start:auto;padding:0 4px}
 .mavo-expand-map:active,.mavo-view-bar button:active,.map-results .sheet-close:active{background:#e8ddc7}
+/* Leave the bottom corners to the floating accessibility and contact buttons. */
+@media(max-width:768px){
+  .map-wrapper #mainMap .leaflet-bottom.leaflet-right{right:50%;transform:translateX(50%)}
+  .map-wrapper #mainMap .leaflet-control-zoom{display:flex;direction:ltr;margin-right:0;overflow:hidden;border-radius:12px}
+  .map-wrapper #mainMap .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;border:0;border-radius:0}
+  .map-wrapper #mainMap .leaflet-control-zoom a+a{border-left:1px solid #c9bca8}
+}
 @media(max-width:440px){
   .map-wrapper .map-kind-legend{gap:4px 9px;padding-inline:9px;font-size:12px}
   .map-wrapper .map-kind-legend span{gap:4px}

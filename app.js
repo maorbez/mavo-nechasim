@@ -104,7 +104,6 @@ function initMap(props) {
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   addMavoBasemap(map);
 
-  setupMapAreas(props);
   renderMapCatalog(props);
   map.on('zoomend',applyMapFilters);
   // Start close enough to see the actual inventory; subsequent refreshes preserve the view.
@@ -146,9 +145,9 @@ let activeRooms = 'all';
 function filterMap(el, type) {
   if (el) {
     document.querySelectorAll('.map-filter-btn').forEach(b => {
-      if(b.tagName === 'BUTTON') b.classList.remove('active');
+      b.classList.toggle('active', b === el);
+      b.setAttribute('aria-pressed',String(b === el));
     });
-    el.classList.add('active');
     activeType = type;
   }
   applyMapFilters();
@@ -169,6 +168,13 @@ function applyMapFilters() {
   const requiredAmenities = [['mapParking','hasParking'],['mapElevator','hasElevator'],['mapShelter','hasShelter']]
     .filter(([id]) => document.getElementById(id)?.checked).map(([,field]) => field);
   const [city,hood]=(document.getElementById('mapArea')?.value||'').split('|');
+  const badge = document.getElementById('mapFilterCount');
+  if (badge) {
+    const region = city || window.mavoMainRegions?.locations?.length;
+    const filters = requiredAmenities.length + Number(activeType !== 'all')
+      + Number(roomsMin !== null || roomsMax !== null) + Number(Boolean(region));
+    badge.textContent = filters ? String(filters) : '';
+  }
   const matches=p=>{
     const r=parseFloat(p.rooms);
     return (typeof window==='undefined'||!window.MavoRegionSearch||window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog))&&MavoCatalog.matchesType(p,activeType)&&MavoCatalog.inScope(p,{city,hood})&&requiredAmenities.every(field=>p[field]===true)&&
@@ -1312,8 +1318,26 @@ document.addEventListener('DOMContentLoaded', async () => {
   const session=window.getMavoCatalogSession();
   const urlParams = new URLSearchParams(window.location.search);
   let propId = urlParams.get('prop');
+  const toggle = document.getElementById('mapFilterToggle');
+  toggle?.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  });
+  // A neighborhood's property grid grows above its map on the first live response.
+  // Restore the incoming fragment only once, unless the visitor has moved on.
+  const hoodAnchor = !propId && window.location.hash === '#hoodMap' && document.getElementById('hoodMap');
+  let anchorWatch;
+  if (hoodAnchor) {
+    anchorWatch = new AbortController();
+    for (const event of ['pointerdown', 'wheel', 'keydown', 'touchstart']) {
+      window.addEventListener(event, () => anchorWatch.abort(), {passive:true, signal:anchorWatch.signal});
+    }
+  }
   session.subscribe(result => {
     updatePublicCatalog(result);
+    if (anchorWatch && !anchorWatch.signal.aborted && !result.loading && !result.degraded) {
+      anchorWatch.abort();
+      if (window.location.hash === '#hoodMap') hoodAnchor.scrollIntoView({block:'center', behavior:'instant'});
+    }
     // A background tab can mount before the first verified catalog is available.
     if (!propId || result.degraded || result.loading) return;
     const found = result.properties.find(p => String(p.id) === propId);
@@ -1324,6 +1348,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Both wait until the map is close to the screen, so the listings never wait for them.
   const mapEl = document.getElementById('mainMap');
   if (mapEl) {
+    setupMapAreas(properties);
     const startMap = async () => {
       const loader = window.MavoMapLoader;
       if (!loader) {

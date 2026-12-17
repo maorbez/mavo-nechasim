@@ -148,7 +148,7 @@
   <link rel="stylesheet" href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
   <script src="map-loader.js?v=20261217-map" defer></script>
-<link rel="stylesheet" href="brand.css?v=20261217-map">
+<link rel="stylesheet" href="brand.css?v=20261217-map2">
 <link rel="stylesheet" href="property-status.css?v=1" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="property-status.css?v=1"></noscript>
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
@@ -269,65 +269,72 @@
 <section class="section map-section" id="map-section">
   <div class="container">
     <div class="section-header">
-      <div class="section-tag">מפה אינטרקטיבית</div>
-      <h2 class="section-title">מצא נכסים <span class="accent">על המפה</span></h2>
-      <p class="section-desc">לחצו על מחיר או על מספר הנכסים לפתיחת פרטים ותמונות. הגדילו את המפה לתצוגה ממוקדת.</p>
+      <h2 class="section-title">נכסים <span class="accent">על המפה</span></h2>
+      <p class="section-desc">לחצו על סימון במפה כדי לראות תמונות ופרטים.</p>
     </div>
-    <div class="map-controls">
-      <button class="map-filter-btn active" data-filter="all" onclick="filterMap(this,'all')">
-        <span class="mf-dot all"></span> הכל
-      </button>
-      <button class="map-filter-btn" data-filter="sale" onclick="filterMap(this,'sale')">
-        <span class="mf-dot sale"></span> 🏠 למכירה
-      </button>
-      <button class="map-filter-btn" data-filter="rent" onclick="filterMap(this,'rent')">
-        <span class="mf-dot rent"></span> 🏠 להשכרה
-      </button>
-      <button class="map-filter-btn" data-filter="commercial-sale" onclick="filterMap(this,'commercial-sale')">
-        <span class="mf-dot commercial"></span> 🏪 מסחרי למכירה
-      </button>
-      <button class="map-filter-btn" data-filter="commercial-rent" onclick="filterMap(this,'commercial-rent')">
-        <span class="mf-dot commercial-r"></span> 🏪 מסחרי להשכרה
-      </button>
-      <div class="rooms-filter" style="display:inline-flex; align-items:center; gap:8px;">
-        <span style="font-size:0.85rem; font-weight:600; color:var(--text-muted)">חדרים:</span>
-        <select id="mapRoomsMin" class="map-filter-input map-rooms-select" onchange="filterMapByState()" style="padding:6px 10px; border-radius:50px; border:1px solid #e2e8f0; font-family:inherit; outline:none; font-size:0.85rem; cursor:pointer; background:#fff;">
-          <option value="">מ</option>
-          <option value="1">1</option>
-          <option value="1.5">1.5</option>
-          <option value="2">2</option>
-          <option value="2.5">2.5</option>
-          <option value="3">3</option>
-          <option value="3.5">3.5</option>
-          <option value="4">4</option>
-          <option value="4.5">4.5</option>
-          <option value="5">5</option>
-          <option value="5.5">5.5</option>
-          <option value="6">6+</option>
-        </select>
-        <span translate="no">-</span>
-        <select id="mapRoomsMax" class="map-filter-input map-rooms-select" onchange="filterMapByState()" style="padding:6px 10px; border-radius:50px; border:1px solid #e2e8f0; font-family:inherit; outline:none; font-size:0.85rem; cursor:pointer; background:#fff;">
-          <option value="">עד</option>
-          <option value="1">1</option>
-          <option value="1.5">1.5</option>
-          <option value="2">2</option>
-          <option value="2.5">2.5</option>
-          <option value="3">3</option>
-          <option value="3.5">3.5</option>
-          <option value="4">4</option>
-          <option value="4.5">4.5</option>
-          <option value="5">5</option>
-          <option value="5.5">5.5</option>
-          <option value="6">6+</option>
-        </select>
+    <button type="button" class="map-filter-toggle" id="mapFilterToggle" aria-expanded="false" aria-controls="mapFilterOptions">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>
+      </svg>
+      אזור ומסננים <span id="mapFilterCount"></span>
+    </button>
+    <div id="mapFilterOptions">
+      <div class="map-controls">
+        <button class="map-filter-btn active" data-filter="all" aria-pressed="true" onclick="filterMap(this,'all')">
+          הכל
+        </button>
+        <button class="map-filter-btn" data-filter="sale" aria-pressed="false" onclick="filterMap(this,'sale')">
+          למכירה
+        </button>
+        <button class="map-filter-btn" data-filter="rent" aria-pressed="false" onclick="filterMap(this,'rent')">
+          להשכרה
+        </button>
+        <button class="map-filter-btn" data-filter="commercial-sale" aria-pressed="false" onclick="filterMap(this,'commercial-sale')">
+          מסחרי למכירה
+        </button>
+        <button class="map-filter-btn" data-filter="commercial-rent" aria-pressed="false" onclick="filterMap(this,'commercial-rent')">
+          מסחרי להשכרה
+        </button>
+        <div class="rooms-filter">
+          <span>חדרים</span>
+          <select id="mapRoomsMin" aria-label="מספר חדרים מינימלי" class="map-filter-input map-rooms-select" onchange="filterMapByState()">
+            <option value="">מ</option>
+            <option value="1">1</option>
+            <option value="1.5">1.5</option>
+            <option value="2">2</option>
+            <option value="2.5">2.5</option>
+            <option value="3">3</option>
+            <option value="3.5">3.5</option>
+            <option value="4">4</option>
+            <option value="4.5">4.5</option>
+            <option value="5">5</option>
+            <option value="5.5">5.5</option>
+            <option value="6">6+</option>
+          </select>
+          <span translate="no">-</span>
+          <select id="mapRoomsMax" aria-label="מספר חדרים מרבי" class="map-filter-input map-rooms-select" onchange="filterMapByState()">
+            <option value="">עד</option>
+            <option value="1">1</option>
+            <option value="1.5">1.5</option>
+            <option value="2">2</option>
+            <option value="2.5">2.5</option>
+            <option value="3">3</option>
+            <option value="3.5">3.5</option>
+            <option value="4">4</option>
+            <option value="4.5">4.5</option>
+            <option value="5">5</option>
+            <option value="5.5">5.5</option>
+            <option value="6">6+</option>
+          </select>
+        </div>
       </div>
+      <fieldset class="map-amenities">
+        <legend>מאפייני הנכס</legend>
+        <label><input id="mapParking" type="checkbox" onchange="filterMapByState()"> חניה</label>
+        <label><input id="mapElevator" type="checkbox" onchange="filterMapByState()"> מעלית</label>
+        <label><input id="mapShelter" type="checkbox" onchange="filterMapByState()"> ממ״ד / ממ״ק / מקלט</label>
+      </fieldset>
     </div>
-    <fieldset class="map-amenities">
-      <legend>מאפייני הנכס</legend>
-      <label><input id="mapParking" type="checkbox" onchange="filterMapByState()"> חניה</label>
-      <label><input id="mapElevator" type="checkbox" onchange="filterMapByState()"> מעלית</label>
-      <label><input id="mapShelter" type="checkbox" onchange="filterMapByState()"> ממ״ד / ממ״ק / מקלט</label>
-    </fieldset>
     <div class="map-wrapper">
       <div class="map-kind-legend" aria-label="מקרא סוגי נכסים"><span><i class="map-residential"></i>מגורים</span><span><i class="map-commercial"></i>מסחרי</span><span>≈ מיקום משוער</span></div><div id="mainMap"></div>
     </div>
@@ -350,7 +357,7 @@
 <!-- ========== PROPERTY MODAL ========== -->
 <div class="prop-modal-overlay" id="propModalOverlay" onclick="closeModal(event)">
   <div class="prop-modal" id="propModal">
-    <button class="modal-close" onclick="closeModalBtn()">✕</button>
+    <button type="button" class="modal-close" aria-label="סגירת פרטי הנכס" onclick="closeModalBtn()">✕</button>
 
     <!-- Image Gallery -->
     <div class="modal-gallery" id="modalGallery">
@@ -841,7 +848,7 @@
 <script src="region-drawer.js?v=20261216-speed"></script>
 <script src="region-search.js?v=20261025-map3"></script>
 <script src="catalog-ui.js?v=20261217-map"></script>
-<script src="app.js?v=20261217-map"></script>
+<script src="app.js?v=20261217-map2"></script>
 <script src="property-status.js?v=1"></script>
 <script src="/language-bridge.js?v=20261216-speed"></script>
 <script type="text/javascript">

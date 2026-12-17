@@ -232,3 +232,20 @@ test('touch markers open one interaction only, with no hover media or Leaflet po
  exact.handlers.click();
  assert.deepEqual(actions,['exit',12]);
 });
+
+test('the collapsed filter counter includes one room range, type, amenities and region before map initialization',()=>{
+ const f=mapFixture(),source=fs.readFileSync(require.resolve('../app'),'utf8');
+ const input=id=>Object.assign(f.node(),{id});
+ input('mapCount');const badge=input('mapFilterCount'),parking=input('mapParking');
+ const min=input('mapRoomsMin'),max=input('mapRoomsMax');
+ Object.assign(f.ctx,{map:undefined,activeType:'all',properties:[]});
+ vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
+ const apply=()=>vm.runInContext('applyMapFilters()',f.ctx);
+ apply();assert.equal(badge.textContent,'');
+ parking.checked=true;min.value='2';max.value='4';f.ctx.activeType='rent';
+ apply();assert.equal(badge.textContent,'3');
+ f.window.mavoMainRegions={locations:['a','b']};
+ apply();assert.equal(badge.textContent,'4');
+ parking.checked=false;min.value=max.value='';f.ctx.activeType='all';f.window.mavoMainRegions.locations=[];
+ apply();assert.equal(badge.textContent,'');
+});

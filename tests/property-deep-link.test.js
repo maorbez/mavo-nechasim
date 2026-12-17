@@ -31,7 +31,7 @@ function fixture(search = '?prop=79', {visible = false, result = verified([other
     setTimeout: fn => fn(),
   };
   vm.runInNewContext(init, ctx);
-  return {state, session, ready};
+  return {state, session, ready, ctx};
 }
 
 test('a property link opened in a background tab waits for live data after the tab is shown', async () => {
@@ -73,4 +73,25 @@ test('a foreground link still opens its exact listing on the first load', async 
   const {state, ready} = fixture('?prop=111', {visible: true});
   await ready();
   assert.deepEqual(state.opened, [111]);
+});
+
+test('a neighborhood map fragment follows the first live grid only until user input', async () => {
+  for (const event of [null, 'touchstart', 'wheel', 'pointerdown', 'keydown']) {
+    const {state, session, ready, ctx} = fixture('');
+    const events = new EventTarget();
+    let visits = 0;
+    ctx.AbortController = AbortController;
+    ctx.window.location.hash = '#hoodMap';
+    ctx.window.addEventListener = events.addEventListener.bind(events);
+    ctx.document.getElementById = id => id === 'hoodMap' ? {
+      scrollIntoView(options) { assert.equal(options.block, 'center'); visits++; }
+    } : null;
+    await ready();
+    assert.equal(visits, 0);
+    if (event) events.dispatchEvent(new Event(event));
+    state.visible = true;
+    await session.refresh();
+    await session.refresh();
+    assert.equal(visits, event ? 0 : 1);
+  }
 });
