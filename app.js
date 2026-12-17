@@ -1325,19 +1325,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   // A neighborhood's property grid grows above its map on the first live response.
   // Restore the incoming fragment only once, unless the visitor has moved on.
   const hoodAnchor = !propId && window.location.hash === '#hoodMap' && document.getElementById('hoodMap');
-  let anchorWatch;
-  if (hoodAnchor) {
-    anchorWatch = new AbortController();
+  const anchorWatch = hoodAnchor && new AbortController();
+  function restoreHoodAnchor() {
+    // The non-blocking card stylesheet can finish after the first catalog response.
+    if (!anchorWatch || anchorWatch.signal.aborted || document.readyState !== 'complete') return;
+    if (session.current.loading || session.current.degraded) return;
+    anchorWatch.abort();
+    if (window.location.hash === '#hoodMap') hoodAnchor.scrollIntoView({block:'center', behavior:'instant'});
+  }
+  if (anchorWatch) {
+    const {signal} = anchorWatch;
     for (const event of ['pointerdown', 'wheel', 'keydown', 'touchstart']) {
-      window.addEventListener(event, () => anchorWatch.abort(), {passive:true, signal:anchorWatch.signal});
+      window.addEventListener(event, () => anchorWatch.abort(), {passive:true, signal});
     }
+    window.addEventListener('load', restoreHoodAnchor, {once:true, signal});
   }
   session.subscribe(result => {
     updatePublicCatalog(result);
-    if (anchorWatch && !anchorWatch.signal.aborted && !result.loading && !result.degraded) {
-      anchorWatch.abort();
-      if (window.location.hash === '#hoodMap') hoodAnchor.scrollIntoView({block:'center', behavior:'instant'});
-    }
+    restoreHoodAnchor();
     // A background tab can mount before the first verified catalog is available.
     if (!propId || result.degraded || result.loading) return;
     const found = result.properties.find(p => String(p.id) === propId);

@@ -81,6 +81,7 @@ test('a neighborhood map fragment follows the first live grid only until user in
     const events = new EventTarget();
     let visits = 0;
     ctx.AbortController = AbortController;
+    ctx.document.readyState = 'complete';
     ctx.window.location.hash = '#hoodMap';
     ctx.window.addEventListener = events.addEventListener.bind(events);
     ctx.document.getElementById = id => id === 'hoodMap' ? {
@@ -93,5 +94,24 @@ test('a neighborhood map fragment follows the first live grid only until user in
     await session.refresh();
     await session.refresh();
     assert.equal(visits, event ? 0 : 1);
+  }
+});
+
+test('a fast catalog waits for the non-blocking card styles before restoring a map fragment', async () => {
+  for (const moved of [false, true]) {
+    const {ready, ctx} = fixture('', {visible: true});
+    const events = new EventTarget();
+    let visits = 0;
+    ctx.AbortController = AbortController;
+    ctx.document.readyState = 'interactive';
+    ctx.window.location.hash = '#hoodMap';
+    ctx.window.addEventListener = events.addEventListener.bind(events);
+    ctx.document.getElementById = id => id === 'hoodMap' ? {scrollIntoView() { visits++; }} : null;
+    await ready();
+    assert.equal(visits, 0);
+    if (moved) events.dispatchEvent(new Event('touchstart'));
+    ctx.document.readyState = 'complete';
+    events.dispatchEvent(new Event('load'));
+    assert.equal(visits, moved ? 0 : 1);
   }
 });

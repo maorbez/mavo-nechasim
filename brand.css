@@ -331,7 +331,9 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 
 /* A pending smooth fragment scroll in WebKit can undo the post-catalog position. */
 html:has(#hoodMap:target){scroll-behavior:auto}
-#map-section,#hoodMap{scroll-margin-top:74px}
+#map-section{scroll-margin-top:74px}
+/* The neighborhood map's title and expand control sit above the fragment. */
+#hoodMap{scroll-margin-block:min(190px,30vh)}
 /* Map filters stay visible on desktop and collapse on phones. */
 .map-filter-toggle{display:none}
 .map-controls .rooms-filter{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
