@@ -1,0 +1,13 @@
+{
+  "name": "mavo-catalog-pilot-20261011",
+  "main": "worker.mjs",
+  "account_id": "5595791ddb414fc07c28dae71f912809",
+  "compatibility_date": "2026-10-11",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {"enabled": true, "head_sampling_rate": 1, "logs": {"enabled": true, "head_sampling_rate": 1, "persist": true, "invocation_logs": true}},
+  "d1_databases": [{"binding": "CATALOG", "database_id": "718823a0-f098-464d-b3dc-e510efcf2f08", "database_name": "mavo-public-catalog-pilot-20261011"}],
+  "r2_buckets": [{"binding": "PUBLIC_MEDIA_BUCKET", "bucket_name": "mavo-public-media"}],
+  "images": {"binding": "IMAGES"},
+  "vars": {"MAP_COVERS": "384"}
+}

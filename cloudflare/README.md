@@ -342,3 +342,13 @@ Site 127 and Cloudflare 74 tests pass. Source/privacy parity was refreshed after
 Office deployment before the site switch. The authorized old-provider closure is
 applied, with complete anonymous object verification pending. See the current
 checkpoint and `../docs/superpowers/plans/2026-10-12-no-dns-cloudflare.md`.
+
+## Live Worker deploy (2026-12-17)
+`cloudflare/wrangler.jsonc` mirrors the live `mavo-catalog-pilot-20261011` bindings
+(CATALOG D1, PUBLIC_MEDIA_BUCKET R2, IMAGES, MAP_COVERS=384; PUBLISHER_HMAC is an
+inherited secret). Deploy with `wrangler versions upload -c cloudflare/wrangler.jsonc`
+then `wrangler versions deploy <id>@100%`. Live version b81f21ed (map covers on,
+includes the legacy-retirement route from c2aafed). Rollback: `wrangler rollback
+56afc623-7776-433e-af82-a68533546e6b --name mavo-catalog-pilot-20261011` (previous
+version, no covers). Never edit the Worker in the dashboard quick editor without
+committing the same code here.
