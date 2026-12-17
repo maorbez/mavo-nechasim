@@ -305,6 +305,7 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 /* A pending smooth fragment scroll in WebKit can undo the post-catalog position. */
 html:has(#hoodMap:target){scroll-behavior:auto}
 #map-section{scroll-margin-top:74px}
+.mavo-home-sections #neighborhoods{scroll-margin-top:52px}
 /* The neighborhood map's title and expand control sit above the fragment. */
 #hoodMap{scroll-margin-block:min(190px,30vh)}
 #mainMap.leaflet-container[data-catalog-note]::before{
