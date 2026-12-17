@@ -22,6 +22,7 @@ test('legacy map photos and video fallback images use branded display bytes',()=
  const context=vm.createContext({window:{MavoMedia:media,MavoPhoto:document.defaultView.MavoPhoto},document,MavoCatalog:catalog,URL});
  vm.runInContext(code.slice(code.indexOf('window.createMavoMapPreview ='),code.indexOf('window.addMavoBasemap =')),context);
  const plain=context.window.createMavoMapPreview({...property,media_manifest:null,photos:[base+'photo.jpg']});
+ assert.equal(descendants(plain).find(n=>n.tagName==="IMG").loading,"lazy","a map preview must wait until Leaflet has attached it");
  assert.equal(descendants(plain).find(n=>n.tagName==='IMG').src,'blob:protected-'+base+'photo.jpg');
  const video=context.window.createMavoMapPreview({...property,media_manifest:null,photos:[base+'video.mp4',base+'photo.jpg']});
  descendants(video).find(n=>n.tagName==='VIDEO').onerror();

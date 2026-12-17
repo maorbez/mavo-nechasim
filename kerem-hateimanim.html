@@ -22,7 +22,7 @@
   <!-- Map styles wait with media="print" and the map libraries load from map-loader.js when a map is near the screen. -->
   <link rel="stylesheet" href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
-  <script src="map-loader.js?v=20261216-speed" defer></script>
+  <script src="map-loader.js?v=20261217-map" defer></script>
   <style>
     :root { --accent:#16a34a; --accent-dark:#15803d; --accent-light:#f0fdf4; }
     .section-tag { background:var(--accent-light); color:var(--accent-dark); }
@@ -53,13 +53,14 @@
     .shape-2 { background: #16a34a; opacity:.14; }
     .shape-3 { background: #d97706; opacity:.20; }
   </style>
-<link rel="stylesheet" href="brand.css?v=20261216-speed">
+<link rel="stylesheet" href="brand.css?v=20261217-map">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
 <link rel="stylesheet" href="public-photo.css?v=6" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="public-photo.css?v=6"></noscript>
+<link rel="stylesheet" href="catalog-ui.css?v=20261216-speed" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261216-speed"></noscript>
 </head>
-<body style="--area-color:#E5DDBF" data-hood="כרם התימנים" data-city="תל אביב">
+<body class="mavo-catalog-page" style="--area-color:#E5DDBF" data-hood="כרם התימנים" data-city="תל אביב">
 
 <!-- NAVBAR -->
 <header class="navbar" id="navbar">
@@ -322,11 +323,11 @@
 <button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 
 <script src="components.js?v=20261025-phone"></script>
-<script src="catalog.js?v=20261214-fast2"></script>
-<script src="public-photo.js?v=20261216-speed"></script>
+<script src="catalog.js?v=20261217-map"></script>
+<script src="public-photo.js?v=20261217-map"></script>
 <script src="public-media.js?v=4"></script>
-<script src="db.js?v=20261214-fast2"></script>
-<script src="hood-map.js?v=20261214-fast2"></script>
+<script src="db.js?v=20261217-map"></script>
+<script src="hood-map.js?v=20261217-map"></script>
 <!-- Fullscreen image lightbox -->
 <div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">
   <button class="lb-close" onclick="closeLightbox()" aria-label="סגור">×</button>
@@ -336,7 +337,8 @@
   <div class="lb-counter" id="lbCounter"></div>
 </div>
 
-<script src="app.js?v=20261214-fast2"></script>
+<script src="catalog-ui.js?v=20261217-map"></script>
+<script src="app.js?v=20261217-map"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   if (typeof initHoodMap === 'function') {

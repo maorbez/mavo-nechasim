@@ -64,7 +64,6 @@ let catalogLoading = true;
 let catalogUnavailable = false;
 function updatePublicCatalog(result) {
   properties = result.properties;
-  if(typeof window!=='undefined')window.MavoCatalogUI?.update(properties);
   catalogLoading = !!result.loading;
   catalogUnavailable = !!result.degraded && !catalogLoading;
   if(currentPropertyId!==null){
@@ -73,6 +72,7 @@ function updatePublicCatalog(result) {
   }
   const scope={city:document.body.dataset.city||'',hood:document.body.dataset.hood||''};
   const scoped=properties.filter(p=>MavoCatalog.inScope(p,scope));
+  if(typeof window!=='undefined')window.MavoCatalogUI?.update(scoped);
   // A background refresh keeps the pages the visitor already loaded; only a filter starts over.
   renderPropertiesGrid(scoped);buildNeighborhoodFilters(scoped);applyCatalogFilters({keepPages:true});
   renderMapCatalog(properties);
@@ -1326,12 +1326,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (mapEl) {
     const startMap = async () => {
       const loader = window.MavoMapLoader;
-      const [regions] = await Promise.all([MavoCatalog.loadMapRegions(), loader ? loader.load() : null]);
+      if (!loader) {
+        mapEl.textContent='לא ניתן לטעון את המפה. נסו לרענן את הדף.';
+        return;
+      }
+      await loader.near(mapEl);
+      const [regions] = await Promise.all([MavoCatalog.loadMapRegions(), loader.prepare(mapEl)]);
       mapRegions = regions;
       if (!map) initMap(properties);
     };
-    const whenNear = window.MavoMapLoader ? window.MavoMapLoader.near(mapEl) : Promise.resolve();
-    whenNear.then(startMap).catch(() => {});
+    startMap().catch(() => { mapEl.textContent='לא ניתן להציג את המפה. הנכסים זמינים ברשימה.'; });
   }
   await session.refresh();
   setupHeroSearch(properties);

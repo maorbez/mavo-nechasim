@@ -22,7 +22,7 @@ function fixture(pathname = '/', extras = {}) {
   const window = { document, location: { pathname }, Image, Event: class { constructor(type) { this.type = type; } },
     URL: { createObjectURL: blob => 'blob:' + blobs.indexOf(blob), revokeObjectURL: url => revoked.push(url) }, ...extras
   };
-  vm.runInNewContext(fs.readFileSync(require.resolve('../public-photo.js'), 'utf8'), { window });
+  vm.runInNewContext(fs.readFileSync(require.resolve('../public-photo.js'), 'utf8'), { window, URL });
   const element = () => ({ dataset: {}, style: {}, events: {}, attributes: {},
     addEventListener(name, fn) { this.events[name] = fn; },
     dispatchEvent(event) { this.events[event.type]?.(event); },
@@ -252,4 +252,33 @@ test('urgent above-the-fold photos request fetchPriority=high while background l
   const lazyReq = f.pending.find(p => p.url === 'lazy.jpg');
   assert.equal(heroReq.fetchPriority, 'high');
   assert.equal(lazyReq.fetchPriority, undefined);
+});
+
+test('a map cover uses the advertised gated variant and cannot stand in for the full gallery',async()=>{
+ const f=fixture('/',{MavoMedia:{deliveryUrl:url=>url.replace('media.mavorealestate.com','example.test')}});
+ const original='https://media.mavorealestate.com/property-123/revision-2/00-'+ 'a'.repeat(64)+'.webp';
+ const full='https://example.test/'+original.split('/').slice(3).join('/');
+ const small=full.replace('/property-','/map-cover/property-');
+ const target={...f.element(),closest:()=>true,clientWidth:400,clientHeight:240};
+ f.api.enableMapCovers(true);f.api.setSource(target,original,{fit:true});
+ f.resolve(small);f.resolve('/assets/brand/photo-badge-v5.png');await f.flush();
+ assert.equal(target.dataset.mavoPhoto,'ready');
+ assert.equal(f.draws[0][3],384);
+ const gallery=f.element();f.api.setSource(gallery,original);
+ f.resolve(full);await f.flush();
+ assert.equal(gallery.dataset.mavoPhoto,'ready');assert.equal(f.draws[2][3],1280);
+});
+
+test('no preview probe before activation and a failed enabled preview recovers through the active source',async()=>{
+ for(const enabled of [false,true]){
+  const f=fixture('/',{MavoMedia:{deliveryUrl:url=>url}});
+  const url='https://media.mavorealestate.com/property-1/revision-1/00-'+ 'a'.repeat(64)+'.webp';
+  const img={...f.element(),closest:()=>true,clientWidth:145,clientHeight:100};
+  if(enabled)f.api.enableMapCovers(true);
+  f.api.setSource(img,url,{fit:true});
+  if(enabled){assert.match(f.pending[0].url,/map-cover/);f.pending[0].onerror();await f.flush();}
+  else assert.equal(f.pending[0].url,url);
+  f.resolve(url);f.resolve('/assets/brand/photo-badge-v5.png');await f.flush();
+  assert.equal(img.dataset.mavoPhoto,'ready');
+ }
 });

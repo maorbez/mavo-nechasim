@@ -82,7 +82,16 @@ function mediaRange(value,size){
  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=size||end<start)throw Error('invalid_range');
  end=Math.min(end,size-1);return {offset:start,length:end-start+1};
 }
+// A single optional thumbnail size. Both routes use the same active-reference gate.
+function mapCoversEnabled(env){
+ return env.MAP_COVERS==='384' && typeof env.IMAGES?.input==='function';
+}
 async function publicMedia(request,env,url){
+ const preview=url.pathname.startsWith('/map-cover/');
+ if(preview){
+  if(!mapCoversEnabled(env)||request.method!=='GET'||request.headers.has('range')||!imageExt.test(url.pathname))return response(request,{error:'not_found'},404);
+  url.pathname=url.pathname.slice('/map-cover'.length);
+ }
  if(!['GET','HEAD'].includes(request.method))return response(request,{error:'method_not_allowed'},405);
  const m=/^\/property-([1-9][0-9]*)\/revision-([1-9][0-9]*)\/[0-9]{2,3}-([a-f0-9]{64})\.(jpg|png|webp|mp4)$/.exec(url.pathname);
  if(!m||url.search||!positive(Number(m[1])))return response(request,{error:'not_found'},404);
@@ -115,6 +124,15 @@ async function publicMedia(request,env,url){
    if(!valid(object)||object.size!==metadata.size||object.httpEtag!==metadata.httpEtag||!object.body)throw Error('media_integrity');
   }
  }
+ // Keep the original object metadata and ETag off the resized response.
+ if(preview){
+  const result=await env.IMAGES.input(object.body)
+   .transform({width:384,height:384,fit:'scale-down'})
+   .output({format:'image/webp',quality:82});
+  const image=result.response();
+  if(!image.ok||!image.body||image.headers.get('content-type')!=='image/webp')throw Error('preview_unavailable');
+  object={body:image.body};
+ }
  // Recheck after asynchronous storage I/O. A withdrawal/new selection must not
  // leave a fetched but not-yet-returned private object available to a caller.
  if(!await eligible()){
@@ -124,6 +142,10 @@ async function publicMedia(request,env,url){
  // Ignore the R2 object's original immutable cache directive. Every new request
  // must pass the current catalog gate, including known URLs after withdrawal.
  const headers={'content-type':mime,'content-length':String(range?range.length:metadata.size),'cache-control':'no-store','accept-ranges':'bytes','etag':metadata.httpEtag,'x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
+ if(preview){
+  headers['content-type']='image/webp';
+  delete headers['content-length'];delete headers['accept-ranges'];delete headers.etag;
+ }
  if(range)headers['content-range']=`bytes ${range.offset}-${range.offset+range.length-1}/${metadata.size}`;
  const origin=request.headers.get('origin');if(['https://mavorealestate.com','https://www.mavorealestate.com'].includes(origin)){headers['access-control-allow-origin']=origin;headers.vary='Origin';}
  return new Response(request.method==='HEAD'?null:object.body,{status:range?206:200,headers});
@@ -179,7 +201,7 @@ async function publish(request,env,path){
 export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname;
  try{
-  if(url.hostname==='media.mavorealestate.com'||path.startsWith('/property-'))return await publicMedia(request,env,url);
+  if(url.hostname==='media.mavorealestate.com'||path.startsWith('/property-')||path.startsWith('/map-cover/'))return await publicMedia(request,env,url);
   if(path.startsWith('/internal/')){
    if(url.search)return response(request,{error:'not_found'},404);
    if(request.method==='GET'&&(path==='/internal/publications'||/^\/internal\/publications\/[1-9][0-9]*$/.test(path)))return await internalState(request,env,path);
@@ -193,7 +215,12 @@ export default {async fetch(request,env){
    if(path==='/api/properties'){
     const rows=await env.CATALOG.prepare('SELECT payload,payload_hash FROM catalog WHERE active=1 ORDER BY id LIMIT 1001').bind().all();
     if(rows.results.length>1000)throw Error('catalog_bound_exceeded');
-    return response(request,await Promise.all(rows.results.map(verifiedRow)));
+    const catalog=response(request,await Promise.all(rows.results.map(verifiedRow)));
+    if(mapCoversEnabled(env)){
+     catalog.headers.set('X-Mavo-Map-Cover','384');
+     catalog.headers.set('Access-Control-Expose-Headers','X-Mavo-Map-Cover');
+    }
+    return catalog;
    }
    const id=Number(path.split('/').at(-1));if(!positive(id))return response(request,{error:'not_found'},404);
    const row=await env.CATALOG.prepare('SELECT payload,payload_hash FROM catalog WHERE id=? AND active=1').bind(id).first();

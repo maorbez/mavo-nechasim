@@ -6,19 +6,40 @@
     'assets/maps/leaflet.js',
     'assets/maps/maplibre-gl.js',
     'assets/maps/leaflet-maplibre-gl.js',
-    'map-base.js?v=34'
+    'map-base.js?v=20261217-map'
   ];
   let pending;
 
   // The map stylesheets sit in the page with media="print", which keeps their place in the cascade
   // without holding up the first paint. Switching the media applies them.
   function styles() {
-    return Promise.all(Array.from(doc.querySelectorAll('link[data-mavo-map-style]'), link => new Promise(resolve => {
+    return Promise.all(Array.from(doc.querySelectorAll('link[data-mavo-map-style]'), link => new Promise((resolve,reject) => {
+      // An aborted same-origin CSS request may still leave an empty CSSStyleSheet.
+      const loaded = () => {
+        try { return link.sheet?.cssRules.length > 0; }
+        catch { return false; }
+      };
+      function done(event) {
+        root.clearTimeout(timer);
+        link.removeEventListener('load',done);
+        link.removeEventListener('error',done);
+        if (event?.type !== 'error' && loaded()) resolve();
+        else {
+          link.dataset.retry = 'true';
+          reject(new Error('Map stylesheet unavailable'));
+        }
+      }
+      if (link.dataset.retry) {
+        const copy = link.cloneNode();
+        delete copy.dataset.retry;
+        link.replaceWith(copy);
+        link = copy;
+      }
+      const timer = root.setTimeout(done,6000);
+      link.addEventListener('load',done);
+      link.addEventListener('error',done);
       link.media = 'all';
-      if (link.sheet) { resolve(); return; }
-      link.addEventListener('load', resolve, { once: true });
-      link.addEventListener('error', resolve, { once: true });
-      root.setTimeout(resolve, 4000);
+      if (loaded()) done();
     })));
   }
 
@@ -41,8 +62,14 @@
 
   function load() {
     if (pending) return pending;
-    if (root.L?.maplibreGL && root.addMavoBasemap) return styles();
-    pending = Promise.all([styles(), ...SCRIPTS.map(script)]).catch(error => { pending = null; throw error; });
+    // On retry, re-execute dependents of a failed library but keep Leaflet itself.
+    const first = !root.L ? 0 : !root.maplibregl ? 1 : !root.L.maplibreGL ? 2 : !root.addMavoBasemap ? 3 : 4;
+    pending = Promise.allSettled([styles(), ...SCRIPTS.slice(first).map(script)]).then(results => {
+      if (results.some(r => r.status === 'rejected') || !root.L?.maplibreGL || !root.maplibregl || !root.addMavoBasemap) {
+        pending = null;
+        throw new Error('Map unavailable');
+      }
+    });
     return pending;
   }
 
@@ -67,5 +94,18 @@
     });
   }
 
-  root.MavoMapLoader = { load, near };
+  async function prepare(element) {
+    for (;;) {
+      try { await load(); return; }
+      catch {
+        const status = doc.createElement('div');
+        status.className = 'map-retry';
+        status.innerHTML = '<span role="status">המפה לא נטענה. הנכסים זמינים ברשימה.</span><button type="button">טעינה חוזרת</button>';
+        element.replaceChildren(status);
+        await new Promise(resolve => { status.querySelector('button').onclick = resolve; });
+        status.remove();
+      }
+    }
+  }
+  root.MavoMapLoader = { load, near, prepare };
 })(window);

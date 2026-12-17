@@ -96,3 +96,52 @@ test('non-Range GET skips redundant R2 head while preserving no-store, integrity
  s.bucket.get=async()=>({...s.metadata,body:null});
  assert.equal((await read(s.env)).status,503);
 });
+
+const coverUrl=url.replace('/property-','/map-cover/property-');
+function addPreview(env,beforeReturn=async()=>{}){
+ env.MAP_COVERS='384';
+ env.IMAGES={input(body){
+  assert.ok(body instanceof ReadableStream);
+  return {transform(opts){
+   assert.deepEqual(opts,{width:384,height:384,fit:'scale-down'});
+   return {async output(params){
+    assert.deepEqual(params,{format:'image/webp',quality:82});
+    await beforeReturn();
+    return {response:()=>new Response('small',{headers:{'content-type':'image/webp'}})};
+   }};
+  }};
+ }};
+}
+test('map preview is opt-in, size-limited and keeps original hashes and cache metadata private',async()=>{
+ const {env}=setup();await publish(env);
+ const catalog=()=>read(env,{},'https://synthetic.invalid/api/properties');
+ assert.equal((await catalog()).headers.get('X-Mavo-Map-Cover'),null);
+ assert.equal((await read(env,{},coverUrl)).status,404);
+ addPreview(env);
+ const response=await catalog();
+ assert.equal(response.headers.get('X-Mavo-Map-Cover'),'384');
+ assert.equal(response.headers.get('Access-Control-Expose-Headers'),'X-Mavo-Map-Cover');
+ const small=await read(env,{headers:{Origin:'https://mavorealestate.com'}},coverUrl);
+ assert.equal(small.status,200);assert.equal(small.headers.get('content-type'),'image/webp');
+ assert.equal(small.headers.get('cache-control'),'no-store');
+ assert.equal(small.headers.get('access-control-allow-origin'),'https://mavorealestate.com');
+ for(const header of ['etag','accept-ranges','content-length'])assert.equal(small.headers.has(header),false);
+ assert.equal(await small.text(),'small');
+ assert.equal(await (await read(env)).text(),'synthetic-image-bytes');
+});
+test('map previews reject unreferenced URLs, writes, video, ranges, queries and revoked media',async()=>{
+ const s=setup();addPreview(s.env);await publish(s.env);
+ for(const target of [coverUrl+'?w=512',coverUrl.replace('123','124'),coverUrl.replace('.webp','.mp4'),coverUrl.replace('revision-1','revision-2')]){
+  assert.equal((await read(s.env,{},target)).status,404);
+ }
+ for(const args of [{method:'HEAD'},{method:'POST'},{headers:{Range:'bytes=0-10'}}])assert.equal((await read(s.env,args,coverUrl)).status,404);
+ await publish(s.env,{...row(),active:false},2,1);
+ assert.equal((await read(s.env,{},coverUrl)).status,404);
+ assert.equal(s.calls,0);
+});
+test('a withdrawal during thumbnail generation denies the resized response',async()=>{
+ const {env}=setup();await publish(env);
+ addPreview(env,()=>publish(env,{...row(),photos:[]},2,1));
+ const r=await read(env,{},coverUrl);
+ assert.equal(r.status,404);assert.doesNotMatch(await r.text(),/small|synthetic-image-bytes/);
+});

@@ -5,8 +5,9 @@
   const el=document.getElementById(opts.elementId||'hoodMap');if(!el)return;
   // The map libraries load only when the map is close to the screen.
   if(window.MavoMapLoader||typeof L==='undefined'){
-   if(!window.MavoMapLoader)return;
-   try{await window.MavoMapLoader.near(el);await window.MavoMapLoader.load();}catch{return;}
+   if(!window.MavoMapLoader){el.textContent='לא ניתן לטעון את המפה. נסו לרענן את הדף.';return;}
+   await window.MavoMapLoader.near(el);
+   await window.MavoMapLoader.prepare(el);
   }
   const map=L.map(el,{scrollWheelZoom:true}).setView(opts.center,opts.zoom||14);
   addMavoBasemap(map);
@@ -18,7 +19,8 @@
    const renderKey=MavoCatalog.mapRenderKey(map,clusters,placement.unlocated);
    if(map._mavoCatalogRenderKey===renderKey)return;
    layers.forEach(m=>map.removeLayer(m));layers=[];
-   layers=MavoCatalog.renderMapGroups(map,clusters);MavoCatalog.renderUnlocated(unknown,placement.unlocated);
+   layers=MavoCatalog.renderMapGroups(map,clusters,window.openPropertyModal);
+   MavoCatalog.renderUnlocated(unknown,placement.unlocated,window.openPropertyModal);
    const areaCount=placement.area.reduce((n,g)=>n+g.rows.length,0);
    if(count)count.textContent=filtered.length===0?'אין כרגע נכסים באזור שמתאימים לסינון':filtered.length+' נכסים · '+points.length+' במיקום מדויק · '+areaCount+' באזור כללי · '+placement.unlocated.length+' ללא מיקום במפה';
    map._mavoCatalogRenderKey=renderKey;

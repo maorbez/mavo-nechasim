@@ -70,7 +70,7 @@ function patch(file,text){
     const opts=options||{};
     const fetchImpl=opts.fetchImpl||(root&&root.fetch?root.fetch.bind(root):null);
     const controller=typeof AbortController==='undefined'?null:new AbortController();
-    const data=await readCatalog(fetchImpl('/api/properties.json',{cache:'no-store',credentials:'omit',signal:controller?.signal}),opts.timeoutMs||8000,controller);
+    const {data}=await readCatalog(fetchImpl('/api/properties.json',{cache:'no-store',credentials:'omit',signal:controller?.signal}),opts.timeoutMs||8000,controller);
     if(!Array.isArray(data))throw new Error('Invalid synthetic catalog');
     return data.map(mapDbRow);
   }

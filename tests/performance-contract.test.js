@@ -51,3 +51,35 @@ test('catalog pages preconnect to Worker, preload responsive hero skylines, and 
   const search = fs.readFileSync(path.join(ROOT, 'search.html'), 'utf8');
   assert.match(search, /class="mavo-skeleton-card"/, 'search.html must render stable loading skeletons');
 });
+
+test('a failed map script exposes a working retry without replacing the loaded Leaflet instance',async()=>{
+  const vm=require('node:vm'), loaded=[];
+  const window={setTimeout,clearTimeout};
+  let fail=true;
+  const document=window.document={
+    querySelectorAll:()=>[],
+    createElement:()=>({remove(){},querySelector(){return this;}}),
+    head:{appendChild(node){
+      loaded.push(node.src);
+      if(node.src.endsWith('/leaflet.js'))window.L={};
+      if(node.src.endsWith('/maplibre-gl.js')){
+        if(fail){node.onerror();return;}
+        window.maplibregl={};
+      }
+      if(node.src.endsWith('/leaflet-maplibre-gl.js')&&window.maplibregl)window.L.maplibreGL=()=>{};
+      if(node.src.startsWith('map-base.js'))window.addMavoBasemap=()=>{};
+      node.onload();
+    }}
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT,'map-loader.js'),'utf8'),{window});
+  let retry;
+  const ready=window.MavoMapLoader.prepare({replaceChildren(node){retry=node;}});
+  await new Promise(r=>setImmediate(r));
+  assert.match(retry.innerHTML,/טעינה חוזרת/);
+  fail=false;
+  retry.onclick();
+  await ready;
+  assert.equal(loaded.filter(x=>x.endsWith('/leaflet.js')).length,1);
+  assert.equal(loaded.filter(x=>x.endsWith('/maplibre-gl.js')).length,2);
+  assert.equal(typeof window.L.maplibreGL,'function');
+});

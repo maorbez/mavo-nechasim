@@ -6,6 +6,7 @@
   const states = new WeakMap();
   const protectedElements = new WeakSet();
   let artworkPromise;
+  let mapCovers = false;
   let fallbacksPromise;
   // Branded photos already drawn on this page, so reopening a property or a gallery photo is instant.
   const rendered = new Map();
@@ -35,7 +36,7 @@
     };
   }
 
-  function load(url, priority) {
+  function load(url, priority, preview = false) {
     return new Promise((resolve, reject) => {
       const source = new root.Image();
       source.crossOrigin = 'anonymous';
@@ -47,7 +48,12 @@
       }, 12000);
       source.onload = () => { root.clearTimeout?.(timer); resolve(source); };
       source.onerror = () => { root.clearTimeout?.(timer); reject(new Error('Public photo unavailable')); };
-      source.src = root.MavoMedia?.deliveryUrl ? root.MavoMedia.deliveryUrl(url) : url;
+      const src = root.MavoMedia?.deliveryUrl ? root.MavoMedia.deliveryUrl(url) : url;
+      if (preview) {
+        const delivery = new URL(src);
+        delivery.pathname = '/map-cover' + delivery.pathname;
+        source.src = delivery.href;
+      } else source.src = src;
     });
   }
 
@@ -101,6 +107,15 @@
     return pending;
   }
 
+  async function mapSource(url, priority) {
+    // Prefer a cover already being downloaded by a card or the full gallery.
+    if (!sources.has(url) && mapCovers && url.startsWith('https://media.mavorealestate.com/')) {
+      try { return await load(url, priority, true); }
+      catch { mapCovers = false; } // A rollback or service error should not hide an active photo.
+    }
+    return source(url, priority);
+  }
+
   function pump() {
     while (active < MAX_ACTIVE && waiting.length) {
       // Recheck positions after scrolling or replacing the results.
@@ -110,7 +125,7 @@
   }
 
   // side: longest edge to draw. urgent: a photo the visitor asked for now skips the line.
-  function render(url, side = MAX_SIDE, urgent = false, consumer = null) {
+  function render(url, side = MAX_SIDE, urgent = false, consumer = null, cover = false) {
     let sizes = rendered.get(url);
     if (sizes) rendered.delete(url);
     else sizes = new Map();
@@ -134,7 +149,7 @@
             return;
           }
           active++;
-          draw(url, side, entry.highPriority ? 'high' : undefined).then(resolve, reject).finally(() => { active--; pump(); });
+          draw(url, side, entry.highPriority ? 'high' : undefined, cover).then(resolve, reject).finally(() => { active--; pump(); });
         };
       });
       entry = { promise, begin, highPriority: urgent,
@@ -171,8 +186,8 @@
     return Math.min(MAX_SIDE, Math.max(SIZE_STEP, Math.ceil(shown * density / SIZE_STEP) * SIZE_STEP));
   }
 
-  async function draw(url, side, priority) {
-    const [photo, badge] = await Promise.all([source(url, priority), artwork(priority)]);
+  async function draw(url, side, priority, cover) {
+    const [photo, badge] = await Promise.all([cover ? mapSource(url, priority) : source(url, priority), artwork(priority)]);
     const canvas = doc.createElement('canvas');
     const scale = Math.min(1, side / Math.max(photo.naturalWidth || 1, photo.naturalHeight || 1));
     canvas.width = Math.round(photo.naturalWidth * scale);
@@ -231,8 +246,12 @@
       if (state.observer) state.observer.disconnect();
       try {
         // Cards, list photos and thumbnails are drawn at the size shown; the gallery stays full size.
+        const mapPhoto = options?.fit && element.closest?.('.mavo-area-photo,.mavo-map-preview-photo');
         const side = kind === 'background' || options?.fit ? fitted(element) : MAX_SIDE;
-        const blob = await render(url, side, kind === 'src' && element.loading !== 'lazy', state);
+        const cover = Boolean(mapPhoto && mapCovers);
+        // A reduced preview must never satisfy a later full-gallery request.
+        const size = cover ? Math.min(384, side) : side;
+        const blob = await render(url, size, kind === 'src' && element.loading !== 'lazy', state, cover);
         if (state.cancelled || states.get(element) !== state) return;
         state.blobUrl = root.URL.createObjectURL(blob);
         element.dataset.mavoPhoto = 'ready';
@@ -322,6 +341,7 @@
     }).observe(doc.documentElement, { childList: true, subtree: true });
   }
   root.MavoPhoto = {
+    enableMapCovers: enabled => { mapCovers = enabled === true; },
     // options.fit draws at the size shown instead of the full gallery size.
     setSource: (image, url, options) => assign(image, url, 'src', options),
     setBackground: (element, url) => assign(element, url, 'background'),

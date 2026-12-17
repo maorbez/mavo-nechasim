@@ -112,7 +112,8 @@
       });
       const body = request.then(response => {
         if (!response.ok) throw new Error('Public catalog ' + response.status);
-        return response.json();
+        const covers = response.headers?.get?.('X-Mavo-Map-Cover') === '384';
+        return Promise.resolve(response.json()).then(data => ({data, covers}));
       });
       return await Promise.race([body, deadline]);
     } finally { clearTimeout(timer); }
@@ -124,9 +125,9 @@
     const age = () => Date.now() - early.started;
     try {
       if (early.url !== url || early.cancelled || !(age() >= 0 && age() < 5000)) return null;
-      const data = await readCatalog(early.response, Math.min(timeoutMs, 5000 - age()));
+      const {data,covers} = await readCatalog(early.response, Math.min(timeoutMs, 5000 - age()));
       if (early.cancelled || !(age() >= 0 && age() < 5000)) return null;
-      return { data, requestedAt: early.started };
+      return { data, covers, requestedAt: early.started };
     } catch { return null; }
     finally { early.cleanup?.(); }
   }
@@ -231,15 +232,15 @@
     // Without an early answer the request below still leaves synchronously, as every subscriber expects.
     const waiting = provider === 'cloudflare' && !opts.fetchImpl && root?.MAVO_EARLY_CATALOG ? earlyCatalogResponse(url, timeoutMs) : null;
     const early = waiting ? await waiting : null;
-    let data;
-    if (early) data = early.data;
-    else {
+    let result = early;
+    if (!result) {
       if (waiting && (root.document?.hidden || root.navigator?.onLine === false)) throw new Error('Catalog paused');
       const controller = typeof AbortController === 'undefined' ? null : new AbortController();
-      data = await readCatalog(fetchImpl(url, {
+      result = await readCatalog(fetchImpl(url, {
         cache: 'no-store', credentials: 'omit', redirect: 'error', headers, signal: controller?.signal
       }), timeoutMs, controller);
     }
+    const {data, covers} = result;
     if (!Array.isArray(data) || data.length > 1000) throw new Error('Public catalog returned an invalid property list');
     const ids = new Set();
     const properties = data.map(function (row) {
@@ -249,6 +250,8 @@
       ids.add(property.id);
       return property;
     }).sort((a, b) => a.id - b.id);
+    // The old provider sends no flag, so clients never probe an unsupported route.
+    root?.MavoPhoto?.enableMapCovers?.(provider === 'cloudflare' && covers);
     // An early answer is older than the refresh that used it; the session counts its age from here.
     if (early) Object.defineProperty(properties, 'requestedAt', { value: early.requestedAt });
     return properties;

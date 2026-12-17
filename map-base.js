@@ -46,14 +46,14 @@
         media = document.createElement('video'); media.src = url;
         media.muted = true; media.autoplay = true; media.loop = true; media.playsInline = true; media.preload = 'metadata';
       } else {
-        media = document.createElement('img'); media.alt = property.title || 'תמונת הנכס'; media.decoding = 'async';
+        media = document.createElement('img'); media.alt = property.title || 'תמונת הנכס'; media.decoding = 'async'; media.loading = 'lazy';
       }
       media.onerror = function () {
         media.remove();
         const fallback = safeMedia.find(value => !videoPattern.test(value));
         if (videoPattern.test(url) && fallback) {
           const image = document.createElement('img'); image.alt = property.title || 'תמונת הנכס';
-          image.onerror = () => image.remove(); photo.appendChild(image); window.MavoPhoto.setSource(image, fallback, {fit:true});
+          image.loading = 'lazy'; image.onerror = () => image.remove(); photo.appendChild(image); window.MavoPhoto.setSource(image, fallback, {fit:true});
         }
       };
       photo.appendChild(media);
@@ -68,6 +68,52 @@
     const hint = document.createElement('small'); hint.textContent = count > 1 ? 'ועוד ' + (count - 1) + ' נכסים באותו מיקום · לחצו לצפייה' : 'לחצו לפרטי הנכס';
     body.append(price, title, facts, hint); card.append(photo, body); return card;
   };
+  // A modal viewport also works on phones without the browser fullscreen API.
+  // Move the existing map and credits together, preserving its zoom and selection.
+  function installMapView(map, container, footer) {
+    if (!window.HTMLDialogElement?.prototype.showModal) return;
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'mavo-expand-map';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>מסך מלא';
+    const legend = container.parentElement.querySelector('.map-kind-legend');
+    if (legend) legend.append(trigger);
+    else container.before(trigger);
+    const view = document.createElement('dialog');
+    view.dir = 'rtl';
+    view.className = 'mavo-map-view';
+    view.setAttribute('aria-label', 'מפת נכסים במסך מלא');
+    view.innerHTML = '<div class="mavo-view-bar"><strong tabindex="-1" autofocus>מפת נכסים</strong><button type="button">חזרה לאתר ×</button></div>';
+    const spacer = document.createElement('div');
+    const resize = () => map.invalidateSize({animate:false});
+    function exit() {
+      if (!spacer.isConnected) return;
+      if (view.open) view.close();
+      spacer.replaceWith(container);
+      if (footer) container.after(footer);
+      view.remove();
+      resize();
+      trigger.focus({preventScroll:true});
+    }
+    trigger.onclick = () => {
+      map.closePopup();
+      spacer.style.height = container.offsetHeight + (footer?.offsetHeight || 0) + 'px';
+      container.before(spacer);
+      document.body.append(view);
+      view.append(container);
+      if (footer) view.append(footer);
+      view.showModal();
+      map.dragging.enable();
+      container.classList.remove('mavo-map-touch-hint');
+      resize();
+    };
+    view.querySelector('button').onclick = exit;
+    view.oncancel = event => { event.preventDefault(); exit(); };
+    map._mavoExitView = exit;
+    map.on('unload', () => { trigger.remove(); view.remove(); });
+  }
+
   window.addMavoBasemap = function (map) {
     map.setMinZoom(2);
     map.setMaxZoom(19);
@@ -81,19 +127,24 @@
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap contributors', maxZoom:19}).addTo(map);
       }
     }
+    let footer;
     if (map.attributionControl) {
       map.attributionControl.setPrefix(false);
       const credits = map.attributionControl.getContainer();
-      const footer = document.createElement('div');
+      footer = document.createElement('div');
       footer.className = 'mavo-map-attribution';
       footer.innerHTML = credits.innerHTML;
       map.getContainer().insertAdjacentElement('afterend', footer);
       map.removeControl(map.attributionControl);
     }
     const container = map.getContainer();
+    if (container.id === 'mainMap' || container.id === 'hoodMap') {
+      installMapView(map, container, footer);
+    }
     // Leaflet TouchZoom supports two-finger translation as well as pinching.
     // Disable only its single-pointer drag handler while a touch is active.
     container.addEventListener('touchstart', function (event) {
+      if (container.closest('.mavo-map-view')) return;
       map.dragging.disable();
       container.classList.toggle('mavo-map-touch-hint', event.touches.length === 1);
     }, {passive:true, capture:true});

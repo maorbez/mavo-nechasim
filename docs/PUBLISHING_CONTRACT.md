@@ -274,3 +274,29 @@ privacy work. Rollback must reconcile current approvals/withdrawals before any
 old public reader, grant or static-photo copy is restored. Deployment, public
 rendering and local tests (site 127, Cloudflare 74, Office 2395) are separate from
 the now-verified fixture workflow; neither proves complete legacy CDN closure.
+
+## Map gallery and optional preview delivery (2026-12-17)
+
+The home and six area pages share touch sheets, local saved IDs, and an expanded
+map viewport. A single finger scrolls the page inline or pans the expanded map.
+Desktop previews wait for Leaflet to attach their images. A sheet closes when
+its marker is removed, including on session expiry, failure, and withdrawal.
+The map list can warm one row ahead after the first cover appears. Save-Data
+and 2G connections skip the extra row.
+
+The Pages release alone works with the existing media service. The separate
+Worker candidate can advertise fixed 384 px WebP previews only with an Images
+binding named IMAGES and an explicit MAP_COVERS value of 384. This is off by
+default. Before enabling, check the account, binding, usage allowance and rollback
+version. The catalog returns the capability through the exposed X-Mavo-Map-Cover
+response header without adding any field to the signed projection.
+
+GET /map-cover/property-… uses the same immutable object path, R2 metadata
+checks and active-reference gate as the selected full photo. It accepts no
+query, range, video, or arbitrary source URL. Recheck eligibility after the
+transform before returning a no-store response. Do not cache the response
+publicly or copy photo assets to Pages. The browser still draws the MAVO badge.
+Original-size gallery requests do not consume a reduced render. Without the
+capability header, or after a failed preview request, the client uses the
+existing gated source. Verify inactive and replaced URLs remain denied, check
+the served dimensions and bytes, and verify the full-screen gallery separately.

@@ -41,12 +41,22 @@
  function say(text){notice.textContent=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.textContent='';},3200);}
  // eager: how many photos load at once. The rest load as they approach the screen.
  function mountPhotos(parent,eager=Infinity,retry=false){parent.querySelectorAll(retry?'[data-ui-photo].photo-unavailable':'[data-ui-photo]').forEach((host,index)=>{host.classList.remove('photo-unavailable');const p=state.get(Number(host.dataset.uiPhoto));if(!p)return;root.MavoMedia.mountStill(host,root.MavoMedia.resolve(p),{alt:p.title||'תמונת הנכס',loading:index<eager?'eager':'lazy',onUnavailable(){if(host.isConnected)host.classList.add('photo-unavailable');}});});}
+ function syncSave(button){
+  const active=state.isSaved(Number(button.dataset.mavoSave));
+  button.setAttribute('aria-pressed',String(active));
+  button.setAttribute('aria-label',(active?'הסרת':'שמירת')+' נכס '+button.dataset.mavoSave+(active?' מהשמורים':''));
+ }
+ function mapSave(id){
+  const button=doc.createElement('button');
+  button.type='button';button.className='sheet-save';button.dataset.mavoSave=id;
+  button.innerHTML=svg('heart');syncSave(button);return button;
+ }
  function sync(){
   const rows=state.selectedRows();tray.hidden=!rows.length;doc.body.classList.toggle('has-mavo-comparison',!!rows.length);
   tray.querySelector('.mavo-compare-picks').innerHTML=rows.slice(0,3).map(p=>'<button type="button" class="mavo-compare-pick" data-remove-comparison="'+p.id+'" aria-label="הסרת נכס '+p.id+' מההשוואה"><span class="mavo-pick-photo" data-ui-photo="'+p.id+'"></span><span class="mavo-pick-name">'+esc(p.title)+'</span><span class="mavo-pick-remove" aria-hidden="true">×</span></button>').join('')+(rows.length>3?'<button type="button" class="mavo-compare-more" data-open-comparison aria-label="הצגת כל '+rows.length+' הנכסים שנבחרו">+'+(rows.length-3)+'</button>':'');
   mountPhotos(tray);tray.querySelector('.mavo-compare-count').textContent='נבחרו '+rows.length+' נכסים';const button=tray.querySelector('.mavo-compare-tray-actions [data-open-comparison]');button.disabled=rows.length<2;button.textContent=rows.length<2?'בחרו נכס נוסף':'השוואה ('+rows.length+')';
   doc.querySelectorAll('[data-mavo-compare]').forEach(input=>{input.checked=state.isSelected(Number(input.dataset.mavoCompare));input.closest('.mavo-property-card')?.classList.toggle('is-selected',input.checked);const label=input.parentElement.querySelector('span');if(label)label.textContent=input.checked?'נבחר להשוואה':'להשוואה';});
-  doc.querySelectorAll('[data-mavo-save]').forEach(button=>{const active=state.isSaved(Number(button.dataset.mavoSave));button.setAttribute('aria-pressed',String(active));button.setAttribute('aria-label',(active?'הסרת':'שמירת')+' נכס '+button.dataset.mavoSave+(active?' מהשמורים':''));});
+  doc.querySelectorAll('[data-mavo-save]').forEach(syncSave);
   doc.querySelectorAll('[data-mavo-saved-filter]').forEach(b=>{b.setAttribute('aria-pressed',String(onlySaved));b.innerHTML=svg('heart')+'שמורים <span>'+state.savedRows().length+'</span>';});
   if(dialog.open){if(rows.length<2)closeComparison();else drawComparison();}
  }
@@ -84,5 +94,5 @@
   card.querySelectorAll('.mavo-card-photo,.mavo-card-title,.mavo-card-details').forEach(button=>button.onclick=()=>{const fresh=state.get(p.id);if(fresh)options.open(fresh);});
   grid.append(card);
  });const eagerCount=options.search?(root.innerWidth<=600?2:3):0;mountPhotos(grid,eagerCount);if(!eagerCount)warmFirstRow(grid);sync();}
- return {createState,comparisonFields,render,toolbar,update(rows){state.update(rows);sync();},matches:p=>!onlySaved||state.isSaved(p.id),resetSaved(){onlySaved=false;sync();}};
+ return {createState,comparisonFields,mapSave,render,toolbar,update(rows){state.update(rows);sync();},matches:p=>!onlySaved||state.isSaved(p.id),resetSaved(){onlySaved=false;sync();}};
 });

@@ -213,3 +213,22 @@ test('identical neighborhood refresh preserves its popup, but withdrawal and fil
  f.handlers['mavo:catalog-filter']({detail:{type:'sale'}});const selected=[...f.map.layers][0];assert.notEqual(selected,original);assert.deepEqual(Array.from(selected._mavoRows,p=>p.id),[2]);
  shared.current=good([rows[0]]);notify();assert.equal(f.map.layers.size,0);
 });
+
+test('touch markers open one interaction only, with no hover media or Leaflet popup',()=>{
+ const {window,map}=mapFixture();
+ window.matchMedia=()=>({matches:true});
+ window.HTMLDialogElement=class {showModal(){}};
+ const actions=[];
+ map._mavoExitView=()=>actions.push('exit');
+ const [area,exact]=window.MavoCatalog.renderMapGroups(map,[
+  {kind:'city',coordinates:[32,34],rows:[property(10),property(11)]},
+  {kind:'precise',coordinates:[32,35],rows:[property(12)]}
+ ],p=>actions.push(p.id));
+ for(const marker of [area,exact]){
+  assert.equal(marker.popup,undefined);
+  assert.equal(marker.tooltip,undefined);
+  assert.equal(typeof marker.handlers.click,'function');
+ }
+ exact.handlers.click();
+ assert.deepEqual(actions,['exit',12]);
+});
