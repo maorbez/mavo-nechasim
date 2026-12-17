@@ -72,6 +72,44 @@
  }
  // IntersectionObserver on the page alone cannot see through a scrolling list's clip.
  // Warm one extra row only after the visible covers have started, within the photo queue.
+ // Spend the initial photo budget on visible groups rather than the far-away list.
+ // Never warm a second batch on zoom or a background refresh.
+ function prepareMapCovers(map,markers){
+  const connection=root.navigator?.connection;
+  if(!root.IntersectionObserver||!root.MavoPhoto?.prepareCover||!root.MavoMedia||connection?.saveData||/2g/.test(connection?.effectiveType))return;
+  map._mavoCoverObserver?.disconnect();
+  root.clearTimeout(map._mavoCoverTimer);
+  if(map._mavoCoversStarted||!markers.length)return;
+  const observer=new root.IntersectionObserver(entries=>{
+   if(!entries.some(e=>e.isIntersecting))return;
+   observer.disconnect();
+   map._mavoCoverTimer=root.setTimeout(()=>{
+    if(root.document.hidden||map._mavoCoversStarted)return;
+    const visible=markers.filter(marker=>{
+     const el=marker.getElement();
+     if(!el?.isConnected||!map.getBounds().contains(marker.getLatLng()))return false;
+     const box=el.getBoundingClientRect();
+     return box.bottom>0&&box.top<root.innerHeight&&box.right>0&&box.left<root.innerWidth;
+    });
+    if(!visible.length)return;
+    map._mavoCoversStarted=true;
+    visible.sort((a,b)=>b._mavoRows.length-a._mavoRows.length);
+    const limit=root.innerWidth<=768?2:3;
+    for(const marker of visible.slice(0,limit)){
+     const selection=root.MavoMedia.resolve(marker._mavoRows[0]);
+     root.MavoPhoto.prepareCover(root.MavoMedia.imageCandidates(selection)[0],marker.getElement());
+    }
+   },120);
+  });
+  map._mavoCoverObserver=observer;
+  observer.observe(map.getContainer());
+ }
+
+ function mixedSummary(rows){
+  const commercial=rows.filter(p=>String(p.type).startsWith('commercial')).length;
+  return commercial&&commercial<rows.length?(rows.length-commercial)+' למגורים · '+commercial+' למסחר':'';
+ }
+
  function watchMapPhotos(list){
   if(!list||!root.IntersectionObserver||root.navigator?.connection?.saveData||/2g/.test(root.navigator?.connection?.effectiveType))return;
   const observer=new root.IntersectionObserver(entries=>{
@@ -103,6 +141,8 @@
   sheet.querySelector('h2').textContent=group.rows.length===1?'נכס באזור':group.rows.length+' נכסים באזור';
   sheet.querySelector('p').textContent=members.length===1?areaLabel:
    approximate.size===group.rows.length?'כל המיקומים במפה משוערים':approximate.size?'חלק מהמיקומים במפה משוערים':'בחרו נכס לפרטים';
+  const summary=mixedSummary(group.rows);
+  if(summary)sheet.querySelector('p').textContent=summary+' · '+sheet.querySelector('p').textContent;
   let observer;
   function close(){
    marker.off('remove',close);
@@ -144,18 +184,19 @@
   doc.body.append(sheet);
   sheet.showModal();
   const first=[...list.querySelectorAll('img')].slice(0,2);
-  first.forEach(img=>root.MavoPhoto?.warm?.(img));
+  first.forEach(img=>root.MavoPhoto?.warm?.(img,true));
   observer=watchMapPhotos(list);
  }
  function renderMapGroups(map,groups,onOpen){
-  return groups.map(g=>{
+  const markers=groups.map(g=>{
    const members=g.members||[g],general=g.general??g.kind!=='precise';
-   const areaLabel=members.length>1
+   const placementLabel=members.length>1
     ?g.rows.length+' נכסים סמוכים'+(general?' · כולל מיקומים משוערים, ללא כתובת מדויקת':'')+' · בחרו נכס מהרשימה'
     :general?(g.kind==='city'?'אזור כללי בעיר':'אזור שכונה משוער')+' · '+g.label+' (ללא כתובת מדויקת)'
     :g.rows.length>1?g.rows.length+' נכסים באותו מיקום · בחרו נכס מהרשימה':(g.rows[0].title||'פרטי הנכס');
    const commercial=g.rows.every(p=>String(p.type).startsWith('commercial'));
-   const mixed=!commercial&&g.rows.some(p=>String(p.type).startsWith('commercial'));
+   const mixed=mixedSummary(g.rows);
+   const areaLabel=mixed?mixed+' · '+placementLabel:placementLabel;
    const bubble=root.document.createElement('span');
    bubble.className='mavo-map-dot '+(general?'map-approximate ':'')+(g.rows.length>1?'map-cluster ':'')+(mixed?'map-mixed':commercial?'map-commercial':'map-residential');
    if(g.rows.length>1){
@@ -172,7 +213,7 @@
    const direct=g.rows.length===1&&!general&&onOpen;
    if(direct)marker.on('click',()=>{map._mavoExitView?.();onOpen(g.rows[0]);});
    if(touch&&root.HTMLDialogElement?.prototype.showModal){
-    if(!direct)marker.on('click',()=>showMapResults(map,marker,g,areaLabel,onOpen));
+    if(!direct)marker.on('click',()=>showMapResults(map,marker,g,placementLabel,onOpen));
     return marker;
    }
    // Build media only when the visitor opens this group, not for every map update.
@@ -192,11 +233,13 @@
     });popup.appendChild(list);return popup;
    };
    if(!direct){
-    marker.bindPopup(popupContent,{className:'mavo-area-popup-shell',maxWidth:300});
+    marker.bindPopup(popupContent,{className:'mavo-area-popup-shell',maxWidth:340});
     let observer;
     marker.on('popupopen',event=>{
      marker.closeTooltip?.();
-     observer=watchMapPhotos(event.popup.getElement().querySelector('.mavo-area-list'));
+     const list=event.popup.getElement().querySelector('.mavo-area-list');
+     [...list.querySelectorAll('img')].slice(0,2).forEach(img=>root.MavoPhoto?.warm?.(img,true));
+     observer=watchMapPhotos(list);
     });
     marker.on('popupclose',()=>observer?.disconnect());
    }
@@ -208,6 +251,8 @@
    marker.on('tooltipopen',()=>{if(marker.isPopupOpen?.()){marker.closeTooltip();return;}const tip=marker.getTooltip();const lower=map.latLngToContainerPoint(marker.getLatLng()).y<290;tip.options.direction=lower?'bottom':'top';tip.options.offset=[0,lower?12:-18];tip.update();});
    return marker;
   });
+  prepareMapCovers(map,markers);
+  return markers;
  }
  function renderGeneralAreas(map,groups,onOpen){return renderMapGroups(map,groups,onOpen);}
  function renderUnlocated(host,rows,onOpen){

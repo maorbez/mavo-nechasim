@@ -139,7 +139,7 @@
   <!-- The catalog and its photos come from this origin; opening the connection early saves a round trip. -->
   <link rel="preconnect" href="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev" crossorigin />
   <!-- Placed before the stylesheets so the catalog request leaves at once. -->
-  <script src="public-catalog-config.js?v=3"></script>
+  <script src="public-catalog-config.js?v=20261217-view"></script>
   <link rel="preload" href="assets/brand/Heebo.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/brand/mavo-skyline-night-sm.webp" as="image" type="image/webp" media="(max-width: 768px)" fetchpriority="high" />
   <link rel="preload" href="assets/brand/mavo-skyline-night.webp" as="image" type="image/webp" media="(min-width: 769px)" fetchpriority="high" />
@@ -147,8 +147,8 @@
   <!-- Map styles wait with media="print" and the map libraries load from map-loader.js when a map is near the screen. -->
   <link rel="stylesheet" href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
-  <script src="map-loader.js?v=20261217-map" defer></script>
-<link rel="stylesheet" href="brand.css?v=20261217-map3">
+  <script src="map-loader.js?v=20261217-view" defer></script>
+<link rel="stylesheet" href="brand.css?v=20261217-view">
 <link rel="stylesheet" href="property-status.css?v=1" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="property-status.css?v=1"></noscript>
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
@@ -172,7 +172,7 @@
 }
 @media(max-width:480px){.search-fields .field-group-region{min-width:0}}
 </style>
-<link rel="stylesheet" href="catalog-ui.css?v=20261216-speed" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261216-speed"></noscript>
+<link rel="stylesheet" href="catalog-ui.css?v=20261217-view" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261217-view"></noscript>
 <link rel="stylesheet" href="home-sections.css?v=20261114" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="home-sections.css?v=20261114"></noscript>
 </head>
 <body class="mavo-catalog-page mavo-home-sections">
@@ -239,21 +239,24 @@
   </div>
   <div class="container hero-content">
     <h1 class="hero-title">
-      מצא את הבית<br/>
-      <span class="gradient-text">שתמיד חלמת עליו</span>
+      דירות ונכסים מסחריים<br/>
+      <span class="gradient-text">בתל אביב ובבת ים</span>
     </h1>
-    <p class="hero-subtitle">מבוא נכסים — דירות למכירה ולהשכרה בתל אביב ובבת ים. חפשו נכס שמתאים לכם ופנו אלינו לפרטים ולתיאום ביקור.</p>
+    <p class="hero-subtitle">בחרו אזור ותקציב, או חפשו ישירות על המפה.</p>
 
     <form class="search-box glass home-search" onsubmit="event.preventDefault();doSearch()">
-      <div class="search-tabs"><button type="button" data-type="all" class="tab active" onclick="setTab(this,'all')">כל הנכסים</button><button type="button" data-type="sale" class="tab" onclick="setTab(this,'sale')">למכירה</button><button type="button" data-type="rent" class="tab" onclick="setTab(this,'rent')">להשכרה</button><button type="button" data-type="commercial" class="tab" onclick="setTab(this,'commercial')">מסחרי</button></div>
+      <div class="search-tabs"><button type="button" data-type="all" class="tab active" aria-pressed="true" onclick="setTab(this,'all')">כל הנכסים</button><button type="button" data-type="sale" class="tab" aria-pressed="false" onclick="setTab(this,'sale')">למכירה</button><button type="button" data-type="rent" class="tab" aria-pressed="false" onclick="setTab(this,'rent')">להשכרה</button><button type="button" data-type="commercial" class="tab" aria-pressed="false" onclick="setTab(this,'commercial')">מסחרי</button></div>
       <div class="search-fields">
         <div class="field-group field-group-region"><label for="heroRegions">עיר ושכונות</label><button type="button" id="heroRegions" class="region-picker-trigger" aria-haspopup="dialog" aria-describedby="heroRegionSummary" onclick="openMainRegions()">בחירה במפה או ברשימה</button><p id="heroRegionSummary" class="region-picker-summary">כל הערים והשכונות</p></div>
         <div class="field-group"><label for="heroBudget">תקציב עד</label><input id="heroBudget" type="number" min="0" step="1" inputmode="numeric" placeholder="ללא הגבלה"></div>
         <div class="field-group"><label for="heroRooms">חדרים</label><select id="heroRooms"><option value="all">הכל</option><option>1</option><option>1.5</option><option>2</option><option>2.5</option><option>3</option><option>3.5</option><option>4</option><option>4.5</option><option value="5">5 ומעלה</option></select></div>
-        <button type="submit" class="search-btn">חיפוש נכסים ←</button>
+        <button type="submit" class="search-btn">חיפוש נכסים <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
       </div>
     </form>
-    <p class="hero-local-link"><a href="#neighborhoods">או להכיר את השכונות ↓</a></p>
+    <nav class="hero-local-link" aria-label="חיפוש נוסף">
+      <a href="#map-section"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>חיפוש במפה</a>
+      <a href="#neighborhoods">מדריך השכונות</a>
+    </nav>
   </div>
   <a href="#map-section" class="hero-scroll-hint">
     <span>גלול למטה</span>
@@ -840,15 +843,15 @@
   <div class="lb-counter" id="lbCounter"></div>
 </div>
 
-<script src="catalog.js?v=20261217-map"></script>
-<script src="public-photo.js?v=20261217-map"></script>
+<script src="catalog.js?v=20261217-view"></script>
+<script src="public-photo.js?v=20261217-view"></script>
 <script src="public-media.js?v=4"></script>
-<script src="db.js?v=20261217-map"></script>
+<script src="db.js?v=20261217-view"></script>
 <script src="looking-regions.js?v=20261015"></script>
 <script src="region-drawer.js?v=20261216-speed"></script>
 <script src="region-search.js?v=20261025-map3"></script>
-<script src="catalog-ui.js?v=20261217-map"></script>
-<script src="app.js?v=20261217-map3"></script>
+<script src="catalog-ui.js?v=20261217-view"></script>
+<script src="app.js?v=20261217-view"></script>
 <script src="property-status.js?v=1"></script>
 <script src="/language-bridge.js?v=20261216-speed"></script>
 <script type="text/javascript">

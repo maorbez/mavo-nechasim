@@ -249,3 +249,30 @@ test('the collapsed filter counter includes one room range, type, amenities and 
  parking.checked=false;min.value=max.value='';f.ctx.activeType='all';f.window.mavoMainRegions.locations=[];
  apply();assert.equal(badge.textContent,'');
 });
+
+test('the mixed category has one fill and states the number of homes and commercial listings',()=>{
+ const f=mapFixture(),rows=[property(1),property(2),property(3,{type:'commercial-sale'}),property(4,{type:'commercial-rent'})];
+ const [marker]=f.window.MavoCatalog.renderMapGroups(f.map,[{kind:'city',coordinates:[32,34],rows}]);
+ assert.match(marker.opts.icon.html.className,/map-mixed/);
+ assert.match(marker.opts.title,/2 למגורים · 2 למסחר/);
+ assert.match(marker.popup().children[0].textContent,/2 למגורים · 2 למסחר/);
+ const css=fs.readFileSync(require.resolve('../brand.css'),'utf8');
+ assert.doesNotMatch(css,/\.map-mixed[^{]*\{[^}]*gradient/);
+});
+
+test('if the map beats the catalog it fits the first verified positions once',()=>{
+ const f=mapFixture(),source=fs.readFileSync(require.resolve('../app'),'utf8');
+ const count=f.node();count.id='mapCount';f.node().appendChild(count);
+ let fits=0;
+ Object.assign(f.ctx,{properties:[],map:f.map,markers:[],areaMarkers:[],mapRegions:regions,activeType:'all',openPropertyModal(){},fitSelectedMapRegions(){fits++;}});
+ vm.runInContext(source.slice(source.indexOf('function initMap'),source.indexOf('function fillMapAreas')),f.ctx);
+ vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
+ vm.runInContext('initMap(properties)',f.ctx);
+ assert.equal(fits,0);
+ f.ctx.properties=[property(1)];
+ vm.runInContext('renderMapCatalog(properties)',f.ctx);
+ assert.equal(fits,1);
+ f.ctx.properties=[property(2)];
+ vm.runInContext('renderMapCatalog(properties)',f.ctx);
+ assert.equal(fits,1);
+});

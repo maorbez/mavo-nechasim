@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev" crossorigin />
   <!-- Placed before the stylesheets so the catalog request leaves at once. -->
   <link rel="preload" href="/assets/brand/photo-badge-v5.png" as="image" crossorigin>
-  <script src="public-catalog-config.js?v=3"></script>
+  <script src="public-catalog-config.js?v=20261217-view"></script>
   <link rel="preload" href="assets/brand/Heebo.woff2" as="font" type="font/woff2" crossorigin />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -357,14 +357,14 @@
     .region-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbbb9f;border-radius:13px;background:#f8f3e9;color:#242424;font:inherit;text-align:right;cursor:pointer;box-sizing:border-box}
     .region-picker-summary{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.5;font-size:.9rem;color:inherit}
   </style>
-<link rel="stylesheet" href="brand.css?v=20261216-speed">
+<link rel="stylesheet" href="brand.css?v=20261217-view">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
 <script src="/language-bridge.js?v=20261216-speed" defer></script>
 <link rel="stylesheet" href="public-photo.css?v=6" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="public-photo.css?v=6"></noscript>
 <link rel="stylesheet" href="region-drawer.css?v=20261015" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="region-drawer.css?v=20261015"></noscript>
-<link rel="stylesheet" href="catalog-ui.css?v=20261216-speed">
+<link rel="stylesheet" href="catalog-ui.css?v=20261217-view">
 </head>
 <body class="mavo-catalog-page">
 
@@ -391,7 +391,10 @@
 <section class="mavo-search-intro"><h1>הנכסים הזמינים</h1><p>מצאו את המקום הבא שלכם. חפשו, שמרו והשוו בין נכסים.</p></section>
 <div class="page-layout">
 
-  <button class="filter-toggle" id="filterToggle" onclick="toggleFilters()">⚙ הצג סינונים</button>
+  <button class="filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filterPanel" onclick="toggleFilters()">
+    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+    <span>סינון נכסים</span>
+  </button>
 
   <!-- ===== FILTER PANEL ===== -->
   <aside class="filter-panel collapsed" id="filterPanel">
@@ -458,12 +461,14 @@
     </div>
 
     <button class="reset-filters" onclick="resetAll()">
-      ✕ נקה סינון
+      ניקוי כל המסננים
     </button>
+    <button type="button" class="filter-submit" id="showResults" onclick="toggleFilters();document.getElementById('filterToggle').focus()">הצגת תוצאות</button>
   </aside>
 
   <!-- ===== RESULTS ===== -->
   <main class="results-area">
+    <div id="searchSelections" class="search-selections" role="group" aria-label="מסננים פעילים"></div>
     <div class="results-toolbar">
       <div class="results-label">נמצאו <span id="countLabel">…</span> נכסים</div>
       <select class="sort-select" id="sortSelect" aria-label="מיון הנכסים" onchange="applyFilters()">
@@ -491,11 +496,11 @@
 
 </div>
 
-<script src="catalog.js?v=20261214-fast2"></script>
-<script src="public-photo.js?v=20261216-speed"></script>
+<script src="catalog.js?v=20261217-view"></script>
+<script src="public-photo.js?v=20261217-view"></script>
 <script src="public-media.js?v=4"></script>
-<script src="db.js?v=20261214-fast2"></script>
-<script src="catalog-ui.js?v=20261216-speed"></script>
+<script src="db.js?v=20261217-view"></script>
+<script src="catalog-ui.js?v=20261217-view"></script>
 <script src="looking-regions.js?v=20261015"></script>
 <script src="region-drawer.js?v=20261216-speed"></script>
 <script src="region-search.js?v=20261025-map3"></script>
@@ -562,7 +567,8 @@ function toggleFilters() {
   const panel = document.getElementById('filterPanel');
   const btn = document.getElementById('filterToggle');
   const open = panel.classList.toggle('collapsed') === false;
-  if (btn) btn.textContent = open ? '✕ סגור סינונים' : '⚙ הצג סינונים';
+  btn.setAttribute('aria-expanded',String(open));
+  btn.querySelector('span').textContent=open?'סגירת מסננים':'סינון נכסים';
 }
 
 function resetAll() {
@@ -626,12 +632,59 @@ function numPrice(p) { return parseInt(String(p.price||'0').replace(/[^0-9]/g,''
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function hasDisplayValue(value){ return value !== null && value !== undefined && String(value).trim() !== ''; }
 
+// Keep the applied choices visible even after the filter panel closes.
+function showSelections() {
+  const list = document.getElementById('searchSelections');
+  const choices = [];
+  const field = id => document.getElementById(id);
+  const add = (label, keys, clear) => choices.push({label, keys, clear});
+  if (window.__q) add(window.__q, ['q'], () => { window.__q = ''; field('queryInput').value = ''; });
+  if (activeType !== 'all') add(document.querySelector('.type-btn.active').textContent, ['type'], () => setType(document.querySelector('.type-btn[data-type="all"]')));
+  if (activeRooms !== 'all') add((activeRooms === '5' ? '5+' : activeRooms)+' חדרים', ['rooms'], () => setRooms(document.querySelector('.room-pill[data-rooms="all"]')));
+  if (searchRegions.invalid || searchRegions.legacy || searchRegions.locations?.length) {
+    add(searchRegions.invalid ? 'בחירת אזור' : field('searchRegionSummary').textContent, ['city','hood','regions'], () => {
+      searchRegions = {locations:[]};
+      searchRegionDrawer?.clear();
+      buildFilters();
+    });
+  }
+  for (const [id,label] of [['priceMin','מ־'],['priceMax','עד ']]) {
+    const price = Number(field(id).value.replace(/[^0-9]/g,''));
+    if (price) add(label+price.toLocaleString('he-IL')+' ₪', [id], () => { field(id).value = ''; });
+  }
+  for (const id of ['amParking','amElevator','amShelter']) {
+    const input = field(id);
+    if (input.checked) add(input.parentElement.textContent.trim(), [], () => { input.checked = false; });
+  }
+  const signature = JSON.stringify(choices.map(choice => [choice.label, choice.keys]));
+  if (list.dataset.selection === signature) return;
+  list.dataset.selection = signature;
+  list.replaceChildren();
+  choices.forEach(({label,keys,clear},index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label','הסרת סינון '+label);
+    button.textContent = label;
+    button.onclick = () => {
+      const url = new URL(location.href);
+      keys.forEach(key => url.searchParams.delete(key));
+      history.replaceState(null, '', url);
+      clear();
+      applyFilters();
+      (list.children[index] || list.lastElementChild || (field('filterToggle').offsetWidth ? field('filterToggle') : field('queryInput'))).focus({preventScroll:true});
+    };
+    list.appendChild(button);
+  });
+}
+
 // ---- Render ----
 function renderResults(props) {
   const grid = document.getElementById('resultsGrid');
   window.MavoCatalogUI?.toolbar(document.querySelector('.results-toolbar'),applyFilters);
   const count = props.length;
   const loading = count === 0 && searchLoading;
+  showSelections();
+  document.getElementById('showResults').textContent = loading ? 'טוענים נכסים…' : count === 1 ? 'הצגת נכס אחד' : count ? 'הצגת '+count+' נכסים' : 'אין תוצאות לסינון הזה';
   document.getElementById("searchRequestCta").classList.toggle("no-results", count === 0 && !loading);
   document.getElementById('resultCount').textContent = loading ? '…' : count;
   document.getElementById('countLabel').textContent = loading ? '…' : count;

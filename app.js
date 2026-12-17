@@ -104,10 +104,10 @@ function initMap(props) {
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   addMavoBasemap(map);
 
-  renderMapCatalog(props);
   map.on('zoomend',applyMapFilters);
-  // Start close enough to see the actual inventory; subsequent refreshes preserve the view.
-  fitSelectedMapRegions();
+  map._mavoFirstFit = true;
+  map.on('dragstart', () => { map._mavoFirstFit = false; });
+  renderMapCatalog(props);
 
   // Fix rendering after container paint
   setTimeout(() => map.invalidateSize(), 300);
@@ -116,6 +116,11 @@ function initMap(props) {
 function renderMapCatalog(props) {
   const area=document.getElementById('mapArea');if(area)fillMapAreas(area,props);
   applyMapFilters();
+  // On cold loads the map may be ready before there is anything to fit.
+  if (typeof map !== 'undefined' && map?._mavoFirstFit && (markers.length || areaMarkers.length)) {
+    fitSelectedMapRegions();
+    map._mavoFirstFit = false;
+  }
 }
 
 function fillMapAreas(select,props){
@@ -213,6 +218,12 @@ function updateMapCount(element, total) {
   if(element.dataset.mavoLabel!==label){
     element.textContent=label;
     element.dataset.mavoLabel=label;
+    const container=document.getElementById('mainMap');
+    if(container) {
+      const message=catalogLoading||catalogUnavailable ? label : total ? '' : 'אין נכסים שמתאימים לסינון';
+      if(message)container.dataset.catalogNote=message;
+      else delete container.dataset.catalogNote;
+    }
   }
   const note=document.getElementById('mapPlacementCount');
   if(note)note.hidden=catalogLoading||catalogUnavailable;
@@ -777,7 +788,7 @@ function toggleMenu() {
 }
 
 function setTab(el, type) {
-  document.querySelectorAll('.search-tabs .tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.search-tabs .tab').forEach(t=>{t.classList.remove('active');t.setAttribute('aria-pressed',String(t===el));});
   el.classList.add('active');el.dataset.type=type;
 }
 function filterProps(el, type) {
@@ -817,7 +828,7 @@ function setupHeroSearch(props) {
 let mainRegionDrawer=null,mainRegionDrawerPromise=null,mainRegionOpenValue='[]';
 function fitSelectedMapRegions(){
  if(!map)return;const visible=[...markers,...areaMarkers].filter(marker=>map.hasLayer(marker));
- if(visible.length)map.fitBounds(visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),{padding:[45,45],maxZoom:15});
+ if(visible.length)map.fitBounds(visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),{padding:[45,45],maxZoom:15,animate:!map._mavoFirstFit});
 }
 function finishMainRegionSelection(value){
  const current=JSON.stringify(value.locations||[]);if(current===mainRegionOpenValue)return;

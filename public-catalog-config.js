@@ -22,16 +22,21 @@
       const visibility=()=>{if(root.document.hidden)cancel();};
       early.cleanup=()=>{
         root.clearTimeout?.(timer);
+        root.clearTimeout?.(connectTimer);
         root.document.removeEventListener?.('visibilitychange',visibility);
         root.removeEventListener?.('offline',cancel);
         root.removeEventListener?.('pagehide',cancel);
       };
+      // A cold, stalled connection must not hold all pins and photos behind it.
+      // Only abandon a request without headers. Keep the original freshness limit for its body.
+      const connectTimer=root.setTimeout?.(cancel,2200);
       const timer=root.setTimeout?.(cancel,5000);
       root.document.addEventListener?.('visibilitychange',visibility);
       root.addEventListener?.('offline',cancel);
       root.addEventListener?.('pagehide',cancel);
       early.response=root.fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',headers:{Accept:'application/json'},signal:controller?.signal});
-      early.response.catch(()=>{});
+      const connected=()=>root.clearTimeout?.(connectTimer);
+      early.response.then(connected,connected);
       root.MAVO_EARLY_CATALOG=early;
     }
   }catch{}

@@ -201,3 +201,40 @@ test('compact pin data preserves every city and neighborhood placement', () => {
     }
   }
 });
+
+test('a stalled first connection hands off once, while an arrived response keeps its body deadline', async()=>{
+ const source=fs.readFileSync(require.resolve('../public-catalog-config.js'),'utf8');
+ for(const connected of [true,false]){
+  const timers=new Map();let requests=0;
+  const window={MavoMedia:media,AbortController,document:{hidden:false},navigator:{onLine:true},
+   setTimeout(fn,ms){timers.set(ms,fn);return ms;},clearTimeout(ms){timers.delete(ms);},
+   fetch(url,options){
+    requests++;
+    if(connected||requests>1)return Promise.resolve(response([row()]));
+    return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(new Error('cancelled'))));
+   }
+  };
+  vm.runInNewContext(source,{window,Date});
+  vm.runInNewContext(fs.readFileSync(require.resolve('../db'),'utf8'),{window,URL,AbortController,setTimeout,clearTimeout});
+  const result=window.loadMavoProperties({renderStatus:false});
+  await Promise.resolve();
+  assert.equal(timers.has(2200),!connected);
+  assert.equal(timers.has(5000),true);
+  timers.get(2200)?.();
+  const value=await result;
+  assert.equal(value.properties.length,1);
+  assert.equal(requests,connected?1:2);
+  assert.equal(timers.size,0);
+ }
+});
+
+test('an early access denial or rate limit does not trigger a duplicate catalog read',async()=>{
+ for(const status of [403,429]){
+  let calls=0;
+  const browser=earlyBrowser({url:earlyUrl,started:Date.now(),response:Promise.resolve({ok:false,status})},()=>calls++);
+  const result=await browser.loadMavoProperties({renderStatus:false});
+  assert.equal(calls,0);
+  assert.equal(result.source,'unavailable');
+  assert.equal(result.properties.length,0);
+ }
+});

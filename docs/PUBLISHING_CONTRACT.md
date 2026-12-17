@@ -163,10 +163,10 @@ The readback response exposes the office save/status, canonical number provenanc
 
 These rules keep the first screen fast. They change when things load, not what is shown or who may see it.
 
-- `public-catalog-config.js` loads at the top of each catalog page, before the stylesheets, and sends the same keyless `GET /api/properties` while the rest of the page downloads. `db.js` takes that answer once, only while it is under five seconds old, and validates it like its own request. The catalog session counts the 60 second limit from that request. A hidden or offline page sends nothing early.
+- `public-catalog-config.js` loads at the top of each catalog page, before the stylesheets, and sends the same keyless `GET /api/properties` while the rest of the page downloads. `db.js` takes that answer once, only while it is under five seconds old, and validates it like its own request. The catalog session counts the 60 second limit from that request. A hidden or offline page sends nothing early. A connection with no response headers after 2.2 seconds is abandoned for the regular read. Responses with headers retain their original five-second body deadline. An early 4xx response is not retried automatically by the reader.
 - Media is served `no-store`, so `public-photo.js` shares recent originals between cards, thumbnails and galleries within a six-million-pixel mobile or twelve-million-pixel desktop budget. Evicted originals may be downloaded again.
 - Cards, list photos, map previews and thumbnails are drawn at the size shown (up to twice the shown size on dense screens). The gallery and the full-screen viewer stay at the full 1600 pixels. Every drawn copy still carries the MAVO badge.
-- Card photos load when they come within 1200 pixels of the screen, six at a time (three with data saver or a 2G connection). The first row is fetched ahead once the page has settled. A photo the visitor opens skips the line.
+- Card photos load when they come within 1200 pixels of the screen, six at a time (three with data saver or a 2G connection). On the home page, the first visible map groups take the place of speculative below-fold card requests. Area pages can still warm the first row after page load. A photo the visitor opens skips the line.
 - An identical catalog refresh keeps the cards in place. A changed, empty or failed answer still rebuilds or clears them.
 - Maps share `map-loader.js`. Pins use the compact city and area labels in `map-labels-v1.json`. The full boundaries load only for the area picker or a geographic search URL. Their stylesheets sit in the page with `media="print"` to keep their place in the cascade.
 - Google Translate loads at once for a visitor who chose another language. A Hebrew visit loads it when the language menu is first touched.
@@ -282,13 +282,19 @@ map viewport. A single finger scrolls the page inline or pans the expanded map.
 Desktop previews wait for Leaflet to attach their images. A sheet closes when
 its marker is removed, including on session expiry, failure, and withdrawal.
 The map list can warm one row ahead after the first cover appears. Save-Data
-and 2G connections skip the extra row.
+and 2G connections skip the extra row. A visible map can warm two lead covers on
+small screens or three on desktop, once per map, while the visitor chooses a
+marker. Skip this on constrained connections. Only warm the branded, fitted
+render through the same active media path. The first two selected photos can
+bypass waiting cards. A late catalog fits the map on first inventory only.
+Groups with residential and commercial listings display a solid count and a
+text breakdown. Cards with multiple stills let visitors browse photos in place
+and keep the previous photo until the selected replacement loads.
 
 The Pages release alone works with the existing media service. The separate
-Worker candidate can advertise fixed 384 px WebP previews only with an Images
-binding named IMAGES and an explicit MAP_COVERS value of 384. This is off by
-default. Before enabling, check the account, binding, usage allowance and rollback
-version. The catalog returns the capability through the exposed X-Mavo-Map-Cover
+Worker advertises fixed 384 px WebP previews only with an Images
+binding named IMAGES and an explicit MAP_COVERS value of 384. The live Worker
+enabled these on 2026-12-17. See the Worker README for rollback details. The catalog returns the capability through the exposed X-Mavo-Map-Cover
 response header without adding any field to the signed projection.
 
 GET /map-cover/property-… uses the same immutable object path, R2 metadata

@@ -111,7 +111,11 @@
         }, timeoutMs);
       });
       const body = request.then(response => {
-        if (!response.ok) throw new Error('Public catalog ' + response.status);
+        if (!response.ok) {
+          const error = new Error('Public catalog ' + response.status);
+          error.status = response.status;
+          throw error;
+        }
         const covers = response.headers?.get?.('X-Mavo-Map-Cover') === '384';
         return Promise.resolve(response.json()).then(data => ({data, covers}));
       });
@@ -128,8 +132,10 @@
       const {data,covers} = await readCatalog(early.response, Math.min(timeoutMs, 5000 - age()));
       if (early.cancelled || !(age() >= 0 && age() < 5000)) return null;
       return { data, covers, requestedAt: early.started };
-    } catch { return null; }
-    finally { early.cleanup?.(); }
+    } catch (error) {
+      if (error.status >= 400 && error.status < 500) throw error;
+      return null;
+    } finally { early.cleanup?.(); }
   }
 
   function catalogProvider(options) {
@@ -272,8 +278,20 @@
     banner.setAttribute('dir', 'rtl');
     banner.style.cssText = 'position:relative;z-index:1000;padding:11px 18px;text-align:center;font:700 14px/1.5 Heebo,Arial,sans-serif;color:#5b3b00;background:#fff3cd;border-bottom:1px solid #e7bd57;';
     banner.textContent = result.source === 'unavailable'
-      ? 'מאגר הנכסים החי אינו זמין כרגע, ואין כרגע תמונת מצב מאומתת להצגה.'
+      ? 'מאגר הנכסים החי אינו זמין כרגע.'
       : 'מאגר הנכסים החי אינו זמין כרגע. מוצגת תמונת מצב שמורה שעשויה להיות לא מעודכנת.';
+    if (result.source === 'unavailable' && catalogSession && banner.appendChild) {
+      const retry = root.document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'טעינה חוזרת';
+      retry.className = 'catalog-retry';
+      retry.onclick = async () => {
+        retry.disabled = true;
+        retry.textContent = 'טוענים נכסים…';
+        await catalogSession.refresh();
+      };
+      banner.appendChild(retry);
+    }
     banner.dataset.source = result.source;
     if (!existing) root.document.body.insertBefore(banner, root.document.body.firstChild);
   }

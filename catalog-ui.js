@@ -27,6 +27,9 @@
  const FIRST_ROW=3;
  let warming;
  function warmFirstRow(grid){
+  // On the home page the map precedes this grid by several screens. Reserve
+  // speculative work for the markers instead of downloading unrelated photos.
+  if (doc.getElementById('mainMap') || root.navigator?.connection?.saveData || /2g/.test(root.navigator?.connection?.effectiveType)) return;
   const run=()=>{clearTimeout(warming);warming=setTimeout(()=>[...grid.querySelectorAll('.mavo-property-card:not(.hidden):not(.pg-hidden) [data-ui-photo]>img')].slice(0,FIRST_ROW).forEach(image=>root.MavoPhoto?.warm?.(image)),100);};
   if(doc.readyState==='complete')run();else root.addEventListener('load',run,{once:true});
  }
@@ -79,7 +82,79 @@
   if(button.hasAttribute('data-comparison-property')){const p=state.get(Number(button.dataset.comparisonProperty));returnFocus=null;closeComparison();if(p){openProperty?.(p);doc.querySelector('#propModal .modal-close')?.focus({preventScroll:true});}}
  });
  doc.addEventListener('change',e=>{if(!e.target.hasAttribute('data-mavo-compare'))return;e.stopPropagation();if(!state.toggleCompare(Number(e.target.dataset.mavoCompare)))say('הנכס כבר לא זמין בקטלוג הנוכחי.');sync();});
- function toolbar(host,filter){onFilter=filter;if(!host||host.querySelector('.mavo-catalog-tools'))return;const tools=doc.createElement('div');tools.className='mavo-catalog-tools';tools.innerHTML='<button class="mavo-ui-button" type="button" data-mavo-saved-filter aria-pressed="false">'+svg('heart')+'שמורים</button><button class="mavo-ui-button" type="button" data-open-comparison>'+svg('compare')+'השוואת נכסים</button>';host.append(tools);sync();}
+ // Keep the current cover visible until the replacement image has loaded. No
+ // background gallery fan-out. Each step requests one verified still for this ID.
+ function cardGallery(card,selection){
+  const photos=selection.items.filter(item=>item.type==='image');
+  if(photos.length<2||selection.hasVideo||!root.MavoPhoto?.swipe)return;
+  const host=card.querySelector('.mavo-card-photo');
+  const media=card.querySelector('.mavo-card-media');
+  const counter=card.querySelector('.mavo-card-photo-count');
+  counter.setAttribute('aria-live','polite');
+  let pending=null;
+  function index(){
+   const url=host.querySelector('img')?.dataset.mavoSourceUrl;
+   return Math.max(0,photos.findIndex(item=>item.url===url));
+  }
+  function describe(i){
+   counter.dir='ltr';
+   counter.textContent=(i+1)+' / '+photos.length;
+   counter.setAttribute('aria-label','תמונה '+(i+1)+' מתוך '+photos.length);
+  }
+  host.addEventListener('load',e=>{if(!pending&&e.target===host.firstElementChild)describe(index());},true);
+  function step(delta){
+   const current=host.firstElementChild;
+   if(!current||pending||!host.isConnected||current.dataset.mavoPhoto!=='ready')return;
+   const next=(index()+delta+photos.length)%photos.length;
+   const image=doc.createElement('img');
+   pending=image;
+   image.alt=current.alt;
+   image.className='card-photo-pending';
+   host.setAttribute('aria-busy','true');
+   function finish(){
+    pending=null;
+    host.removeAttribute('aria-busy');
+   }
+   image.onload=()=>{
+    if(!host.isConnected||pending!==image)return;
+    current.remove();
+    image.classList.remove('card-photo-pending');
+    host.classList.remove('photo-unavailable');
+    describe(next);
+    finish();
+   };
+   image.onerror=()=>{
+    if(!host.isConnected||pending!==image)return;
+    image.remove();
+    finish();
+    say('התמונה לא נטענה. נסו שוב.');
+   };
+   host.appendChild(image);
+   root.MavoPhoto.setSource(image,photos[next].url,{fit:true});
+  }
+  // One handler owns swipe direction and suppresses the subsequent synthetic click in Safari.
+  root.MavoPhoto.swipe(host,step,()=>null);
+  for(const delta of [-1,1]){
+   const arrow=doc.createElement('button');
+   arrow.type='button';
+   arrow.className='card-photo-step '+(delta===1?'next':'previous');
+   arrow.setAttribute('aria-label',delta===1?'התמונה הבאה':'התמונה הקודמת');
+   arrow.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
+   arrow.onclick=()=>step(delta);
+   media.append(arrow);
+  }
+ }
+ function toolbar(host,filter){onFilter=filter;if(!host||host.querySelector('.mavo-catalog-tools'))return;const tools=doc.createElement('div');tools.className='mavo-catalog-tools';tools.innerHTML='<button class="mavo-ui-button" type="button" data-mavo-saved-filter aria-pressed="false">'+svg('heart')+'שמורים</button><button class="mavo-ui-button" type="button" data-open-comparison>'+svg('compare')+'השוואת נכסים</button>';const layout=doc.createElement('button');
+  layout.type='button';layout.className='mavo-ui-icon-button card-layout';
+  layout.setAttribute('aria-label','תצוגת שתי עמודות');
+  layout.setAttribute('aria-pressed','false');
+  layout.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>';
+  layout.onclick=()=>{
+   const compact=doc.body.classList.toggle('compact-gallery');
+   layout.setAttribute('aria-pressed',String(compact));
+  };
+  tools.append(layout);host.append(tools);sync();
+ }
  function render(grid,rows,options){openProperty=options.open;
   const shown=rows.filter(p=>state.get(p.id)),signature=JSON.stringify([!!options.search,shown]);
   // The catalog is re-read every 45 seconds. An identical answer keeps the cards and their loaded photos in place.
@@ -92,6 +167,7 @@
   const selection=root.MavoMedia.resolve(p),count=selection.items.length;
   card.innerHTML='<div class="mavo-card-media"><button class="mavo-card-photo" type="button" data-ui-photo="'+p.id+'" aria-label="פתיחת נכס '+p.id+'"></button><span class="mavo-card-type">'+typeLabel(p)+'</span><button class="mavo-card-save mavo-ui-icon-button" type="button" data-mavo-save="'+p.id+'">'+svg('heart')+'</button>'+(count?'<span class="mavo-card-photo-count">'+count+(selection.hasVideo?' תמונות וסרטון':' תמונות')+'</span>':'<span class="mavo-card-no-photo">תמונות יתווספו בהמשך</span>')+'</div><div class="mavo-card-body"><p class="mavo-card-price">'+priceMarkup(p)+'</p><button class="mavo-card-title" type="button">'+esc(p.title)+'</button><p class="mavo-card-location">'+svg('pin')+esc(location(p))+'</p><div class="mavo-card-facts">'+facts.map(([v,label,ic])=>'<span>'+svg(ic)+esc(v)+label+'</span>').join('')+'</div><div class="mavo-card-footer"><label class="mavo-card-compare"><input type="checkbox" data-mavo-compare="'+p.id+'" aria-label="בחירת נכס '+p.id+' להשוואה"><span>להשוואה</span></label><button class="mavo-card-details" type="button">לפרטים</button></div></div>';
   card.querySelectorAll('.mavo-card-photo,.mavo-card-title,.mavo-card-details').forEach(button=>button.onclick=()=>{const fresh=state.get(p.id);if(fresh)options.open(fresh);});
+  cardGallery(card,selection);
   grid.append(card);
  });const eagerCount=options.search?(root.innerWidth<=600?2:3):0;mountPhotos(grid,eagerCount);if(!eagerCount)warmFirstRow(grid);sync();}
  return {createState,comparisonFields,mapSave,render,toolbar,update(rows){state.update(rows);sync();},matches:p=>!onlySaved||state.isSaved(p.id),resetSaved(){onlySaved=false;sync();}};

@@ -282,3 +282,37 @@ test('no preview probe before activation and a failed enabled preview recovers t
   assert.equal(img.dataset.mavoPhoto,'ready');
  }
 });
+
+test('a warmed map marker reuses its branded cover and ignores detached markers',async()=>{
+ const f=fixture('/',{devicePixelRatio:2});
+ f.api.prepareCover('missing.jpg',{isConnected:false});
+ assert.equal(f.pending.length,0);
+ f.api.prepareCover('map.jpg',{isConnected:true});
+ f.resolve('map.jpg');f.resolve('/assets/brand/photo-badge-v5.png');await f.flush();
+ assert.equal(f.draws.length,2);
+ const target={...f.element(),loading:'lazy',clientWidth:248,clientHeight:126};
+ f.api.setSource(target,'map.jpg',{fit:true});await f.flush();
+ assert.equal(f.pending.filter(p=>p.url==='map.jpg').length,1);
+ assert.equal(f.draws.length,2);
+ assert.equal(target.dataset.mavoPhoto,'ready');
+});
+
+test('a visitor opening a group can start a lazy cover ahead of six waiting cards',()=>{
+ const observed=[];
+ class IntersectionObserver {
+  constructor(callback){this.callback=callback;}
+  observe(){observed.push(this);}
+  disconnect(){}
+ }
+ const f=fixture('/',{IntersectionObserver});
+ for(let i=0;i<7;i++){
+  f.api.setSource({...f.element(),loading:'lazy'},i+'.jpg');
+  observed.at(-1).callback([{isIntersecting:true}]);
+ }
+ const photo={...f.element(),loading:'lazy',clientWidth:160};
+ f.api.setSource(photo,'opened.jpg',{fit:true});
+ f.api.warm(photo,true);
+ assert.equal(f.pending.at(-1).url,'opened.jpg');
+ assert.equal(f.pending.at(-1).fetchPriority,'high');
+ assert.ok(!f.pending.some(p=>p.url==='6.jpg'));
+});

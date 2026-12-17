@@ -37,3 +37,82 @@ html.site-ltr .mavo-card-title{text-align:left}html.site-ltr .mavo-card-location
 @media(max-width:600px){.mavo-skeleton-media{aspect-ratio:1.5}}
 @keyframes mavo-skel{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media(prefers-reduced-motion:reduce){.mavo-skeleton-media{animation:none}}
+
+/* Browse a listing in place without losing search or comparison state. */
+.mavo-card-photo{touch-action:pan-y pinch-zoom}
+.mavo-card-photo .card-photo-pending{position:absolute;inset:0;visibility:hidden}
+.mavo-card-photo-count{display:flex;align-items:center;justify-content:center;min-width:42px;color:#fff;background:rgb(24 23 21 / .82);border-radius:8px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.mavo-card-photo[aria-busy=true]~.mavo-card-photo-count::after{content:"";height:9px;width:9px;border:2px solid #aaa;border-top-color:white;border-radius:50%;margin-left:6px;animation:gallery-load .9s linear infinite}
+@keyframes gallery-load{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mavo-card-photo[aria-busy=true]~.mavo-card-photo-count::after{animation:none}}
+.card-photo-step{
+ position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;border:0;border-radius:50%;
+ width:44px;height:44px;background:#fff;color:#242424;cursor:pointer;box-shadow:0 1px 6px #24242424
+}
+.card-photo-step.next{inset-inline-end:9px}
+.card-photo-step.previous{inset-inline-start:9px}
+[dir=rtl] .card-photo-step.previous svg,[dir=ltr] .card-photo-step.next svg{transform:rotate(180deg)}
+@media(hover:hover){
+ .mavo-card-media:not(:hover):not(:focus-within) .card-photo-step{opacity:0;pointer-events:none}
+ .card-photo-step:hover{background:#f8f3e9}
+}
+.mavo-card-body .mavo-card-details{font-weight:600;font-size:14px;color:#76571b;min-height:44px}
+.mavo-card-body .mavo-card-compare{font-size:13px;color:#504d48;min-height:44px}
+.mavo-card-body .mavo-card-location{font-size:13px;color:#58544e}
+.mavo-card-body .mavo-card-title{font-weight:600;line-height:1.4}
+.mavo-card-body .mavo-card-price strong{letter-spacing:normal;font-variant-numeric:tabular-nums}
+.mavo-catalog-tools .card-layout{display:none}
+.mavo-catalog-page .sort-select{
+ appearance:none;min-height:44px;font:500 14px Heebo,sans-serif;border-radius:10px;border:1px solid #d8cbb5;cursor:pointer;
+ background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='m2 2 5 5 5-5' fill='none' stroke='%23242424' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat left 10px center;
+ padding:6px 12px 6px 32px
+}
+[dir=ltr] .mavo-catalog-page .sort-select{background-position:right 10px center;padding:6px 32px 6px 12px}
+.mavo-catalog-page .filter-label{font-weight:600;font-size:14px;color:#413e39}
+.search-selections:empty{display:none}
+.search-selections{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.search-selections button{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;background:#ede4d4;border:0;border-radius:10px;font:500 14px Heebo,sans-serif;cursor:pointer;color:#242424;overflow-wrap:anywhere}
+.search-selections button::after{content:"×";font-size:18px;line-height:1}
+.search-selections button:hover{background:#e1d2b8}
+.mavo-catalog-page .filter-submit{display:none}
+@media(max-width:900px){
+ .mavo-catalog-page .filter-toggle{display:flex;align-items:center;justify-content:center;gap:10px;font:600 16px Heebo,sans-serif;min-height:46px;width:100%;margin-bottom:14px;border-radius:12px;background:#242424;color:#fff;border:0}
+ .mavo-catalog-page .filter-panel.collapsed{display:none}
+ .mavo-catalog-page .filter-submit{display:block;grid-column:1/-1;background:#242424;color:#fff;border:0;border-radius:10px;font:600 16px Heebo,sans-serif;min-height:48px}
+ .mavo-catalog-page .filter-panel input:not([type=checkbox]){font-size:16px}
+ .mavo-catalog-page .sort-select{font-size:16px}
+}
+@media(max-width:600px){
+ .mavo-catalog-page .results-toolbar{grid-template-columns:auto minmax(0,1fr);min-height:0;align-items:center;gap:10px}
+ .mavo-catalog-page .results-toolbar .mavo-catalog-tools{grid-column:1/-1;justify-content:space-between}
+ .mavo-catalog-page .results-toolbar .sort-select{min-width:0;max-width:100%}
+ .mavo-catalog-tools .card-layout{display:inline-flex}
+ .mavo-catalog-tools .card-layout[aria-pressed=true]{background:#242424;color:#fff;border-color:#242424}
+ .mavo-catalog-page .mavo-catalog-tools{gap:6px;flex-wrap:nowrap}
+ .mavo-catalog-tools .mavo-ui-button{flex:1;padding-inline:5px;gap:4px;white-space:nowrap}
+ .mavo-catalog-page.compact-gallery :is(.properties-grid,.results-grid){grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+ .compact-gallery .mavo-property-card{border-radius:12px}
+ .compact-gallery .mavo-card-media{aspect-ratio:1.24}
+ .compact-gallery .mavo-card-body{padding:10px;gap:4px}
+ .compact-gallery .mavo-card-body .mavo-card-price strong{font-size:18px}
+ .compact-gallery .mavo-card-price{display:block;line-height:1.15;overflow-wrap:anywhere}
+ .compact-gallery .mavo-card-price small{font-size:10px}
+ .compact-gallery .mavo-card-body .mavo-card-title{font-size:14px}
+ .compact-gallery .mavo-card-body .mavo-card-location{font-size:11px;line-height:1.35;margin:2px 0 6px}
+ .compact-gallery .mavo-card-facts{font-size:11px;gap:4px 8px;margin:0 0 6px}
+ .compact-gallery .mavo-card-facts svg,.compact-gallery .mavo-card-location svg{display:none}
+ .compact-gallery .mavo-card-footer{padding:2px 0 0;gap:3px;flex-wrap:wrap}
+ .compact-gallery .mavo-card-footer :is(button,label){padding:0;gap:3px;font-size:11px}
+ .compact-gallery .mavo-card-save{bottom:auto;top:3px;right:3px;width:38px!important;height:38px!important;min-height:38px}
+ .compact-gallery .mavo-card-type{top:auto;bottom:4px;right:4px;padding:3px 5px;font-size:10px}
+ .compact-gallery .mavo-card-photo-count{bottom:4px;left:4px;font-size:10px;min-width:0;padding:3px 5px}
+ .compact-gallery .mavo-card-media:not(:focus-within) .card-photo-step{opacity:0;pointer-events:none}
+ .compact-gallery .card-photo-step{height:32px;width:32px}
+ .compact-gallery .mavo-card-media .card-photo-step:focus-visible{opacity:1;pointer-events:auto}
+}
+@media(max-width:360px){
+ .mavo-catalog-page .mavo-catalog-tools .mavo-ui-button{font-size:11px}
+ .mavo-catalog-page .mavo-catalog-tools .mavo-ui-button svg{width:15px}
+ .compact-gallery .mavo-card-body{padding:6px}
+ .compact-gallery .mavo-card-type{font-size:9px}
+}

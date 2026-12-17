@@ -78,17 +78,28 @@
   // competes with the first screen.
   function near(element, margin = '250px') {
     return new Promise(resolve => {
-      const go = () => {
-        const onScreen = element.getBoundingClientRect().top < root.innerHeight;
-        if (onScreen || doc.readyState === 'complete') { resolve(); return; }
-        root.addEventListener('load', resolve, { once: true });
-        root.setTimeout(resolve, 3000);
+      let timer, visible;
+      const start = () => {
+        root.clearTimeout(timer);
+        visible?.disconnect();
+        root.removeEventListener?.('load', start);
+        resolve();
       };
-      if (!root.IntersectionObserver) { go(); return; }
+      if (!root.IntersectionObserver) { start(); return; }
       const observer = new root.IntersectionObserver(entries => {
         if (!entries.some(entry => entry.isIntersecting)) return;
         observer.disconnect();
-        go();
+        if (element.getBoundingClientRect().top < root.innerHeight || doc.readyState === 'complete') {
+          start();
+          return;
+        }
+        // Crossing into the viewport must bypass the idle wait, even during a slow page load.
+        visible = new root.IntersectionObserver(changes => {
+          if (changes.some(change => change.isIntersecting)) start();
+        });
+        visible.observe(element);
+        root.addEventListener('load', start, { once: true });
+        timer = root.setTimeout(start, 3000);
       }, { rootMargin: margin });
       observer.observe(element);
     });

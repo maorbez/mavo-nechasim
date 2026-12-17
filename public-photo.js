@@ -240,7 +240,7 @@
     const state = { element, cancelled: false, blobUrl: null, observer: null, start: null };
     states.set(element, state);
     let started = false;
-    const start = state.start = async () => {
+    const start = state.start = async (urgent = false) => {
       if (started) return;
       started = true;
       if (state.observer) state.observer.disconnect();
@@ -251,7 +251,8 @@
         const cover = Boolean(mapPhoto && mapCovers);
         // A reduced preview must never satisfy a later full-gallery request.
         const size = cover ? Math.min(384, side) : side;
-        const blob = await render(url, size, kind === 'src' && element.loading !== 'lazy', state, cover);
+        const requested = urgent || Boolean(element.closest?.('.mavo-map-preview-photo'));
+        const blob = await render(url, size, kind === 'src' && (requested || element.loading !== 'lazy'), state, cover);
         if (state.cancelled || states.get(element) !== state) return;
         state.blobUrl = root.URL.createObjectURL(blob);
         element.dataset.mavoPhoto = 'ready';
@@ -349,7 +350,14 @@
     // Warm the cache for a photo the visitor is likely to open next.
     prefetch: url => { if (enabled && url) render(url).catch(() => {}); },
     // Start a waiting (lazy) photo now, before it comes near the screen.
-    warm: element => { states.get(element)?.start?.(); },
+    warm: (element, urgent = false) => { states.get(element)?.start?.(urgent); },
+    // Only the lead photo of a visible group. Use the normal branded render and the
+    // same size cache that the tooltip or the sheet will request, never a full gallery render.
+    prepareCover(url, marker) {
+      if (!enabled || !url || !marker.isConnected || doc.hidden) return;
+      const size = mapCovers ? 384 : (root.devicePixelRatio > 1 ? 640 : 320);
+      render(url, size, false, {element:marker}, mapCovers).catch(() => {});
+    },
     swipe,
     dispose,
     geometry
