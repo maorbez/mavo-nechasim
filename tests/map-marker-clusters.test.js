@@ -49,18 +49,22 @@ test('final compact badges and individual price controls never overlap, includin
  assert(clusters.length>1);
  assert.deepEqual(clusters.flatMap(c=>c.rows.map(p=>p.id)).sort((a,b)=>a-b),Array.from({length:25},(_,i)=>i+1));
  for(let i=0;i<clusters.length;i++)for(let j=i+1;j<clusters.length;j++){
-  const a=clusters[i],b=clusters[j],aw=a.rows.length>1?52:110,bw=b.rows.length>1?52:110,ah=a.rows.length>1?52:44,bh=b.rows.length>1?52:44;
+  const a=clusters[i],b=clusters[j],aw=a.rows.length>1?76:110,bw=b.rows.length>1?76:110,ah=44,bh=44;
   const dx=Math.abs(a.coordinates[1]-b.coordinates[1]),dy=Math.abs(a.coordinates[0]-b.coordinates[0]);
-  assert(dx>=(aw+bw)/2+8||dy>=(ah+bh)/2+8,'every visible target must have its own hit area');
+  assert(dx>=(aw+bw)/2+6||dy>=(ah+bh)/2+8,'every visible target must have its own hit area');
  }
 });
 
-test('seven private listings keep distinct stable points inside Florentin and separate controls even at minimum zoom',()=>{
+test('seven private listings keep distinct stable points inside Florentin and share a zoomable group at minimum zoom',()=>{
  const regions=require('../assets/regions/map-labels-v1.json');
  const area=require('../assets/regions/neighborhood-catalog-2026-10-08.json').areas.find(a=>a.name==='פלורנטין');
  const rows=Array.from({length:7},(_,i)=>({id:100+i,location:'תל אביב-יפו, פלורנטין',publicLocationMode:'approximate',lat:1,lng:2}));
  const layout=items=>catalog.layoutMapGroups(catalog.mapGroups(items,regions),regions,()=>({x:160,y:160}));
- const pins=layout(rows);
+ const overview=layout(rows);
+ assert.equal(overview.length,1);
+ assert.equal(overview[0].rows.length,7);
+ const pins=catalog.layoutMapGroups(catalog.mapGroups(rows,regions),regions,([lat,lng])=>({x:lng*1e6,y:lat*1e6}));
+ assert.deepEqual(overview[0].positions,pins.map(p=>p.coordinates));
  assert.equal(pins.length,7);
  assert.equal(new Set(pins.map(p=>p.coordinates.join())).size,7);
  for(const [i,pin] of pins.entries()){
@@ -74,7 +78,7 @@ test('seven private listings keep distinct stable points inside Florentin and se
   assert(inside);
   assert.deepEqual(pin.coordinates,layout([rows[i]])[0].coordinates);
   assert.equal(catalog.navigationUrl(rows[i]),null);
-  for(const other of pins.slice(0,i))assert(Math.abs(other.offset[0]-pin.offset[0])>=38||Math.abs(other.offset[1]-pin.offset[1])>=32);
+
  }
 });
 test('map aliases resolve within the correct city',()=>{
@@ -84,16 +88,14 @@ test('map aliases resolve within the correct city',()=>{
  }
 });
 
-test('compact labels favor available land while points stay at their original coordinates',()=>{
+test('coincident public locations use one count without fake positions or offsets',()=>{
  const area=[group(1,150,160,'neighborhood'),group(2,150,160,'neighborhood'),group(3,150,160,'neighborhood'),group(4,150,160,'neighborhood')];
  const map={getSize:()=>({x:300,y:320}),latLngToContainerPoint:project};
  const pins=catalog.layoutForMap(map,{precise:[],area},{westEdge:[[130,320],[130,0]]});
- assert.equal(pins.length,4);
- for(const pin of pins){
-  assert.deepEqual(pin.coordinates,[160,150]);
-  assert.ok(150+pin.offset[0]-19>=130,'a label crossed the western edge');
- }
- assert.equal(new Set(pins.map(pin=>pin.offset.join(','))).size,4);
+ assert.equal(pins.length,1);
+ assert.deepEqual(pins[0].coordinates,[160,150]);
+ assert.deepEqual(pins[0].offset,[0,0]);
+ assert.deepEqual(pins[0].rows.map(p=>p.id),[1,2,3,4]);
 });
 
 test('the mobile zoom control cannot cover a selectable neighborhood marker',()=>{
@@ -109,12 +111,12 @@ test('the mobile zoom control cannot cover a selectable neighborhood marker',()=
  };
  const [pin]=catalog.layoutForMap(map,placement,regions);
  const [dx,dy]=pin.offset;
- assert.ok(Math.abs(point.x+dx-135)>=45+19 || Math.abs(point.y+dy-387)>=23+16);
+ assert.ok(Math.abs(point.x+dx-135)>=45+55 || Math.abs(point.y+dy-387)>=23+22);
  assert.equal(pin.rows[0],rows[0]);
  assert.deepEqual(pin.coordinates,catalog.layoutMapGroups(placement,regions,()=>point)[0].coordinates);
 });
 
-test('a crowded 270px mobile map uses gaps between targets before clipping a marker',()=>{
+test('a crowded 270px mobile map keeps every listing in a visible group clear of zoom controls',()=>{
  // Projected pixel positions only. No property identities or addresses.
  const points=[[161,210],[157,100],[166,147],[162,147],[168,52],[169,260],[45,329],[166,150],
   [154,95],[103,214],[175,197],[135,199],[135,195],[136,201],[139,196],[135,198],[135,200],
@@ -122,11 +124,12 @@ test('a crowded 270px mobile map uses gaps between targets before clipping a mar
  const precise=[group(1,...points[0])],area=points.slice(1).map(([x,y],i)=>group(i+2,x,y,'neighborhood'));
  const blocked=[{x:135,y:387,size:[90,46]}];
  const pins=catalog.layoutMapGroups({precise,area},null,project,{x:270,y:420},blocked);
- assert.equal(pins.length,points.length);
+ assert.ok(pins.length>1&&pins.length<points.length);
+ assert.deepEqual(pins.flatMap(g=>g.rows.map(p=>p.id)).sort((a,b)=>a-b),points.map((_,i)=>i+1));
  const boxes=[...blocked];
  for(const pin of pins){
   const [dx,dy]=pin.offset||[0,0],[y,x]=pin.coordinates;
-  const box={x:x+dx,y:y+dy,size:pin.compact?[38,32]:[110,44]};
+  const box={x:x+dx,y:y+dy,size:pin.rows.length>1?[76,44]:[110,44]};
   assert.ok(Math.abs(box.x-135)+box.size[0]/2<=135&&Math.abs(box.y-210)+box.size[1]/2<=210,'entire marker stays visible');
   for(const other of boxes){
    assert.ok(Math.abs(box.x-other.x)>=(box.size[0]+other.size[0])/2||

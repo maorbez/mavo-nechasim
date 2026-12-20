@@ -175,7 +175,7 @@ These rules keep the first screen fast. They change when things load, not what i
 ### Listing maps and property filters (2026-12-20)
 
 - A few visible pins expand automatically into a cover, price and facts when space permits. Each uses a single protected thumbnail. The other pins stay selectable. Data saver and 2G skip automatic covers.
-- Residential labels use charcoal and commercial labels use gold. Compact approximate labels show the office number. The map prioritizes land when separating overlapping labels using a sampled western boundary from the existing neighborhood polygons. Run `node scripts/map-radii.js` after refreshing those polygons. This approximation affects screen labels only. Long leader lines appear on interaction with a property.
+- Residential labels use charcoal and commercial labels use gold. Nearby listings share a count labeled “נכסים”. Activation frames the member locations and reveals smaller groups or individual prices. When no closer view fits, open a list of the members. Keep office numbers in the canonical links and out of marker labels. The return control fits the currently filtered inventory.
 - The home and neighborhood maps share parking, elevator and protected-space filters with their property grids, including in full-screen mode. Every selected field must be explicitly true. A missing value supplies neither a badge nor a match.
 - The public field `has_shelter` can mean a private safe room, a shared protected space or a shelter. It cannot establish that a particular apartment has its own safe room.
 
@@ -322,16 +322,19 @@ the served dimensions and bytes, and verify the full-screen gallery separately.
 
 ### Approximate map display, 2026-12-20
 
-Each approximate listing has its own selectable marker. Its stable display point
+Each approximate listing has a stable public display point. The point
 is within 100 m of the public neighborhood label, limited by the nearest polygon
 edge. Regenerate the compact radii with `node scripts/map-radii.js` after updating
 the region catalogs. Without a verified disk the public label remains the anchor.
-Crowded controls show the property number with ≈ and separate in screen pixels.
-This is not an estimate of distance from the private building. No display point
+The ≈ on an individual price denotes an approximate location. Counts always
+reflect the exact number of matching listings, including those sharing an anchor.
+The radius is measured from the public label. The private building location is
+unknown to the map. No display point
 is persisted to the property or passed to navigation.
 
-Allow space for the map's zoom controls when separating price labels. A line
-connects displaced labels to the public display point. Remove these overlays
+Reserve the zoom and return controls before grouping overlapping labels.
+Use the sampled western boundary to place optional photo previews. A short
+line connects a preview to its public point. Remove these overlays
 with their marker on a filter change or withdrawal.
 
 Opening a single listing with photos shows a small preview on the map. The

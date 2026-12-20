@@ -31,14 +31,22 @@
    layers=MavoCatalog.renderMapGroups(map,clusters,window.openPropertyModal);
    MavoCatalog.renderUnlocated(unknown,placement.unlocated,window.openPropertyModal);
    map._mavoCatalogRenderKey=renderKey;
-   if(initialView&&layers.length){initialView=false;map.fitBounds(layers.flatMap(m=>m._mavoPositions),{padding:[points.length?60:40,40],maxZoom:15});}
+   if(initialView&&layers.length){initialView=false;MavoCatalog.fitMapListings(map,layers.flatMap(m=>m._mavoPositions));}
   }
   map.on('zoomend',render);map.on('resize',render);
   map.on('moveend',()=>{if(!layers.some(marker=>marker.isPopupOpen?.()))render();});
   if(!regions)window.addEventListener('online',async()=>{
    regions=await MavoCatalog.loadMapRegions();render();
   },{once:true});
-  session.subscribe(render);window.addEventListener('mavo:catalog-filter',e=>{type=e.detail.type;render();});
+  // A catalog renewal repeats the active filters. Preserve a visitor's zoom
+  // and open photo unless the filters themselves actually changed.
+  let amenities=MavoCatalog.selectedAmenities(document).join();
+  session.subscribe(render);window.addEventListener('mavo:catalog-filter',e=>{
+   const selected=MavoCatalog.selectedAmenities(document).join();
+   if(type===e.detail.type&&amenities===selected)return;
+   type=e.detail.type;amenities=selected;render();
+   MavoCatalog.fitMapListings(map,layers.flatMap(m=>m._mavoPositions));
+  });
   setTimeout(()=>map.invalidateSize(),200);
  }
  window.initHoodMap=initHoodMap;

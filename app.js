@@ -161,10 +161,12 @@ function filterMap(el, type) {
     activeType = type;
   }
   applyMapFilters();
+  if(el)fitSelectedMapRegions();
 }
 
 function filterMapByState() {
   applyMapFilters();
+  fitSelectedMapRegions();
 }
 
 function applyMapFilters() {
@@ -920,11 +922,9 @@ function setupHeroSearch(props) {
 let mainRegionDrawer=null,mainRegionDrawerPromise=null,mainRegionOpenValue='[]';
 function fitSelectedMapRegions(){
  if(!map)return;const visible=[...markers,...areaMarkers].filter(marker=>map.hasLayer(marker));
- // An exact price has a 110px hit target. Leave room for both it and the cover stem.
- if(!visible.length)return;
  const expanded=map.getContainer?.().closest('.mavo-map-view');
  const animate=!expanded&&!map._mavoFirstFit&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- map.fitBounds(visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),{padding:[markers.length?60:45,102],maxZoom:15,animate});
+ MavoCatalog.fitMapListings(map,visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),animate);
  // A selection framed for the tall dialog may not fit the smaller inline map.
  if(expanded)map._mavoFitOnReturn=fitSelectedMapRegions;
 }

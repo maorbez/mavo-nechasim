@@ -77,12 +77,40 @@ async function exercise(browser,width,route){
     }
     if(mapPage){
       await find('#mainMap,#hoodMap').scrollIntoViewIfNeeded();
-      await page.waitForFunction(count=>document.querySelectorAll('.mavo-map-target').length===count,route==='index.html'?23:7);
+      const total=route==='index.html'?23:7;
+      const allIds=()=>page.evaluate(()=>{
+        const ids=[];
+        probeMap.eachLayer(m=>{if(m._mavoRows)ids.push(...m._mavoRows.map(p=>p.id));});
+        return ids.sort((a,b)=>a-b);
+      });
+      await page.waitForFunction(()=>window.probeMap&&document.querySelector('.mavo-map-target'));
+      const ids=inventory.slice(0,total).map(p=>p.id);
+      assert.deepEqual(await allIds(),ids);
       assert.ok(await page.evaluate(()=>[...document.querySelectorAll('[data-mavo-map-style]')].every(link=>link.sheet?.cssRules.length)));
       assert.deepEqual(await page.locator('.map-kind-legend span').allTextContents(),['מגורים','מסחרי','≈ מיקום משוער']);
-      assert.ok(await page.locator('.map-compact').evaluateAll(labels=>labels.every(el=>/^≈\d+$/.test(el.textContent))));
       const activate=selector=>touch?find(selector).tap():click(selector);
-      await activate('.mavo-map-target');
+      const verifyLabels=async()=>assert.ok(await page.locator('.mavo-map-target').evaluateAll(pins=>pins.every(pin=>{
+        const label=pin.querySelector('.mavo-map-dot');
+        return !/^נכס \d+/.test(pin.getAttribute('aria-label'))&&
+          (label.classList.contains('map-cluster')?label.querySelector('.map-cluster-label').textContent==='נכסים':label.textContent.includes('₪'));
+      })));
+      await verifyLabels();
+      if(route==='index.html')assert.ok(await page.locator('.map-cluster').count()>0);
+      const overview=await page.evaluate(()=>probeMap.getZoom());
+      // Follow the same listing through each regrouping. No counts are property IDs.
+      for(let step=0;step<8;step++){
+        const [index,count,zoom]=await page.evaluate(id=>{
+          let selected;
+          probeMap.eachLayer(m=>{if(m._mavoRows?.some(p=>p.id===id))selected=m;});
+          return [[...document.querySelectorAll('.mavo-map-target')].indexOf(selected.getElement()),selected._mavoRows.length,probeMap.getZoom()];
+        },ids[0]);
+        assert.ok(index>=0);
+        await activate('.mavo-map-target >> nth='+index);
+        if(count===1)break;
+        await page.waitForFunction(z=>probeMap.getZoom()>z&&!probeMap._animatingZoom,zoom);
+        assert.deepEqual(await allIds(),ids);
+        await verifyLabels();
+      }
       const preview=touch?'dialog.map-results[open]':'.leaflet-popup';
       const photo=async()=>{
         const img=find(preview+' .mavo-area-photo img[data-mavo-photo=ready]');
@@ -92,6 +120,7 @@ async function exercise(browser,width,route){
       };
       const first=await photo();
       const listing=inventory.find(row=>row.photos[0]===first);
+      assert.equal(listing.id,ids[0]);
       const second=new URL(listing.photos[1]).pathname.slice(1);
       assert.ok(!requests.some(r=>r.file.endsWith(second)),'unopened gallery slide was fetched');
       await activate('[data-map-photo-step="1"]');
@@ -115,9 +144,14 @@ async function exercise(browser,width,route){
       await find('#propModalOverlay.open').waitFor();
       assert.equal(await find('#modalTitle').textContent(),listing.title);
       await escape();
+      if(await page.locator('.mavo-map-back').count()){
+        await activate('.mavo-map-back');
+        await page.waitForFunction(z=>Math.abs(probeMap.getZoom()-z)<1e-6,overview);
+        assert.deepEqual(await allIds(),ids);
+      }
       const expected=async ids=>{
         assert.deepEqual(await page.locator('.prop-card:not(.hidden)').evaluateAll(cards=>cards.map(c=>+c.dataset.id).sort()),ids);
-        assert.deepEqual(await page.locator('.mavo-map-target').evaluateAll(pins=>pins.map(pin=>+pin.getAttribute('aria-label').match(/^נכס (\d+)/)[1]).sort()),ids);
+        assert.deepEqual(await allIds(),ids);
       };
       // These three controls stay available with the advanced filters closed.
       const parking=find('label:has(#mapParking)');

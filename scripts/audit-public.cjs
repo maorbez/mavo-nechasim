@@ -24,6 +24,12 @@ async function openFixture(browser,route,{width=390,slow=false,dir=current,inven
   const requests=[],errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(()=>{
+    // Inspect the real Leaflet layers without exposing listing numbers in site labels.
+    let attach;
+    Object.defineProperty(window,'addMavoBasemap',{configurable:true,
+      set(fn){attach=function(map,...rest){window.probeMap=map;return fn.call(this,map,...rest);};},
+      get(){return attach;}
+    });
     if(PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint')){
       new PerformanceObserver(list=>{window.auditLCP=list.getEntries().at(-1).startTime;})
         .observe({type:'largest-contentful-paint',buffered:true});

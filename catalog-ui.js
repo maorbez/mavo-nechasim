@@ -48,7 +48,9 @@
  function syncSave(button){
   const active=state.isSaved(Number(button.dataset.mavoSave));
   button.setAttribute('aria-pressed',String(active));
-  button.setAttribute('aria-label',(active?'הסרת':'שמירת')+' נכס '+button.dataset.mavoSave+(active?' מהשמורים':''));
+  const property=state.get(Number(button.dataset.mavoSave));
+  const label=property?.title||property?.location||'הנכס';
+  button.setAttribute('aria-label',(active?'הסרת ':'שמירת ')+label+(active?' מהשמורים':''));
  }
  function mapSave(id){
   const button=doc.createElement('button');

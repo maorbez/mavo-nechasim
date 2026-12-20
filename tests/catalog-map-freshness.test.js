@@ -96,15 +96,15 @@ test('home map count follows the live catalog and filters without initializing L
  response=good([property(1,{hasParking:true})]);await session.refresh();assert.equal(count.textContent,'נכס אחד מוצג');
  session.pause(true);assert.equal(count.textContent,'טוענים נכסים…');
 });
-test('actual main map renders33 combined IDs/counts, applies filters to area rows and removes all stale layers',()=>{
+test('actual main map renders 33 combined IDs/counts, applies filters to area rows and removes all stale layers',()=>{
  const f=mapFixture(),source=fs.readFileSync(require.resolve('../app'),'utf8');const holder=f.node(),count=f.node();count.id='mapCount';holder.appendChild(count);
  const rows=Array.from({length:33},(_,i)=>property(i+1,{rooms:3,...(i<22?{publicLocationMode:'exact',lat:32+i/1000,lng:34.8}:i<27?{}:{location:'תל אביב, לא מוכרת'})}));
  Object.assign(f.ctx,{properties:rows,map:f.map,markers:[],areaMarkers:[],mapRegions:regions,activeType:'all',openPropertyModal(){},esc:s=>s,typeColor:()=>({})});
  vm.runInContext(source.slice(source.indexOf('function renderMapCatalog'),source.indexOf('function setupMapAreas')),f.ctx);
  vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
- vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,'33 נכסים מוצגים');assert.equal(f.map.layers.size,33);assert.match(f.document.getElementById('mapPlacementCount').textContent,/22 במיקום מדויק · 11 באזור כללי · 0/);
+ vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,'33 נכסים מוצגים');assert.deepEqual([...f.map.layers].flatMap(m=>m._mavoRows.map(p=>p.id)).sort((a,b)=>a-b),rows.map(p=>p.id));assert.match(f.document.getElementById('mapPlacementCount').textContent,/22 במיקום מדויק · 11 באזור כללי · 0/);
  const areas=[...f.map.layers].filter(m=>m.opts?.icon?.className?.includes('mavo-map-area-target'));
- assert.equal(areas.length,11);assert(areas.every(m=>m.tooltipOptions?.permanent!==true),'area details must not permanently obscure property pins');
+ assert.equal(areas.length,2);assert.equal(areas.flatMap(m=>m._mavoRows).length,11);assert(areas.every(m=>m.tooltipOptions?.permanent!==true),'area details must not permanently obscure property pins');
  f.ctx.catalogUnavailable=true;f.ctx.properties=[];vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,'לא ניתן לטעון את הנכסים כרגע');assert.equal(f.map.layers.size,0);assert.equal(f.document.getElementById('mapPlacementCount').hidden,true);
  f.ctx.catalogUnavailable=false;vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(count.textContent,'0 נכסים מוצגים');assert.equal(f.document.getElementById('mapPlacementCount').hidden,false);
  f.ctx.activeType='sale';f.ctx.properties=rows;vm.runInContext('applyMapFilters()',f.ctx);assert.equal(count.textContent,'0 נכסים מוצגים');assert.equal(f.map.layers.size,0);
@@ -136,7 +136,7 @@ test('approximate pins show a price or count without permanent boxes and open ev
  const [marker]=f.window.MavoCatalog.renderGeneralAreas(f.map,[group],p=>opened.push(p.id));
  assert.notEqual(marker.tooltipOptions?.permanent,true,'area captions must be hover-only');
  assert.match(marker.opts.icon.className,/mavo-map-area-target/);
- assert.equal(marker.opts.icon.html.children.map(n=>n.textContent).join(''),'≈ 2 נכסים');assert.deepEqual(Array.from(marker.opts.icon.iconSize),[52,52]);
+ assert.equal(marker.opts.icon.html.children.map(n=>n.textContent).join(' '),'2 נכסים');assert.deepEqual(Array.from(marker.opts.icon.iconSize),[76,44]);
  assert.match(marker.opts.title,/משוער/);assert.match(marker.opts.title,/ללא כתובת מדויקת/);
  assert.deepEqual(marker.coords,[32.055,34.77]);
  const popup=typeof marker.popup==='function'?marker.popup():marker.popup;
@@ -152,7 +152,30 @@ test('approximate pins show a price or count without permanent boxes and open ev
  const preview=single.tooltip();assert.match(preview.children[0].textContent,/משוער/);
 });
 
-test('main map keeps approximate pins separate from exact clusters and separates them on zoom without reframing',()=>{
+test('group zoom keeps the outer listings in view and offers a list at the zoom limit',()=>{
+ const {window,map}=mapFixture();
+ const group={kind:'neighborhood',coordinates:[32,34],positions:[[32,34],[32.01,34.02]],rows:[property(71),property(72)]};
+ const center={lat:32.005,lng:34.01};
+ window.L.latLngBounds=()=>({getCenter:()=>center,getNorthEast:()=>({equals:()=>false}),getSouthWest:()=>({})});
+ map.getMaxZoom=()=>19;
+ map.getBoundsZoom=(_,inside,padding)=>padding[0]>64?13.5:14.3;
+ const seen=[];
+ map.setView=(point,z)=>seen.push([point,z]);
+ map._mavoBack={remove(){}};
+ const [pin]=window.MavoCatalog.renderMapGroups(map,[group]);
+ assert.match(pin.opts.title,/לחצו להתקרבות/);
+ assert.equal(pin.popup,undefined);
+ assert.equal(pin.tooltip,undefined);
+ pin.getElement=()=>({});
+ pin.handlers.click();
+ assert.deepEqual(seen,[[center,14.3]]);
+ map.getZoom=()=>19;
+ const [last]=window.MavoCatalog.renderMapGroups(map,[group]);
+ assert.equal(last.handlers.click,undefined);
+ assert.equal(last.popup().children.find(n=>n.className==='mavo-area-list').children.length,2);
+});
+
+test('main map groups nearby approximate and exact pins and separates them on zoom without reframing',()=>{
  const f=mapFixture(),source=fs.readFileSync(require.resolve('../app'),'utf8'),opened=[];
  const holder=f.node(),count=f.node();count.id='mapCount';holder.appendChild(count);
  let fits=0;
@@ -162,11 +185,11 @@ test('main map keeps approximate pins separate from exact clusters and separates
  vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
  f.map.latLngToContainerPoint=()=>({x:50,y:50});
  vm.runInContext('initMap(properties)',f.ctx);
- assert.equal(f.map.layers.size,2,'approximate listing stays individually selectable');
+ assert.equal(f.map.layers.size,1,'one group at low zoom');
  assert.equal(count.textContent,'3 נכסים מוצגים');
- const marker=[...f.map.layers][1],popup=marker.popup(),list=popup.children.find(n=>n.className==='mavo-area-list');
- assert.deepEqual(Array.from(list.children,a=>a.href),['index.html?prop=3']);
- list.children[0].onclick({preventDefault(){}});assert.deepEqual(opened,[3]);
+ const marker=[...f.map.layers][0],popup=marker.popup(),list=popup.children.find(n=>n.className==='mavo-area-list');
+ assert.deepEqual(Array.from(list.children,a=>a.href),['index.html?prop=1','index.html?prop=2','index.html?prop=3']);
+ list.children[2].onclick({preventDefault(){}});assert.deepEqual(opened,[3]);
  f.map.latLngToContainerPoint=([lat,lng])=>({x:lng*1e5,y:lat*1e5});
  f.map.handlers.zoomend();assert.equal(f.map.layers.size,3);assert.equal(count.textContent,'3 נכסים מוצגים');assert.equal(fits,1,'zoom clustering must not refit the user view');
  f.ctx.properties=[rows[2]];vm.runInContext('renderMapCatalog(properties)',f.ctx);assert.equal(f.map.layers.size,1);assert.equal(count.textContent,'נכס אחד מוצג');
@@ -180,10 +203,11 @@ test('neighborhood map clusters all public locations and zoom rebuild preserves 
  let notify;const shared={current:good(rows),subscribe(fn){notify=fn;fn();}};
  f.window.getMavoCatalogSession=()=>shared;f.ctx.MavoCatalog.loadMapRegions=async()=>regions;
  vm.runInContext(fs.readFileSync(require.resolve('../hood-map'),'utf8'),f.ctx);await f.window.initHoodMap({center:[32,34.8]});
- assert.equal(f.map.layers.size,2,'neighborhood maps keep separate exact and approximate controls');assert.equal(fits,1);
+ assert.equal(f.map.layers.size,1,'group overlapping neighborhood markers');assert.equal(fits,1);
+ f.handlers['mavo:catalog-filter']({detail:{type:'all'}});assert.equal(fits,1,'refresh must not reset drill-down');
  f.handlers['mavo:catalog-filter']({detail:{type:'sale'}});assert.deepEqual(Array.from(f.map.layers).flatMap(m=>Array.from(m._mavoRows,p=>p.id)),[2]);
- f.map.latLngToContainerPoint=([lat,lng])=>({x:lng*1e5,y:lat*1e5});f.map.handlers.zoomend();assert.equal(f.map.layers.size,1);assert.equal(fits,1);
- f.handlers['mavo:catalog-filter']({detail:{type:'all'}});assert.equal(f.map.layers.size,3);assert.equal(fits,1);
+ f.map.latLngToContainerPoint=([lat,lng])=>({x:lng*1e5,y:lat*1e5});f.map.handlers.zoomend();assert.equal(f.map.layers.size,1);assert.equal(fits,2,'only a filter change reframes the map');
+ f.handlers['mavo:catalog-filter']({detail:{type:'all'}});assert.equal(f.map.layers.size,3);assert.equal(fits,3);
  shared.current=good([]);notify();assert.equal(f.map.layers.size,0);
 });
 
@@ -206,7 +230,7 @@ test('identical successful main catalog refresh preserves the open group layer w
  vm.runInContext(source.slice(source.indexOf('function renderMapCatalog'),source.indexOf('function setupMapAreas')),f.ctx);
  vm.runInContext(source.slice(source.indexOf('function applyMapFilters'),source.indexOf('// CITY + NEIGHBORHOOD FILTERS')),f.ctx);
  vm.runInContext('renderMapCatalog(properties)',f.ctx);const original=[...f.map.layers][0];
- assert.equal(f.map.layers.size,2);const popup=original.popup();assert.equal(popup.children.find(n=>n.className==='mavo-area-list').children.length,1);
+ assert.equal(f.map.layers.size,1);const popup=original.popup();assert.equal(popup.children.find(n=>n.className==='mavo-area-list').children.length,2);
  f.ctx.properties=structuredClone(rows);vm.runInContext('renderMapCatalog(properties)',f.ctx);
  assert.equal([...f.map.layers][0],original,'identical snapshot must preserve the exact Leaflet layer and its open popup');assert.equal(f.map.removed.length,0);
  f.ctx.properties[0].priceLabel='₪ 8,000';vm.runInContext('renderMapCatalog(properties)',f.ctx);let current=[...f.map.layers][0];assert.notEqual(current,original);
@@ -268,15 +292,15 @@ test('one exact pin opens a still preview first and cycles only distinct photos 
  list.isConnected=false;next.onclick(event);assert.equal(count.textContent,'2 / 2');
 });
 
-test('compact markers retain office numbers and distinguish housing and commercial property',()=>{
+test('single markers show prices without office numbers and distinguish housing and commercial property',()=>{
  const {window,map}=mapFixture();
  const groups=['sale','rent','commercial-sale','commercial-rent'].map((type,i)=>({
-  kind:'neighborhood',compact:true,coordinates:[32,34.8],rows:[property(101+i,{type})]
+  kind:'neighborhood',coordinates:[32,34.8],rows:[property(101+i,{type,priceLabel:'₪ 6,500'})]
  }));
  const pins=window.MavoCatalog.renderMapGroups(map,groups);
  for(const [i,marker] of pins.entries()){
   const label=marker.opts.icon.html;
-  assert.equal(label.textContent,'≈'+(101+i));
+  assert.equal(label.textContent,'≈ ₪ 6,500');
   assert.match(label.className,i<2?/map-residential/:/map-commercial/);
  }
 });
