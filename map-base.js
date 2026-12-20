@@ -99,6 +99,9 @@
       if (footer) container.after(footer);
       view.remove();
       resize();
+      const refit = map._mavoFitOnReturn;
+      delete map._mavoFitOnReturn;
+      refit?.();
       trigger.focus({preventScroll:true});
     }
     trigger.onclick = () => {

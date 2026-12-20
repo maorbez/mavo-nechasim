@@ -175,6 +175,7 @@ These rules keep the first screen fast. They change when things load, not what i
 ### Listing maps and property filters (2026-12-20)
 
 - A few visible pins expand automatically into a cover, price and facts when space permits. Each uses a single protected thumbnail. The other pins stay selectable. Data saver and 2G skip automatic covers.
+- Residential labels use charcoal and commercial labels use gold. Compact approximate labels show the office number. The map prioritizes land when separating overlapping labels using a sampled western boundary from the existing neighborhood polygons. Run `node scripts/map-radii.js` after refreshing those polygons. This approximation affects screen labels only. Long leader lines appear on interaction with a property.
 - The home and neighborhood maps share parking, elevator and protected-space filters with their property grids, including in full-screen mode. Every selected field must be explicitly true. A missing value supplies neither a badge nor a match.
 - The public field `has_shelter` can mean a private safe room, a shared protected space or a shelter. It cannot establish that a particular apartment has its own safe room.
 

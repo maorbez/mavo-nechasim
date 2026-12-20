@@ -268,6 +268,19 @@ test('one exact pin opens a still preview first and cycles only distinct photos 
  list.isConnected=false;next.onclick(event);assert.equal(count.textContent,'2 / 2');
 });
 
+test('compact markers retain office numbers and distinguish housing and commercial property',()=>{
+ const {window,map}=mapFixture();
+ const groups=['sale','rent','commercial-sale','commercial-rent'].map((type,i)=>({
+  kind:'neighborhood',compact:true,coordinates:[32,34.8],rows:[property(101+i,{type})]
+ }));
+ const pins=window.MavoCatalog.renderMapGroups(map,groups);
+ for(const [i,marker] of pins.entries()){
+  const label=marker.opts.icon.html;
+  assert.equal(label.textContent,'≈'+(101+i));
+  assert.match(label.className,i<2?/map-residential/:/map-commercial/);
+ }
+});
+
 test('a displaced marker links to its public point and removes the line and dot on withdrawal',()=>{
  const {window,map}=mapFixture(),paths=[];
  map.latLngToContainerPoint=()=>({x:100,y:150});

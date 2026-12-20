@@ -84,6 +84,18 @@ test('map aliases resolve within the correct city',()=>{
  }
 });
 
+test('compact labels favor available land while points stay at their original coordinates',()=>{
+ const area=[group(1,150,160,'neighborhood'),group(2,150,160,'neighborhood'),group(3,150,160,'neighborhood'),group(4,150,160,'neighborhood')];
+ const map={getSize:()=>({x:300,y:320}),latLngToContainerPoint:project};
+ const pins=catalog.layoutForMap(map,{precise:[],area},{westEdge:[[130,320],[130,0]]});
+ assert.equal(pins.length,4);
+ for(const pin of pins){
+  assert.deepEqual(pin.coordinates,[160,150]);
+  assert.ok(150+pin.offset[0]-19>=130,'a label crossed the western edge');
+ }
+ assert.equal(new Set(pins.map(pin=>pin.offset.join(','))).size,4);
+});
+
 test('the mobile zoom control cannot cover a selectable neighborhood marker',()=>{
  const regions=require('../assets/regions/map-labels-v1.json');
  const rows=[{id:117,location:'תל אביב, פלורנטין',publicLocationMode:'approximate'}];

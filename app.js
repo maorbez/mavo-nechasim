@@ -110,6 +110,7 @@ function initMap(props) {
     if (![...markers,...areaMarkers].some(marker=>marker.isPopupOpen?.())) applyMapFilters();
   });
   map._mavoFirstFit = true;
+  map.on('dragstart zoomstart',()=>{delete map._mavoFitOnReturn;});
   map.on('dragstart', () => { map._mavoFirstFit = false; });
   renderMapCatalog(props);
 
@@ -920,7 +921,12 @@ let mainRegionDrawer=null,mainRegionDrawerPromise=null,mainRegionOpenValue='[]';
 function fitSelectedMapRegions(){
  if(!map)return;const visible=[...markers,...areaMarkers].filter(marker=>map.hasLayer(marker));
  // An exact price has a 110px hit target. Leave room for both it and the cover stem.
- if(visible.length)map.fitBounds(visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),{padding:[markers.length?60:45,102],maxZoom:15,animate:!map._mavoFirstFit});
+ if(!visible.length)return;
+ const expanded=map.getContainer?.().closest('.mavo-map-view');
+ const animate=!expanded&&!map._mavoFirstFit&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ map.fitBounds(visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),{padding:[markers.length?60:45,102],maxZoom:15,animate});
+ // A selection framed for the tall dialog may not fit the smaller inline map.
+ if(expanded)map._mavoFitOnReturn=fitSelectedMapRegions;
 }
 function finishMainRegionSelection(value){
  const current=JSON.stringify(value.locations||[]);if(current===mainRegionOpenValue)return;

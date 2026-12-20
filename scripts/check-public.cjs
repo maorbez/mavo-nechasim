@@ -79,6 +79,8 @@ async function exercise(browser,width,route){
       await find('#mainMap,#hoodMap').scrollIntoViewIfNeeded();
       await page.waitForFunction(count=>document.querySelectorAll('.mavo-map-target').length===count,route==='index.html'?23:7);
       assert.ok(await page.evaluate(()=>[...document.querySelectorAll('[data-mavo-map-style]')].every(link=>link.sheet?.cssRules.length)));
+      assert.deepEqual(await page.locator('.map-kind-legend span').allTextContents(),['מגורים','מסחרי','≈ מיקום משוער']);
+      assert.ok(await page.locator('.map-compact').evaluateAll(labels=>labels.every(el=>/^≈\d+$/.test(el.textContent))));
       const activate=selector=>touch?find(selector).tap():click(selector);
       await activate('.mavo-map-target');
       const preview=touch?'dialog.map-results[open]':'.leaflet-popup';
@@ -132,6 +134,11 @@ async function exercise(browser,width,route){
       assert.equal(await page.locator('.mavo-pin-copy .mavo-amenities svg').count(),3);
       await activate('.mavo-view-bar button');
       assert.ok(await find('#catalogShelter').isChecked());
+      await page.waitForFunction(()=>{
+        const map=document.querySelector('#mainMap,#hoodMap').getBoundingClientRect();
+        const pin=document.querySelector('.mavo-map-target')?.getBoundingClientRect();
+        return pin&&pin.top>=map.top&&pin.bottom<=map.bottom&&pin.left>=map.left&&pin.right<=map.right;
+      });
       await activate('.mavo-map-target');
       const amenities=find(preview+' .mavo-amenities');
       await amenities.waitFor();
