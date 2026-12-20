@@ -220,16 +220,21 @@ async function checkSearchJourney(browser,width){
     const card=page.locator('.res-card').nth(10);
     await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const url=page.url(),id=await card.getAttribute('data-id');
-    const y=await card.evaluate(el=>el.getBoundingClientRect().top);
+    // WebKit can lay out a nearby card between scrolling into view and the click.
+    await card.evaluate(el=>el.addEventListener('click',()=>{
+      sessionStorage.setItem('testCardTop',String(el.getBoundingClientRect().top));
+    },{capture:true,once:true}));
     await card.locator('.mavo-card-details').click();
     await page.locator('#propModalOverlay.open').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('prop'),id);
     await click('#propModal .modal-close');
     await page.waitForURL(url);
-    await page.waitForFunction(({id,y})=>{
-      const active=document.activeElement.closest('.res-card');
-      return active?.dataset.id===id&&Math.abs(active.getBoundingClientRect().top-y)<6;
-    },{id,y});
+    await page.waitForFunction(id=>document.activeElement.closest('.res-card')?.dataset.id===id,id);
+    // An early match can disappear once content-visibility renders the previous card.
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
+    const y=await page.evaluate(()=>parseFloat(sessionStorage.getItem('testCardTop')));
+    const returned=await card.evaluate(el=>el.getBoundingClientRect().top);
+    assert.ok(Math.abs(returned-y)<6,`Card ${id} moved from ${y} to ${returned} on return`);
     assert.deepEqual(errors,[]);
   }catch(error){
     if(process.env.AUDIT_FAILURE_IMAGE)await page.screenshot({path:process.env.AUDIT_FAILURE_IMAGE});

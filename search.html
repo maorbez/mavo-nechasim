@@ -761,8 +761,17 @@ function restoreResult(grid) {
   try { history.replaceState(rest,''); } catch { return; }
   const card=[...grid.children].find(el=>el._propData?.id===result.id);
   if(!card)return;
-  card.querySelector('.mavo-card-'+result.control)?.focus({preventScroll:true});
-  window.scrollBy({top:card.getBoundingClientRect().top-result.top,behavior:'instant'});
+  const control=card.querySelector('.mavo-card-'+result.control);
+  control?.focus({preventScroll:true});
+  const align=()=>window.scrollBy({top:card.getBoundingClientRect().top-result.top,behavior:'instant'});
+  align();
+  // WebKit may replace the previous card's intrinsic height on the next layout.
+  // Correct once, only if the visitor hasn't moved on.
+  const restoredY=window.scrollY;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(document.activeElement===control && window.scrollY===restoredY &&
+       Math.abs(card.getBoundingClientRect().top-result.top)>1)align();
+  }));
 }
 
 // ---- Init ----
