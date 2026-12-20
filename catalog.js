@@ -24,6 +24,23 @@
   return (!s.city||l.city===cityName(s.city))&&(!s.hood||matchesArea(l.city,l.hood,s.hood));
  }
  function matchesType(p,type){return !type||type==='all'||(type==='commercial'?String(p.type).startsWith('commercial'):String(p.type).split(' ')[0]===type);}
+ function numPrice(p) {
+   const clean=String(p.price||'').replace(/[,₪\s]/g,'');
+   return /^\d+(?:\.\d+)?$/.test(clean)&&Number(clean)>0?Number(clean):null;
+ }
+ function matchesLimits(p,{priceMin=0,priceMax=Infinity,roomsMin=null,roomsMax=null}){
+  if(priceMin>0||priceMax!==Infinity){
+   const price=numPrice(p);
+   if(price===null||price<priceMin||price>priceMax)return false;
+  }
+  if(roomsMin===null&&roomsMax===null)return true;
+  const rooms=String(p.rooms??'').trim() ? Number(p.rooms) : NaN;
+  return Number.isFinite(rooms)&&(roomsMin===null||rooms>=roomsMin)&&(roomsMax===null||rooms<=roomsMax);
+ }
+ function homeLimits(doc,priceMax){
+  const value=id=>doc.getElementById(id)?.value;
+  return {priceMax,roomsMin:Number(value('mapRoomsMin'))||null,roomsMax:Number(value('mapRoomsMax'))||null};
+ }
  function hasCoordinates(p){if(p.publicLocationMode==='approximate')return false;const lat=Number(p.lat),lng=Number(p.lng);return p.lat!==null&&p.lng!==null&&String(p.lat).trim()!==''&&String(p.lng).trim()!==''&&Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&(lat!==0||lng!==0);}
  function locationLabel(p,{mapHint=false}={}){
   const label=p.location||'';
@@ -650,5 +667,5 @@
   if(rows.length){const note=root.document.createElement('p');note.textContent=rows.length+' נכסים ללא מיקום מוכר במפה';host.appendChild(note);rows.forEach(p=>{const a=root.document.createElement('a');a.href='index.html?prop='+encodeURIComponent(p.id);a.textContent=p.title||'נכס';a.style.display='block';if(onOpen)a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();onOpen(p);};host.appendChild(a);});}
  }
  return {normalize,cityName,hoodName,location,matchesArea,inScope,matchesType,hasCoordinates,locationLabel,navigationUrl,matchesQuery,mapPriceLabel,mapPosition,mapGroups,clusterMapGroups,layoutForMap,layoutMapGroups,mapRenderKey,fitMapListings,loadMapRegions,renderMapGroups,renderGeneralAreas,renderUnlocated,
-  selectedAmenities,matchesAmenities,setupAmenityFilters,amenityRow,amenityText};
+  numPrice,matchesLimits,homeLimits,selectedAmenities,matchesAmenities,setupAmenityFilters,amenityRow,amenityText};
 });

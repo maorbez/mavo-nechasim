@@ -219,7 +219,11 @@
       font-weight: 700; color: var(--text-muted);
       cursor: pointer; transition: all .2s; margin-top: 8px;
     }
-    .reset-filters:hover { background: #fee2e2; color: #ef4444; }
+    .reset-filters:hover { background: #fee2e2; color: #a02424; }
+    @media(max-width:900px) {
+      .amenity-cb { min-height:44px; margin-top:0; }
+      .amenity-cb input { width:18px; height:18px; }
+    }
 
     /* ---- RESULTS ---- */
     .results-area {}
@@ -357,7 +361,7 @@
     .region-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbbb9f;border-radius:13px;background:#f8f3e9;color:#242424;font:inherit;text-align:right;cursor:pointer;box-sizing:border-box}
     .region-picker-summary{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.5;font-size:.9rem;color:inherit}
   </style>
-<link rel="stylesheet" href="catalog.min.css?v=93a63639abaf">
+<link rel="stylesheet" href="catalog.min.css?v=29418ad901a5">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
@@ -493,7 +497,7 @@
 
 </div>
 
-<script src="catalog-core.min.js?v=24b7ee41c07c"></script>
+<script src="catalog-core.min.js?v=ecd007f30726"></script>
 <script src="catalog-regions.min.js?v=52023160cd11"></script>
 <script>
 // ============================================
@@ -608,6 +612,8 @@ function applyFilters() {
   storeFilters();
   const priceMin = bound('priceMin',0);
   const priceMax = bound('priceMax',Infinity);
+  const roomsMin = activeRooms === 'all' ? null : Number(activeRooms);
+  const limits = {priceMin,priceMax,roomsMin,roomsMax:activeRooms === '5' ? null : roomsMin};
   const sort = document.getElementById('sortSelect').value;
   const elevator=document.getElementById('amElevator')?.checked;
   const shelter=document.getElementById('amShelter')?.checked;
@@ -615,21 +621,15 @@ function applyFilters() {
 
   let results = allProps.filter(p => {
     if(window.MavoCatalogUI&&!window.MavoCatalogUI.matches(p))return false;
-    const pNum=numPrice(p);
 
     if (!MavoCatalog.matchesType(p, activeType)) return false;
     if (!MavoRegionSearch.matches(p,searchRegions,searchRegionCatalog)) return false;
-    if(pNum===null?(priceMin>0||priceMax!==Infinity):(pNum<priceMin||pNum>priceMax))return false;
+    if (!MavoCatalog.matchesLimits(p,limits)) return false;
     if (elevator && !p.hasElevator) return false;
     if (shelter && !p.hasShelter) return false;
     if (parking && !p.hasParking) return false;
     if (window.__q) {
       if (!MavoCatalog.matchesQuery(p,window.__q)) return false;
-    }
-    if (activeRooms !== 'all') {
-      const r = parseFloat(activeRooms);
-      if (activeRooms === '5') { if (!(Number(p.rooms) >= 5)) return false; }
-      else if (Number(p.rooms) !== r) return false;
     }
     return true;
   });
@@ -637,7 +637,7 @@ function applyFilters() {
   // Sort
   if (sort === 'default') results.sort((a,b) => b.id-a.id);
   if (sort === 'price-asc'||sort === 'price-desc')results.sort((a,b)=>{
-    const x=numPrice(a),y=numPrice(b);
+    const x=MavoCatalog.numPrice(a),y=MavoCatalog.numPrice(b);
     if(x===null||y===null)return Number(x===null)-Number(y===null);
     return sort==='price-asc'?x-y:y-x;
   });
@@ -647,10 +647,6 @@ function applyFilters() {
   renderResults(results);
 }
 
-function numPrice(p) {
-  const clean=String(p.price||'').replace(/[,₪\s]/g,'');
-  return /^\d+(?:\.\d+)?$/.test(clean)&&Number(clean)>0?Number(clean):null;
-}
 function bound(id,empty){
   const raw=document.getElementById(id).value.trim();
   return raw && Number.isFinite(Number(raw)) && Number(raw)>=0?Number(raw):empty;
@@ -741,14 +737,32 @@ function renderResults(props) {
         <h3>לא נמצאו נכסים</h3>
         <p>נסה לשנות את פרמטרי הסינון</p>
       </div>`;
-    return;
+  } else {
+    window.MavoCatalogUI.render(grid,props,{search:true,open:openProp});
   }
-
-  window.MavoCatalogUI.render(grid,props,{search:true,open:p=>openProp(p.id)});
+  restoreResult(grid);
 }
 
-function openProp(id) {
+// The live catalog may arrive after the browser tries to restore scroll.
+// Keep the return position and control on this search entry, without storing listing content.
+function openProp({id},trigger) {
+  const card=trigger?.closest('.res-card');
+  if(card){
+    const control=trigger.matches('.mavo-card-photo') ? 'photo' : trigger.matches('.mavo-card-title') ? 'title' : 'details';
+    const mavoResult={id,top:card.getBoundingClientRect().top,control};
+    try { history.replaceState({...history.state,mavoResult},''); } catch {}
+  }
   window.location.href = `index.html?prop=${id}`;
+}
+
+function restoreResult(grid) {
+  const {mavoResult:result,...rest}=history.state||{};
+  if(!result)return;
+  try { history.replaceState(rest,''); } catch { return; }
+  const card=[...grid.children].find(el=>el._propData?.id===result.id);
+  if(!card)return;
+  card.querySelector('.mavo-card-'+result.control)?.focus({preventScroll:true});
+  window.scrollBy({top:card.getBoundingClientRect().top-result.top,behavior:'instant'});
 }
 
 // ---- Init ----

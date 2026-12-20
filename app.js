@@ -155,8 +155,9 @@ let activeRooms = 'all';
 function filterMap(el, type) {
   if (el) {
     document.querySelectorAll('.map-filter-btn').forEach(b => {
-      b.classList.toggle('active', b === el);
-      b.setAttribute('aria-pressed',String(b === el));
+      const selected = type === 'commercial' ? b.dataset.filter.startsWith('commercial-') : b === el;
+      b.classList.toggle('active', selected);
+      b.setAttribute('aria-pressed',String(selected));
     });
     activeType = type;
   }
@@ -165,6 +166,8 @@ function filterMap(el, type) {
 }
 
 function filterMapByState() {
+  renderHomeSelections();
+  applyCatalogFilters();
   applyMapFilters();
   fitSelectedMapRegions();
 }
@@ -172,25 +175,20 @@ function filterMapByState() {
 function applyMapFilters() {
   const cEl = document.getElementById('mapCount');
   if (!cEl && !map) return;
-  const minEl = document.getElementById('mapRoomsMin');
-  const maxEl = document.getElementById('mapRoomsMax');
-  const roomsMin = minEl && minEl.value ? parseFloat(minEl.value) : null;
-  const roomsMax = maxEl && maxEl.value ? parseFloat(maxEl.value) : null;
-
+  const limits = MavoCatalog.homeLimits(document,catalogFilters.priceMax);
+  const {roomsMin,roomsMax,priceMax} = limits;
   const requiredAmenities = MavoCatalog.selectedAmenities(document);
   const [city,hood]=(document.getElementById('mapArea')?.value||'').split('|');
   const badge = document.getElementById('mapFilterCount');
   if (badge) {
     const region = city || window.mavoMainRegions?.locations?.length;
-    const filters = requiredAmenities.length + Number(activeType !== 'all')
+    const filters = requiredAmenities.length + Number(activeType !== 'all') + Number(Number.isFinite(priceMax))
       + Number(roomsMin !== null || roomsMax !== null) + Number(Boolean(region));
     badge.textContent = filters ? String(filters) : '';
   }
-  const matches=p=>{
-    const r=parseFloat(p.rooms);
-    return (typeof window==='undefined'||!window.MavoRegionSearch||window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog))&&MavoCatalog.matchesType(p,activeType)&&MavoCatalog.inScope(p,{city,hood})&&MavoCatalog.matchesAmenities(p,requiredAmenities)&&
-      (roomsMin===null&&roomsMax===null||Number.isFinite(r)&&(roomsMin===null||r>=roomsMin)&&(roomsMax===null||r<=roomsMax));
-  };
+  const matches=p=>MavoCatalog.matchesLimits(p,limits) && MavoCatalog.matchesAmenities(p,requiredAmenities)
+    && MavoCatalog.matchesType(p,activeType) && MavoCatalog.inScope(p,{city,hood})
+    && (typeof window==='undefined'||!window.MavoRegionSearch||window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog));
   const filtered=properties.filter(matches);
   // All matches count, including properties without a map position. Only the layers wait for Leaflet.
   updateMapCount(cEl,filtered.length);
@@ -243,14 +241,18 @@ function filterByCity(el, city) {
   document.querySelectorAll('.city-btn, .hood-btn').forEach(b => b.classList.remove('active'));
   el.classList.add('active'); applyCatalogFilters();
 }
-const catalogFilters = { type: 'all', city: '', hood: '' };
+const catalogFilters = { type: 'all', city: '', hood: '', priceMax: Infinity };
 function applyCatalogFilters(options) {
   const keepPages = !!(options && options.keepPages === true);
   const amenities = MavoCatalog.selectedAmenities(document);
+  const limits = MavoCatalog.homeLimits(document,catalogFilters.priceMax);
   let count = 0;
   document.querySelectorAll('.prop-card').forEach(card => {
     const p = card._propData || {type:card.dataset.type, location:card.dataset.location, hood:card.dataset.hood};
-    const match = MavoCatalog.matchesAmenities(p,amenities) && MavoCatalog.matchesType(p,catalogFilters.type) && MavoCatalog.inScope(p,catalogFilters) && (!window.MavoRegionSearch || window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog)) && (!window.MavoCatalogUI || window.MavoCatalogUI.matches(p));
+    const match = MavoCatalog.matchesLimits(p,limits) && MavoCatalog.matchesAmenities(p,amenities)
+      && MavoCatalog.matchesType(p,catalogFilters.type) && MavoCatalog.inScope(p,catalogFilters)
+      && (!window.MavoRegionSearch || window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog))
+      && (!window.MavoCatalogUI || window.MavoCatalogUI.matches(p));
     card.classList.toggle('hidden', !match); if(match) count++;
   });
   const empty = document.getElementById('catalogEmpty');
@@ -281,7 +283,7 @@ function filterByNeighborhood(el, hood, city) {
 // ============================
 // MODAL
 // ============================
-function openPropertyModal(p,trigger) {
+function openPropertyModal(p,trigger,fromLink=false) {
   // Event closures may predate a catalog refresh. Always resolve current identity.
   p=properties.find(row=>row.id===p.id);if(!p)return;
   currentPropertyId=p.id;publicDetailSignature=JSON.stringify(p);
@@ -432,6 +434,10 @@ function openPropertyModal(p,trigger) {
     overlay.returnFocus = trigger || document.activeElement;
     overlay.previousOverflow = document.body.style.overflow;
   }
+  // Only the original deep link opened from this site's search can go back.
+  const source = fromLink && document.referrer && new URL(document.referrer);
+  overlay.returnToSearch = source && source.origin === location.origin &&
+    source.pathname === new URL('search.html',location.href).pathname && history.length > 1;
   overlay.inert=false;
   overlay.removeAttribute('aria-hidden');
   overlay.classList.add('open');
@@ -701,7 +707,18 @@ function closeLightbox() {
 })();
 
 function closeModal(e) {
-  if (e.target === document.getElementById('propModalOverlay')) closeModalBtn();
+  if (e.target === document.getElementById('propModalOverlay')) dismissProperty();
+}
+
+// Automatic closure on expiry, withdrawal or a submitted inquiry must stay on this page.
+function dismissProperty() {
+  const overlay = document.getElementById('propModalOverlay');
+  if (overlay?.returnToSearch && overlay.classList.contains('open')) {
+    overlay.returnToSearch=false;
+    history.back();
+    return;
+  }
+  closeModalBtn();
 }
 
 function closeModalBtn() {
@@ -830,7 +847,7 @@ document.addEventListener('keydown', e => {
   if(e.defaultPrevented || document.querySelector('dialog[open]'))return;
   const layer=document.querySelector('#lightbox.open') || document.querySelector('#propModalOverlay.open');
   if(e.key==='Escape'){
-    if(layer)closeModalBtn();
+    if(layer)dismissProperty();
     else if(document.querySelector('#mobileMenu.open')){toggleMenu();document.getElementById('hamburger')?.focus();}
   }
   if(e.key!=='Tab'||!layer)return;
@@ -903,12 +920,64 @@ function quickSearch(e) {
 }
 
 function doSearch() {
+  window.location.href='search.html?'+heroSearchParams();
+}
+function heroSearchParams() {
   const params=new URLSearchParams();
   const value=id=>document.getElementById(id)?.value||'';
   const type=document.querySelector('.search-tabs .tab.active')?.dataset.type||'all';
   for(const [key,v] of Object.entries({city:value('heroCity'),hood:value('heroHood'),type,rooms:value('heroRooms'),priceMax:value('heroBudget')}))if(v&&v!=='all')params.set(key,v);
   if(window.MavoRegionSearch)window.MavoRegionSearch.writeParams(params,window.mavoMainRegions);
-  window.location.href='search.html?'+params.toString();
+  return params;
+}
+
+// The two shortcuts stay on the home page. Apply the same choices as the search form.
+function applyHomeSearch() {
+  const params=heroSearchParams();
+  const type=params.get('type')||'all';
+  const rooms=params.get('rooms')||'';
+  catalogFilters.priceMax=params.has('priceMax') ? Number(params.get('priceMax')) : Infinity;
+  document.getElementById('mapRoomsMin').value=rooms;
+  document.getElementById('mapRoomsMax').value=rooms==='5' ? '' : rooms;
+  renderHomeSelections();
+  filterProps(document.querySelector('#properties .filter-btn[data-type="'+type+'"]'),type);
+  const selector=type==='commercial' ? '[data-filter^="commercial-"]' : '[data-filter="'+type+'"]';
+  filterMap(document.querySelector('.map-controls '+selector),type);
+}
+
+function renderHomeSelections() {
+  const {roomsMin:min,roomsMax:max,priceMax}=MavoCatalog.homeLimits(document,catalogFilters.priceMax);
+  for(const id of ['mapSelections','listSelections']){
+    const host=document.getElementById(id);
+    host.replaceChildren();
+    function add(text,clear) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=text;
+      button.setAttribute('aria-label','הסרת סינון '+text);
+      button.onclick=()=>{
+        clear();
+        filterMapByState();
+        const fallback=id==='listSelections' ? '#properties .filter-btn.active' :
+          (document.getElementById('mapFilterToggle').offsetWidth ? '#mapFilterToggle' : '.map-filter-btn.active');
+        (host.firstElementChild||document.querySelector(fallback))?.focus({preventScroll:true});
+      };
+      host.append(button);
+    }
+    if(Number.isFinite(priceMax))add('עד '+priceMax.toLocaleString('he-IL')+' ₪',()=>{
+      catalogFilters.priceMax=Infinity;
+      document.getElementById('heroBudget').value='';
+    });
+    if(id==='listSelections'&&(min||max)){
+      const label=min===max ? min+' חדרים' : !max ? min+' חדרים ומעלה' :
+        !min ? 'עד '+max+' חדרים' : min+'–'+max+' חדרים';
+      add(label,()=>{
+        document.getElementById('mapRoomsMin').value='';
+        document.getElementById('mapRoomsMax').value='';
+        document.getElementById('heroRooms').value='all';
+      });
+    }
+  }
 }
 function setupHeroSearch(props) {
  if(window.MavoRegionDrawer&&document.getElementById('heroRegions')){updateMainRegionSummaries();return;}
@@ -1120,7 +1189,13 @@ document.querySelectorAll('a[href^="#"]:not([href="#hoodMap"])').forEach(a => {
     if(!this.getAttribute('href')?.startsWith('#'))return;
     const id=this.hash.slice(1);
     const t=id?document.getElementById(id):document.documentElement;
-    if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); }
+    if (!t) return;
+    e.preventDefault();
+    if (this.closest('.hero-local-link') && (id==='map-section'||id==='properties')) {
+      if (!document.querySelector('.home-search').reportValidity()) return;
+      applyHomeSearch();
+    }
+    t.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   });
 });
 
@@ -1255,7 +1330,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!propId || result.degraded || result.loading) return;
     const found = result.properties.find(p => String(p.id) === propId);
     propId = null;
-    if (found && currentPropertyId === null) openPropertyModal(found);
+    if (found && currentPropertyId === null) openPropertyModal(found, null, true);
   });
   // The map needs its libraries and the area catalog, about half a megabyte together.
   // Both wait until the map is close to the screen, so the listings never wait for them.

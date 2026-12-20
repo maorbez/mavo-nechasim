@@ -29,7 +29,27 @@ test('selecting a city retains the selected transaction type',()=>{const s=catal
 test('map room limits exclude missing room values and include commercial subtypes',()=>{
  const rows=[{id:1,type:'commercial-rent',rooms:3,lat:32,lng:34},{id:2,type:'rent',rooms:null,lat:32.1,lng:34},{id:3,type:'rent',rooms:3,lat:32.2,lng:34}];let shown=[];
  const api={...require('../catalog.js'),renderMapGroups(map,groups){shown=groups.flatMap(g=>g.rows.map(p=>p.id));return groups.map(g=>({_mavoRows:g.rows}));}};
- const c=vm.createContext({MavoCatalog:api,properties:rows,mapRegions:null,areaMarkers:[],openPropertyModal(){},markers:[],map:{removeLayer(){},latLngToContainerPoint:([lat,lng])=>({x:lng*1e4,y:lat*1e4})},document:{getElementById:id=>id==='mapRoomsMin'?{value:'2'}:id==='mapRoomsMax'?{value:'4'}:null},activeType:'all'});
+ const c=vm.createContext({MavoCatalog:api,catalogFilters:{priceMax:Infinity},properties:rows,mapRegions:null,areaMarkers:[],openPropertyModal(){},markers:[],map:{removeLayer(){},latLngToContainerPoint:([lat,lng])=>({x:lng*1e4,y:lat*1e4})},document:{getElementById:id=>id==='mapRoomsMin'?{value:'2'}:id==='mapRoomsMax'?{value:'4'}:null},activeType:'all'});
  vm.runInContext(code.slice(code.indexOf('function applyMapFilters'),code.indexOf('// CITY + NEIGHBORHOOD FILTERS')),c);vm.runInContext('applyMapFilters()',c);assert.deepEqual(shown,[1,3]);
  c.activeType='commercial';vm.runInContext('applyMapFilters()',c);assert.deepEqual(shown,[1]);
+});
+
+test('home limits share the search budget parser and handle half rooms, unknown data and 5+',()=>{
+ const {homeLimits,matchesLimits}=require('../catalog');
+ const min={value:'2.5'},max={value:'2.5'};
+ const doc={getElementById:id=>({mapRoomsMin:min,mapRoomsMax:max})[id]};
+ const matches=(rooms,price)=>matchesLimits({rooms,price},homeLimits(doc,10000));
+ assert.ok(matches(2.5,'10,000 ₪'));
+ assert.ok(!matches(2.5,'10,001'));
+ assert.ok(!matches(2.5,'לפי פנייה'));
+ assert.ok(!matches(3,'9,000'));
+ min.value='5';max.value='';
+ assert.ok(matches(5.5,8500));
+ assert.ok(!matches(4.5,8500));
+ min.value='';max.value='4';
+ assert.ok(!matches(null,9000));
+ assert.ok(!matches('',9000));
+ max.value='';
+ assert.ok(!matchesLimits({price:1},homeLimits(doc,0)));
+ assert.ok(matchesLimits({},homeLimits(doc,Infinity)));
 });

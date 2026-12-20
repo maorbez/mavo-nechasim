@@ -190,10 +190,58 @@ async function exercise(browser,width,route){
     assert.deepEqual(errors,[],route);
   }
 }
+async function checkSearchJourney(browser,width){
+  const {page,errors}=await openFixture(browser,'index.html',{width,touch:width<600});
+  page.setDefaultTimeout(5000);
+  const click=selector=>page.locator(selector).first().click();
+  const ids=selector=>page.locator(selector).evaluateAll(cards=>cards.map(card=>Number(card.dataset.id)).sort());
+  try{
+    await click('.search-tabs [data-type=rent]');
+    await page.fill('#heroBudget','6900');
+    await page.selectOption('#heroRooms','5');
+    await click('.hero-local-link a[href="#map-section"]');
+    await page.waitForFunction(()=>window.probeMap&&document.querySelector('.mavo-map-target'));
+    const mapIds=await page.evaluate(()=>{
+      const result=[];
+      probeMap.eachLayer(layer=>layer._mavoRows?.forEach(row=>result.push(row.id)));
+      return result.sort();
+    });
+    assert.deepEqual(mapIds,[64,74]);
+    await click('.hero-local-link a[href="#properties"]');
+    assert.deepEqual(await ids('.prop-card:not(.hidden)'),mapIds);
+    await page.waitForFunction(()=>document.querySelector('#properties .section-title').getBoundingClientRect().top<innerHeight/2);
+    assert.ok(await page.evaluate(()=>document.querySelector('#properties .section-title').getBoundingClientRect().top>=document.querySelector('#navbar').getBoundingClientRect().bottom));
+    await click('.home-search .search-btn');
+    await page.locator('.res-card').first().waitFor();
+    assert.deepEqual(await ids('.res-card'),mapIds);
+    // Reach a result far below the initial skeletons, then dismiss it as a visitor would.
+    await click('#searchSelections button[aria-label*="חדרים"]');
+    await click('#searchSelections button[aria-label*="6,900"]');
+    const card=page.locator('.res-card').nth(10);
+    await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    const url=page.url(),id=await card.getAttribute('data-id');
+    const y=await card.evaluate(el=>el.getBoundingClientRect().top);
+    await card.locator('.mavo-card-details').click();
+    await page.locator('#propModalOverlay.open').waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('prop'),id);
+    await click('#propModal .modal-close');
+    await page.waitForURL(url);
+    await page.waitForFunction(({id,y})=>{
+      const active=document.activeElement.closest('.res-card');
+      return active?.dataset.id===id&&Math.abs(active.getBoundingClientRect().top-y)<6;
+    },{id,y});
+    assert.deepEqual(errors,[]);
+  }catch(error){
+    if(process.env.AUDIT_FAILURE_IMAGE)await page.screenshot({path:process.env.AUDIT_FAILURE_IMAGE});
+    throw error;
+  }finally{await page.close();}
+}
 (async()=>{
   for(const [engine,width] of [[chromium,390],[webkit,390],[chromium,1366]]){
     const browser=await engine.launch();
     try{
+      console.log(engine.name(),width,'search journey');
+      await checkSearchJourney(browser,width);
       for(const route of routes){
         console.log(engine.name(),width,route);
         await exercise(browser,width,route);

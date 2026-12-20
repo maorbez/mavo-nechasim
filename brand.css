@@ -381,7 +381,8 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
    Wait for .lazy-loaded on #services so the home hero never downloads a second skyline above the fold. */
 .mavo-home-sections #services{background-color:#F8F3E9;background-repeat:no-repeat;background-position:center bottom;background-size:min(1260px,100%) auto;padding-bottom:210px}
 .mavo-home-sections #services.lazy-loaded{background-image:url('assets/brand/mavo-skyline-cream.webp')}
-.mavo-home-sections :is(#neighborhoods,#about,#services,#contact),body .footer{content-visibility:auto;contain-intrinsic-size:auto 620px}
+/* The guide precedes the listings anchor. Measure its real height, but keep its images lazy. */
+.mavo-home-sections :is(#about,#services,#contact),body .footer{content-visibility:auto;contain-intrinsic-size:auto 620px}
 #propertiesGrid:empty{min-height:460px}
 @media(max-width:768px){
  .hero-bg::after{height:140px;bottom:24px;opacity:.42;background-image:url('assets/brand/mavo-skyline-night-sm.webp')}
@@ -392,7 +393,7 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 
 /* A pending smooth fragment scroll in WebKit can undo the post-catalog position. */
 html:has(#hoodMap:target){scroll-behavior:auto}
-#map-section{scroll-margin-top:74px}
+#map-section,.mavo-home-sections #properties{scroll-margin-top:74px}
 .mavo-home-sections #neighborhoods{scroll-margin-top:52px}
 /* The neighborhood map's title and expand control sit above the fragment. */
 #hoodMap{scroll-margin-block:min(190px,30vh)}
