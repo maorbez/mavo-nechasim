@@ -632,3 +632,4 @@ body[data-city] .area-intro .btn-primary{margin:0;background:#242424!important;c
   .mavo-home-sections #map-section .section-header{margin-bottom:14px}
   #map-section .map-amenities{gap:4px 15px}
 }
+.mavo-map-dot.map-compact{min-width:38px;width:38px;padding:0 2px;font-size:11px;direction:ltr;font-variant-numeric:tabular-nums}

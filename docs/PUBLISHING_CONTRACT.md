@@ -312,3 +312,13 @@ Original-size gallery requests do not consume a reduced render. Without the
 capability header, or after a failed preview request, the client uses the
 existing gated source. Verify inactive and replaced URLs remain denied, check
 the served dimensions and bytes, and verify the full-screen gallery separately.
+
+### Approximate map display, 2026-12-20
+
+Each approximate listing has its own selectable marker. Its stable display point
+is within 100 m of the public neighborhood label, limited by the nearest polygon
+edge. Regenerate the compact radii with `node scripts/map-radii.js` after updating
+the region catalogs. Without a verified disk the public label remains the anchor.
+Crowded controls show the property number with ≈ and separate in screen pixels.
+This is not an estimate of distance from the private building. No display point
+is persisted to the property or passed to navigation.

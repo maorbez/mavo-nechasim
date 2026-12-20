@@ -54,3 +54,32 @@ test('final compact badges and individual price controls never overlap, includin
   assert(dx>=(aw+bw)/2+8||dy>=(ah+bh)/2+8,'every visible target must have its own hit area');
  }
 });
+
+test('seven private listings keep distinct stable points inside Florentin and separate controls even at minimum zoom',()=>{
+ const regions=require('../assets/regions/map-labels-v1.json');
+ const area=require('../assets/regions/neighborhood-catalog-2026-10-08.json').areas.find(a=>a.name==='פלורנטין');
+ const rows=Array.from({length:7},(_,i)=>({id:100+i,location:'תל אביב-יפו, פלורנטין',publicLocationMode:'approximate',lat:1,lng:2}));
+ const layout=items=>catalog.layoutMapGroups(catalog.mapGroups(items,regions),regions,()=>({x:160,y:160}));
+ const pins=layout(rows);
+ assert.equal(pins.length,7);
+ assert.equal(new Set(pins.map(p=>p.coordinates.join())).size,7);
+ for(const [i,pin] of pins.entries()){
+  const [lat,lng]=pin.coordinates,[x,y]=area.labelPoint;
+  assert(Math.hypot((lat-y)*111320,(lng-x)*111320*Math.cos(y*Math.PI/180))<=100);
+  let inside=false;
+  for(const ring of area.geometry.coordinates)ring.slice(1).forEach(([u,v],j)=>{
+   const [a,b]=ring[j];
+   if((b>lat)!==(v>lat)&&lng<a+(lat-b)*(u-a)/(v-b))inside=!inside;
+  });
+  assert(inside);
+  assert.deepEqual(pin.coordinates,layout([rows[i]])[0].coordinates);
+  assert.equal(catalog.navigationUrl(rows[i]),null);
+  for(const other of pins.slice(0,i))assert(Math.abs(other.offset[0]-pin.offset[0])>=38||Math.abs(other.offset[1]-pin.offset[1])>=32);
+ }
+});
+test('map aliases resolve within the correct city',()=>{
+ const regions=require('../assets/regions/map-labels-v1.json');
+ for(const [city,hood,name] of [['תל אביב','לב העיר','לב תל-אביב'],['בת ים','מרכז העיר','לב העיר'],['בת ים','הגבול – רוטשילד','הגבול רוטשילד'],['תל אביב','הצפון הישן – החלק הדרום מערבי','הצפון הישן-החלק הדרומי']]){
+  assert.equal(catalog.mapPosition({city,hood},regions).label.split(' · ')[1],name);
+ }
+});

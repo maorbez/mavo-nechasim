@@ -15,7 +15,7 @@
   const count=document.getElementById('hoodMapCount'),unknown=document.createElement('div');unknown.className='map-unlocated';el.after(unknown);let layers=[],initialView=true,type=window.mavoCatalogType||'all';
   function render(){
    const filtered=session.current.properties.filter(p=>MavoCatalog.inScope(p,{city:opts.city,hood:opts.neighborhood})&&MavoCatalog.matchesType(p,type));const points=filtered.filter(MavoCatalog.hasCoordinates),placement=MavoCatalog.mapGroups(filtered,regions);
-   const clusters=MavoCatalog.clusterMapGroups([...placement.precise,...placement.area],position=>map.latLngToContainerPoint(position));
+   const clusters=MavoCatalog.layoutMapGroups(placement,regions,position=>map.latLngToContainerPoint(position),map.getSize?.());
    const renderKey=MavoCatalog.mapRenderKey(map,clusters,placement.unlocated);
    if(map._mavoCatalogRenderKey===renderKey)return;
    layers.forEach(m=>map.removeLayer(m));layers=[];

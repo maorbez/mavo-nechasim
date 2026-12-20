@@ -190,7 +190,7 @@ function applyMapFilters() {
   updateMapCount(cEl,filtered.length);
   if(!map)return;
   const groups=MavoCatalog.mapGroups(filtered,mapRegions);
-  const clusters=MavoCatalog.clusterMapGroups([...groups.precise,...groups.area],position=>map.latLngToContainerPoint(position));
+  const clusters=MavoCatalog.layoutMapGroups(groups,mapRegions,position=>map.latLngToContainerPoint(position),map.getSize?.());
   const renderKey=MavoCatalog.mapRenderKey(map,clusters,groups.unlocated);
   // Successful identical refreshes must not destroy an open property picker.
   // An empty snapshot, changed media/details/filter or zoom still redraws below.
