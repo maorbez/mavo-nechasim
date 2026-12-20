@@ -16,7 +16,7 @@
   const count=document.getElementById('hoodMapCount'),unknown=document.createElement('div');unknown.className='map-unlocated';el.after(unknown);let layers=[],initialView=true,type=window.mavoCatalogType||'all';
   function render(){
    const filtered=session.current.properties.filter(p=>MavoCatalog.inScope(p,{city:opts.city,hood:opts.neighborhood})&&MavoCatalog.matchesType(p,type));const points=filtered.filter(MavoCatalog.hasCoordinates),placement=MavoCatalog.mapGroups(filtered,regions);
-   const clusters=MavoCatalog.layoutMapGroups(placement,regions,position=>map.latLngToContainerPoint(position),map.getSize?.());
+   const clusters=MavoCatalog.layoutForMap(map,placement,regions);
    const renderKey=MavoCatalog.mapRenderKey(map,clusters,placement.unlocated);
    const status=session.current.loading?'טוענים נכסים…':session.current.degraded?'לא ניתן לטעון את הנכסים כרגע':'';
    if(count)count.textContent=status||(filtered.length===0?'אין כרגע נכסים באזור שמתאימים לסינון':

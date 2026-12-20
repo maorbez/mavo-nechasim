@@ -18,9 +18,9 @@ const rows=Array.from({length:23},(_,i)=>({
 }));
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',css:'text/css; charset=utf-8',
   svg:'image/svg+xml',json:'application/json',woff2:'font/woff2'};
-async function openFixture(browser,route,{width=390,slow=false,dir=current,inventory=rows}={}){
+async function openFixture(browser,route,{width=390,slow=false,dir=current,inventory=rows,touch=false}={}){
   const page=await browser.newPage({viewport:{width,height:844},locale:'he-IL',deviceScaleFactor:width<600?2:1,
-    serviceWorkers:'block',reducedMotion:'reduce'});
+    isMobile:touch,hasTouch:touch,serviceWorkers:'block',reducedMotion:'reduce'});
   const requests=[],errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(()=>{

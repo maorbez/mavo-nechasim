@@ -25,7 +25,13 @@
  }
  function matchesType(p,type){return !type||type==='all'||(type==='commercial'?String(p.type).startsWith('commercial'):String(p.type).split(' ')[0]===type);}
  function hasCoordinates(p){if(p.publicLocationMode==='approximate')return false;const lat=Number(p.lat),lng=Number(p.lng);return p.lat!==null&&p.lng!==null&&String(p.lat).trim()!==''&&String(p.lng).trim()!==''&&Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&(lat!==0||lng!==0);}
- function locationLabel(p){return (p.location||'')+(p.publicLocationMode==='approximate'?' · מיקום משוער':'');}
+ function locationLabel(p,{mapHint=false}={}){
+  const label=p.location||'';
+  if(p.publicLocationMode==='approximate')return label+' · מיקום משוער';
+  // Old public rows can lack coordinates without carrying a privacy marker.
+  // Describe the map in the detail view only. Keep the Office label unchanged.
+  return mapHint && label && !hasCoordinates(p)?label+' · מיקום משוער במפה':label;
+ }
  function navigationUrl(p){return hasCoordinates(p)?'https://waze.com/ul?ll='+Number(p.lat)+','+Number(p.lng)+'&navigate=yes&zoom=17':null;}
  function matchesQuery(p,q){
   const clean=value=>normalize(value).replace(/-/g,' ').replace(/[\u0591-\u05bd\u05bf-\u05c7]/g,'');
@@ -100,9 +106,22 @@
   const meters=radius*Math.sqrt(.15+.85*((id*.754877666)%1));
   return [lat+meters*Math.sin(angle)/111320,lng+meters*Math.cos(angle)/(111320*Math.cos(lat*Math.PI/180))];
  }
- function layoutMapGroups(groups,regions,project,viewport){
+ function layoutForMap(map,groups,regions){
+  // Zoom buttons move between inline, full-screen and neighborhood layouts.
+  // Measure their actual hit area in the same pixel space Leaflet uses for pins.
+  const container=map.getContainer?.();
+  const zoom=container?.querySelector?.('.leaflet-control-zoom')?.getBoundingClientRect();
+  const controls=[];
+  if(zoom?.width && zoom.height){
+   const origin=container.getBoundingClientRect();
+   controls.push({x:zoom.left-origin.left+zoom.width/2,y:zoom.top-origin.top+zoom.height/2,size:[zoom.width,zoom.height]});
+  }
+  return layoutMapGroups(groups,regions,point=>map.latLngToContainerPoint(point),map.getSize?.(),controls);
+ }
+ function layoutMapGroups(groups,regions,project,viewport,controls=[]){
   const result=clusterMapGroups(groups.precise,project);
   const occupied=result.map(g=>({...project(g.coordinates),size:mapMarkerSize(g)}));
+  occupied.push(...controls);
   const radii=new Map((regions?.areas||[]).map(a=>['area:'+a.id,a.radiusM]));
   const pins=groups.area.flatMap(g=>g.rows.map(row=>({
    ...g,rows:[row],general:true,coordinates:areaPoint(g,row.id,radii.get(g.key))
@@ -117,25 +136,43 @@
   function overlaps(a,b){
    return Math.abs(a.x-b.x)<(a.size[0]+b.size[0])/2+4&&Math.abs(a.y-b.y)<(a.size[1]+b.size[1])/2+4;
   }
+  // The closest free rectangle touches a blocked edge on each axis where
+  // it has moved. A fixed-step grid can skip narrow gaps and clip the last pin.
+  function nearestFree(point,size){
+   const start={...point,size};
+   if(!occupied.some(other=>overlaps(start,other)))return start;
+   function stops(axis,index){
+    const coordinates=new Set([point[axis]]);
+    for(const other of occupied){
+     const gap=Math.ceil((size[index]+other.size[index])/2)+4;
+     coordinates.add(Math.floor(other[axis]-gap));
+     coordinates.add(Math.ceil(other[axis]+gap));
+    }
+    return [...coordinates].sort((a,b)=>Math.abs(a-point[axis])-Math.abs(b-point[axis]));
+   }
+   const xs=stops('x',0),ys=stops('y',1);
+   function closest(keepVisible){
+    let best,distance=Infinity;
+    for(const x of xs){
+     const dx2=(x-point.x)**2;
+     if(dx2>=distance)break;
+     for(const y of ys){
+      const d=dx2+(y-point.y)**2;
+      if(d>=distance)break;
+      const candidate={x,y,size};
+      if(keepVisible&&!fits(candidate))continue;
+      if(occupied.some(other=>overlaps(candidate,other)))continue;
+      best=candidate;distance=d;break;
+     }
+    }
+    return best;
+   }
+   return (fits(start)&&closest(true))||closest(false);
+  }
   pins.forEach((g,i)=>{
    const point=points[i],wide={...point,size:[110,44]};
    g.compact=!fits(wide)||points.some((p,j)=>j!==i&&overlaps(wide,{...p,size:wide.size}))||occupied.some(p=>overlaps(wide,p));
-   const size=mapMarkerSize(g);
-   let candidate={...point,size};
-   const preferVisible=fits(candidate);
-   let fallback;
-   for(let ring=1;occupied.some(p=>overlaps(candidate,p));ring++){
-    const slots=[];
-    for(let x=-ring;x<=ring;x++)for(let y=-ring;y<=ring;y++){
-     if(Math.max(Math.abs(x),Math.abs(y))===ring)slots.push({x:point.x+x*42,y:point.y+y*36,size});
-    }
-    const free=slots.filter(s=>!occupied.some(p=>overlaps(s,p)));
-    free.sort((a,b)=>Math.hypot(a.x-point.x,a.y-point.y)-Math.hypot(b.x-point.x,b.y-point.y));
-    fallback??=free[0];
-    const best=preferVisible?free.find(fits):free[0];
-    if(best){candidate=best;break;}
-    if(fallback&&ring>=4){candidate=fallback;break;}
-   }
+   const candidate=nearestFree(point,mapMarkerSize(g));
    g.offset=[candidate.x-point.x,candidate.y-point.y];
    occupied.push(candidate);
    result.push(g);
@@ -214,6 +251,50 @@
   return observer;
  }
 
+ // Keep the preview controls outside the property link. Only the current still
+ // is mounted, so opening a marker never starts a video or fetches a gallery.
+ function mountMapPhotos(frame,photo,p,single){
+  const media=root.MavoMedia,selection=media?.resolve(p);
+  const unavailable=()=>{photo.textContent='אין תמונה זמינה';};
+  if(!selection){unavailable();return;}
+  const options={alt:p.title||'תמונת הנכס',onUnavailable:unavailable};
+  const slides=[],seen=new Set();
+  if(single)for(const item of [selection.cover,...selection.items]){
+   const url=item?.type==='image'?item.url:item===selection.cover&&item?.poster_url;
+   if(!url||seen.has(url))continue;
+   seen.add(url);slides.push({item,url});
+  }
+  if(slides.length<2){media.mountStill(photo,selection,options);return;}
+  const controls=root.document.createElement('div');controls.className='map-photo-controls';
+  const count=root.document.createElement('span');count.dir='ltr';count.setAttribute('aria-live','polite');
+  let index=0;
+  function show(){
+   photo.replaceChildren();
+   media.mountStill(photo,selection,{...options,item:slides[index].item,loading:photo.isConnected?'eager':'lazy',
+    onSource(url){
+     const actual=slides.findIndex(slide=>slide.url===url);
+     if(actual>=0)index=actual;
+     count.textContent=(index+1)+' / '+slides.length;
+    },
+    onUnavailable(){controls.remove();unavailable();}
+   });
+  }
+  function step(dir){
+   if(frame.isConnected===false)return;
+   index=(index+dir+slides.length)%slides.length;
+   show();
+  }
+  const move=root.MavoPhoto?.swipe?.(photo,step)||step;
+  for(const dir of [-1,1]){
+   const button=root.document.createElement('button');button.type='button';
+   button.dataset.mapPhotoStep=String(dir);
+   button.setAttribute('aria-label',dir===1?'התמונה הבאה':'התמונה הקודמת');
+   button.onclick=e=>{e.stopPropagation();move(dir);};
+   controls.append(button);
+  }
+  controls.append(count);frame.append(controls);show();
+ }
+
  function showMapResults(map,marker,group,areaLabel,onOpen){
   const doc=root.document;
   if(doc.querySelector('dialog.map-results[open]'))return;
@@ -253,7 +334,7 @@
    link.innerHTML='<span class="mavo-area-photo"></span><span class="mavo-area-property-body"><strong></strong><span></span><small></small></span>';
    link.querySelector('strong').textContent=(p.priceLabel||String(p.price||'מחיר בתיאום')).replace(/\s*\/\s*חודש$/,' לחודש');
    link.querySelector('.mavo-area-property-body span').textContent=p.location||p.title||'נכס '+p.id;
-   link.querySelector('small').textContent=approximate.has(p.id)?'מיקום משוער':'לפרטי הנכס ←';
+   link.querySelector('small').textContent=(approximate.has(p.id)?'מיקום משוער · ':'')+'לפרטי הנכס ←';
    link.onclick=e=>{
     if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     close();map._mavoExitView?.();
@@ -263,9 +344,7 @@
    const save=root.MavoCatalogUI?.mapSave?.(p.id);
    if(save)card.append(save);
    list.append(card);
-   const photo=link.querySelector('.mavo-area-photo');
-   const unavailable=()=>{photo.textContent='אין תמונה זמינה';};
-   if(!root.MavoMedia?.mountStill(photo,root.MavoMedia.resolve(p),{alt:p.title||'תמונת הנכס',onUnavailable:unavailable}))unavailable();
+   mountMapPhotos(card,link.querySelector('.mavo-area-photo'),p,group.rows.length===1);
   }
   doc.body.append(sheet);
   sheet.showModal();
@@ -298,12 +377,22 @@
    const size=mapMarkerSize(g),[dx,dy]=g.offset||[0,0];
    const marker=root.L.marker(g.coordinates,{title:areaLabel,keyboard:true,riseOnHover:true,
     icon:root.L.divIcon({className:'mavo-map-target'+(general?' mavo-map-area-target':''),html:bubble,iconSize:size,iconAnchor:[size[0]/2-dx,size[1]/2-dy],popupAnchor:[dx,dy],tooltipAnchor:[dx,dy]})}).addTo(map);
+   // Draw underneath the labels, in the map's overlay pane. The price can move
+   // for readability, but the dot stays at the public neighborhood point.
+   if(general&&Math.hypot(dx,dy)>16&&map.containerPointToLatLng){
+    const point=map.latLngToContainerPoint(g.coordinates);
+    const end=map.containerPointToLatLng([point.x+dx,point.y+dy]);
+    const line=root.L.polyline([g.coordinates,end],{interactive:false,color:'#5a4732',weight:1.5,opacity:.7}).addTo(map);
+    const dot=root.L.circleMarker(g.coordinates,{interactive:false,radius:3,color:'#fff',weight:1,fillColor:'#5a4732',fillOpacity:1}).addTo(map);
+    marker.on('remove',()=>{line.remove();dot.remove();});
+   }
    marker._mavoRows=g.rows;marker._mavoPositions=g.positions||[g.coordinates];marker._mavoGeneral=general;marker._propData=g.rows[0];
    marker.getElement?.()?.setAttribute('aria-label',(g.rows.length>1?g.rows.length+' נכסים':(g.compact?'נכס '+g.rows[0].id+' · ':'')+accessiblePrice)+' · '+areaLabel);
    const touch=root.matchMedia?.('(hover: none), (pointer: coarse)').matches;
-   const direct=g.rows.length===1&&!general&&onOpen;
+   const single=g.rows.length===1;
+   const direct=single&&!general&&onOpen&&!root.MavoMedia?.imageCandidates(root.MavoMedia.resolve(g.rows[0])).length;
    if(direct)marker.on('click',()=>{map._mavoExitView?.();onOpen(g.rows[0]);});
-   if(touch&&root.HTMLDialogElement?.prototype.showModal){
+   if((touch||map.getSize?.().y<350)&&root.HTMLDialogElement?.prototype.showModal){
     if(!direct)marker.on('click',()=>showMapResults(map,marker,g,placementLabel,onOpen));
     return marker;
    }
@@ -314,17 +403,17 @@
     const list=root.document.createElement('div');list.className='mavo-area-list';
     g.rows.forEach(p=>{
      const a=root.document.createElement('a');a.className='mavo-area-property';a.href='index.html?prop='+encodeURIComponent(p.id);
-     const photo=root.document.createElement('span');photo.className='mavo-area-photo';photo.textContent='מבוא';
-     if(root.MavoMedia)root.MavoMedia.mountStill(photo,root.MavoMedia.resolve(p),{alt:p.title||'תמונת הנכס'});
+     const photo=root.document.createElement('span');photo.className='mavo-area-photo';
      const body=root.document.createElement('span');body.className='mavo-area-property-body';
      const price=root.document.createElement('strong');price.textContent=p.priceLabel||p.price||'מחיר בתיאום';
      const title=root.document.createElement('span');title.textContent=p.title||'נכס';
      const action=root.document.createElement('small');action.textContent=(members.some(m=>m.kind!=='precise'&&m.rows.some(row=>row.id===p.id))?'מיקום משוער · ':'')+'לפרטי הנכס ←';body.append(price,title,action);a.append(photo,body);
      if(onOpen)a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();map.closePopup?.();map._mavoExitView?.();onOpen(p);};list.appendChild(a);
+     mountMapPhotos(list,photo,p,single);
     });popup.appendChild(list);return popup;
    };
    if(!direct){
-    marker.bindPopup(popupContent,{className:'mavo-area-popup-shell',maxWidth:340});
+    marker.bindPopup(popupContent,{className:'mavo-area-popup-shell'+(single?' mavo-single-popup':''),maxWidth:340});
     let observer;
     marker.on('popupopen',event=>{
      marker.closeTooltip?.();
@@ -350,5 +439,5 @@
   if(!host)return;host.replaceChildren();host.hidden=rows.length===0;
   if(rows.length){const note=root.document.createElement('p');note.textContent=rows.length+' נכסים ללא מיקום מוכר במפה';host.appendChild(note);rows.forEach(p=>{const a=root.document.createElement('a');a.href='index.html?prop='+encodeURIComponent(p.id);a.textContent=p.title||'נכס';a.style.display='block';if(onOpen)a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();onOpen(p);};host.appendChild(a);});}
  }
- return {normalize,cityName,hoodName,location,matchesArea,inScope,matchesType,hasCoordinates,locationLabel,navigationUrl,matchesQuery,mapPriceLabel,mapPosition,mapGroups,clusterMapGroups,layoutMapGroups,mapRenderKey,loadMapRegions,renderMapGroups,renderGeneralAreas,renderUnlocated};
+ return {normalize,cityName,hoodName,location,matchesArea,inScope,matchesType,hasCoordinates,locationLabel,navigationUrl,matchesQuery,mapPriceLabel,mapPosition,mapGroups,clusterMapGroups,layoutForMap,layoutMapGroups,mapRenderKey,loadMapRegions,renderMapGroups,renderGeneralAreas,renderUnlocated};
 });

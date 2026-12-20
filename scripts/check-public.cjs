@@ -9,7 +9,9 @@ const routes=['index.html','search.html','florentin.html','lev-hair.html','north
 async function exercise(browser,width,route){
   const noPhotos=route.endsWith('?prop=60');
   const inventory=noPhotos?[{...rows[0],photos:[]}]:rows;
-  const {page,requests,errors}=await openFixture(browser,route,{width,inventory});
+  const mapPage=route==='index.html'||route==='florentin.html';
+  const touch=mapPage&&width<600;
+  const {page,requests,errors}=await openFixture(browser,route,{width,inventory,touch});
   page.setDefaultTimeout(4500);
   const find=selector=>page.locator(selector).first();
   const click=selector=>find(selector).click();
@@ -71,10 +73,33 @@ async function exercise(browser,width,route){
       await escape();assert.equal(await page.locator('#propModalOverlay.open').count(),0);
       await page.waitForFunction(()=>document.activeElement.classList.contains('mavo-card-title'));
     }
-    if(route==='index.html'||route==='florentin.html'){
+    if(mapPage){
       await find('#mainMap,#hoodMap').scrollIntoViewIfNeeded();
       await page.waitForFunction(count=>document.querySelectorAll('.mavo-map-target').length===count,route==='index.html'?23:7);
       assert.ok(await page.evaluate(()=>[...document.querySelectorAll('[data-mavo-map-style]')].every(link=>link.sheet?.cssRules.length)));
+      const activate=selector=>touch?find(selector).tap():click(selector);
+      await activate('.mavo-map-target');
+      const preview=touch?'dialog.map-results[open]':'.leaflet-popup';
+      const photo=async()=>{
+        const img=find(preview+' .mavo-area-photo img[data-mavo-photo=ready]');
+        await img.waitFor();
+        assert.match(await img.getAttribute('src'),/^blob:/);
+        return img.getAttribute('data-mavo-source-url');
+      };
+      const first=await photo();
+      const listing=inventory.find(row=>row.photos[0]===first);
+      const second=new URL(listing.photos[1]).pathname.slice(1);
+      assert.ok(!requests.some(r=>r.file.endsWith(second)),'unopened gallery slide was fetched');
+      await activate('[data-map-photo-step="1"]');
+      assert.equal(await photo(),listing.photos[1]);
+      assert.deepEqual(requests.filter(r=>r.file.endsWith(second)).map(r=>r.file),['map-cover/'+second]);
+      assert.equal(await find('.map-photo-controls span').textContent(),'2 / 12');
+      await activate('[data-map-photo-step="-1"]');assert.equal(await photo(),first);
+      assert.equal(await page.locator('#propModalOverlay.open').count(),0);
+      await activate(preview+' .mavo-area-property strong');
+      await find('#propModalOverlay.open').waitFor();
+      assert.equal(await find('#modalTitle').textContent(),listing.title);
+      await escape();
     }
   }catch(error){
     if(process.env.AUDIT_FAILURE_IMAGE)await page.screenshot({path:process.env.AUDIT_FAILURE_IMAGE});

@@ -233,6 +233,43 @@ test('touch markers open one interaction only, with no hover media or Leaflet po
  assert.deepEqual(actions,['exit',12]);
 });
 
+test('one exact pin opens a still preview first and cycles only distinct photos in cover order',()=>{
+ const f=mapFixture(),opened=[];
+ const uri=i=>'https://media.mavorealestate.com/property-12/revision-1/0'+i+'-'+'a'.repeat(64)+'.webp';
+ const items=[{id:'a',type:'image',url:uri(1)},{id:'b',type:'image',url:uri(2),fallback_url:uri(3)},
+  {id:'clip',type:'video',url:uri(4).replace('.webp','.mp4')},{id:'duplicate',type:'image',url:uri(1)}];
+ const row=property(12,{publicLocationMode:'exact',lat:32,lng:35,media_manifest:{version:1,cover_media_id:'b',items}});
+ const [marker]=f.window.MavoCatalog.renderMapGroups(f.map,[{kind:'precise',coordinates:[32,35],rows:[row]}],p=>opened.push(p.id));
+ assert.equal(f.nodes.filter(n=>n.tagName==='IMG').length,0);
+ assert.equal(marker.handlers.click,undefined);
+ const list=marker.popup().children.find(n=>n.className==='mavo-area-list');
+ const [link,controls]=list.children,[prev,next,count]=controls.children,photo=link.children[0];
+ const check=(url,caption)=>{
+  assert.equal(photo.children.length,1);assert.equal(photo.children[0].src,url);
+  assert.equal(count.textContent,caption);assert.deepEqual(opened,[]);
+ };
+ const event={stopPropagation(){},preventDefault(){}};
+ check(uri(2),'1 / 2');next.onclick(event);check(uri(1),'2 / 2');
+ next.onclick(event);check(uri(2),'1 / 2');prev.onclick(event);check(uri(1),'2 / 2');
+ assert.equal(f.nodes.some(n=>n.tagName==='VIDEO'),false);
+ link.onclick(event);assert.deepEqual(opened,[12]);
+ list.isConnected=false;next.onclick(event);assert.equal(count.textContent,'2 / 2');
+});
+
+test('a displaced marker links to its public point and removes the line and dot on withdrawal',()=>{
+ const {window,map}=mapFixture(),paths=[];
+ map.latLngToContainerPoint=()=>({x:100,y:150});
+ map.containerPointToLatLng=([x,y])=>[y,x];
+ window.L.polyline=window.L.circleMarker=(value,opts)=>{
+  assert.equal(opts.interactive,false);
+  return {addTo(){paths.push(value);return this;},remove(){paths.splice(paths.indexOf(value),1);}};
+ };
+ const group={coordinates:[32,34],kind:'neighborhood',rows:[property(12)],offset:[46,-25]};
+ const [marker]=window.MavoCatalog.renderMapGroups(map,[group]);
+ assert.deepEqual(JSON.parse(JSON.stringify(paths)),[[[32,34],[125,146]],[32,34]]);
+ marker.handlers.remove();assert.deepEqual(paths,[]);
+});
+
 test('the collapsed filter counter includes one room range, type, amenities and region before map initialization',()=>{
  const f=mapFixture(),source=fs.readFileSync(require.resolve('../app'),'utf8');
  const input=id=>Object.assign(f.node(),{id});

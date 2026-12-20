@@ -191,7 +191,7 @@ function applyMapFilters() {
   updateMapCount(cEl,filtered.length);
   if(!map)return;
   const groups=MavoCatalog.mapGroups(filtered,mapRegions);
-  const clusters=MavoCatalog.layoutMapGroups(groups,mapRegions,position=>map.latLngToContainerPoint(position),map.getSize?.());
+  const clusters=MavoCatalog.layoutForMap(map,groups,mapRegions);
   const renderKey=MavoCatalog.mapRenderKey(map,clusters,groups.unlocated);
   // Successful identical refreshes must not destroy an open property picker.
   // An empty snapshot, changed media/details/filter or zoom still redraws below.
@@ -365,7 +365,7 @@ function openPropertyModal(p,trigger) {
   document.getElementById('modalPrice').textContent = p.priceLabel || ('₪ ' + p.price);
   document.getElementById('modalTitle').textContent = p.title;
   document.getElementById('modalLocation').innerHTML =
-    `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> ${esc(MavoCatalog.locationLabel(p))}`;
+    `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> ${esc(MavoCatalog.locationLabel(p,{mapHint:true}))}`;
 
   const modalFeatures = [];
   if (hasDisplayValue(p.rooms)) modalFeatures.push(`<span>🛏 ${esc(p.rooms)} חדרים</span>`);

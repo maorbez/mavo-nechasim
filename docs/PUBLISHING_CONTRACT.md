@@ -322,3 +322,12 @@ the region catalogs. Without a verified disk the public label remains the anchor
 Crowded controls show the property number with ≈ and separate in screen pixels.
 This is not an estimate of distance from the private building. No display point
 is persisted to the property or passed to navigation.
+
+Allow space for the map's zoom controls when separating price labels. A line
+connects displaced labels to the public display point. Remove these overlays
+with their marker on a filter change or withdrawal.
+
+Opening a single listing with photos shows a small preview on the map. The
+preview starts at the cover and loads another still on demand via the same
+gated thumbnail path. Keep its controls separate from the property link.
+Check both touch and desktop flows with `node scripts/check-public.cjs`.

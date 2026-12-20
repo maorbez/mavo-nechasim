@@ -83,3 +83,43 @@ test('map aliases resolve within the correct city',()=>{
   assert.equal(catalog.mapPosition({city,hood},regions).label.split(' · ')[1],name);
  }
 });
+
+test('the mobile zoom control cannot cover a selectable neighborhood marker',()=>{
+ const regions=require('../assets/regions/map-labels-v1.json');
+ const rows=[{id:117,location:'תל אביב, פלורנטין',publicLocationMode:'approximate'}];
+ const placement=catalog.mapGroups(rows,regions);
+ const point={x:132,y:374};
+ const zoom={getBoundingClientRect:()=>({left:115,top:464,width:90,height:46})};
+ const map={
+  getSize:()=>({x:270,y:420}),
+  getContainer:()=>({getBoundingClientRect:()=>({left:25,top:100}),querySelector:()=>zoom}),
+  latLngToContainerPoint:()=>point
+ };
+ const [pin]=catalog.layoutForMap(map,placement,regions);
+ const [dx,dy]=pin.offset;
+ assert.ok(Math.abs(point.x+dx-135)>=45+19 || Math.abs(point.y+dy-387)>=23+16);
+ assert.equal(pin.rows[0],rows[0]);
+ assert.deepEqual(pin.coordinates,catalog.layoutMapGroups(placement,regions,()=>point)[0].coordinates);
+});
+
+test('a crowded 270px mobile map uses gaps between targets before clipping a marker',()=>{
+ // Projected pixel positions only. No property identities or addresses.
+ const points=[[161,210],[157,100],[166,147],[162,147],[168,52],[169,260],[45,329],[166,150],
+  [154,95],[103,214],[175,197],[135,199],[135,195],[136,201],[139,196],[135,198],[135,200],
+  [158,98],[161,148],[135,198],[63,368],[132,230],[225,229]];
+ const precise=[group(1,...points[0])],area=points.slice(1).map(([x,y],i)=>group(i+2,x,y,'neighborhood'));
+ const blocked=[{x:135,y:387,size:[90,46]}];
+ const pins=catalog.layoutMapGroups({precise,area},null,project,{x:270,y:420},blocked);
+ assert.equal(pins.length,points.length);
+ const boxes=[...blocked];
+ for(const pin of pins){
+  const [dx,dy]=pin.offset||[0,0],[y,x]=pin.coordinates;
+  const box={x:x+dx,y:y+dy,size:pin.compact?[38,32]:[110,44]};
+  assert.ok(Math.abs(box.x-135)+box.size[0]/2<=135&&Math.abs(box.y-210)+box.size[1]/2<=210,'entire marker stays visible');
+  for(const other of boxes){
+   assert.ok(Math.abs(box.x-other.x)>=(box.size[0]+other.size[0])/2||
+    Math.abs(box.y-other.y)>=(box.size[1]+other.size[1])/2,'no overlap with a marker or zoom control');
+  }
+  boxes.push(box);
+ }
+});

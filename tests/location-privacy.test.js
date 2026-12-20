@@ -34,3 +34,12 @@ test('publisher explicit privacy marker becomes approximate client mode and disc
   assert.equal(p.lat,null);assert.equal(p.lng,null);
   assert.equal(db.mapDbRow({id:902,extra:'מעלית'}).publicLocationMode,'exact');
 });
+
+test('details clarify neighborhood-only placement even for legacy rows without a privacy marker',()=>{
+ const p={publicLocationMode:'exact',location:'תל אביב, פלורנטין',lat:null,lng:null};
+ assert.match(catalog.locationLabel(p,{mapHint:true}),/מיקום משוער/);
+ assert.equal(catalog.locationLabel(p),p.location);
+ assert.equal(catalog.navigationUrl(p),null);
+ assert.equal(catalog.locationLabel({...p,lat:32.05,lng:34.77},{mapHint:true}),p.location);
+ assert.equal(catalog.locationLabel({...p,publicLocationMode:'approximate'},{mapHint:true}),p.location+' · מיקום משוער');
+});
