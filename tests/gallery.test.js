@@ -7,7 +7,7 @@ const code = fs.readFileSync(require('node:path').join(__dirname, '..', 'app.js'
 function gallery(direction) {
   const handlers = {};
   const element = () => ({style:{},dataset:{},children:[],events:{},classList:{contains:()=>true,add(){},remove(){}},
-    addEventListener(name,fn){this.events[name]=fn;},setAttribute(){},appendChild(child){child.parent=this;this.children.push(child);},
+    addEventListener(name,fn){this.events[name]=fn;},setAttribute(){},removeAttribute(){},appendChild(child){child.parent=this;this.children.push(child);},
     querySelector(selector){return selector==='.lb-photo-notice'?this.children.find(child=>child.className?.includes('lb-photo-notice'))||null:null;},
     querySelectorAll(){return [];},remove(){if(this.parent)this.parent.children=this.parent.children.filter(child=>child!==this);}});
   const elements = { lightboxImg: element(), lbCounter: element(), lightbox: element() };
@@ -65,7 +65,7 @@ test('legacy gallery and initial lightbox use the renderer while retaining the o
   g.context.showGalleryItem(main, 'two');
   assert.equal(main.children[0].src, 'blob:protected-two');
   assert.equal(main.dataset.lightbox, 'two');
-  Object.assign(g.elements.lightbox, {dataset:{}, querySelector:selector=>['.lb-video','.lb-photo-notice'].includes(selector)?null:{}, querySelectorAll:()=>[], classList:{add(){}}});
+  Object.assign(g.elements.lightbox, {dataset:{}, querySelector:selector=>['.lb-video','.lb-photo-notice'].includes(selector)?null:{focus(){}}, querySelectorAll:()=>[], classList:{add(){}}});
   g.elements.lightboxImg.style = {};
   g.context.openLightbox('two');
   assert.equal(g.elements.lightboxImg.src, 'blob:protected-two');

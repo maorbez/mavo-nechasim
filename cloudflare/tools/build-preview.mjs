@@ -3,13 +3,14 @@
 import {readFile, writeFile, mkdir, readdir, lstat, realpath, mkdtemp, rename, rm} from 'node:fs/promises';
 import {resolve, join, dirname, relative, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {bundles} from '../../scripts/catalog-bundles.mjs';
 import {createHash} from 'node:crypto';
 
 const source=fileURLToPath(new URL('../../',import.meta.url));
 const pages=['index.html','search.html','looking.html','privacy.html','accessibility.html','florentin.html','neve-tzedek.html','north-tel-aviv.html','bat-yam.html','kerem-hateimanim.html','lev-hair.html'];
-const scripts=['db.js','app.js','catalog.js','catalog-ui.js','components.js','public-catalog-config.js','public-media.js','public-photo.js','hood-map.js','map-base.js','map-loader.js','looking.js','looking-regions.js','region-drawer.js','region-search.js','property-status.js'];
-const styles=['style.css','style.min.css','brand.css','catalog-ui.css','home-sections.css','looking.css','public-photo.css','property-status.css','region-drawer.css','legal.css'];
-const assets=['assets/brand/symbol-transparent.svg','assets/brand/symbol-transparent-light.svg','assets/brand/symbol-header-light.png','assets/brand/symbol-header-light.webp','assets/brand/symbol-transparent-gold.svg','assets/brand/logo-hebrew-transparent-light.svg','assets/brand/favicon-v37.svg','assets/brand/favicon-v37.png','assets/brand/apple-touch-icon-v37.png','assets/brand/photo-badge-v5.png','assets/brand/Heebo.woff2','assets/brand/Heebo.ttf','assets/brand/Heebo-OFL.txt','assets/brand/mavo-share-v32.png','assets/brand/mavo-skyline-cream.webp','assets/brand/mavo-skyline-cream-sm.webp','assets/brand/mavo-skyline-night.webp','assets/brand/mavo-skyline-night-sm.webp','assets/regions/map-labels-v1.json','assets/regions/neighborhood-catalog-2026-10-08.json'];
+const scripts=['accessibility.js','db.js','app.js','catalog.js','catalog-ui.js','components.js','public-catalog-config.js','public-media.js','public-photo.js','hood-map.js','map-base.js','map-loader.js','looking.js','looking-regions.js','region-drawer.js','region-search.js','property-status.js'];
+const styles=['catalog.min.css','intake.min.css','style.css','style.min.css','brand.css','catalog-ui.css','home-sections.css','looking.css','public-photo.css','property-status.css','region-drawer.css','legal.css'];
+const assets=['assets/brand/symbol-transparent.svg','assets/brand/symbol-transparent-light.svg','assets/brand/symbol-header-light.png','assets/brand/symbol-header-light.webp','assets/brand/symbol-transparent-gold.svg','assets/brand/logo-hebrew-transparent-light.svg','assets/brand/favicon-v37.svg','assets/brand/favicon-v37.png','assets/brand/apple-touch-icon-v37.png','assets/brand/photo-badge-v5.png','assets/brand/Heebo-core.woff2','assets/brand/Heebo.woff2','assets/brand/Heebo.ttf','assets/brand/Heebo-OFL.txt','assets/brand/mavo-share-v32.png','assets/brand/mavo-skyline-cream.webp','assets/brand/mavo-skyline-cream-sm.webp','assets/brand/mavo-skyline-night.webp','assets/brand/mavo-skyline-night-sm.webp','assets/regions/map-labels-v1.json','assets/regions/neighborhood-catalog-2026-10-08.json'];
 const directories=['assets/neighborhoods','assets/maps'];
 const banner='סביבת בדיקה — נכסים סינתטיים בלבד. פניות, הודעות וכניסת מנהלים חסומות; שום פרט אינו נשמר.';
 const csp="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org; connect-src 'self' https://tile.openstreetmap.org https://tiles.openfreemap.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'";
@@ -104,6 +105,15 @@ function patch(file,text){
   }
   text=text.replaceAll('https://forms.mavorealestate.com','/preview-disabled').replaceAll('https://formsubmit.co','/preview-disabled').replaceAll('https://tnkiwgewdancvmkhzlwz.supabase.co','https://preview.invalid').replaceAll('https://mavorealestate.com/','/').replaceAll('https://wa.me/','#preview-disabled/');
   if(file.endsWith('.html')){
+    // Only load individually sanitized sources. Never copy a production JS bundle or startup fetch.
+    text=text.replace(/<script data-catalog-start>[\s\S]*?<\/script>/g,'');
+    text=text.replace(/<script src="([\w-]+\.min\.js)(?:\?v=[\w-]+)?"( defer)?><\/script>/g,(_,name,defer='')=>{
+      if(!bundles[name])throw new Error('Unrecognized preview bundle: '+name);
+      return bundles[name].filter(script=>script!=='language-bridge.js').map(script=>{
+        if(!scripts.includes(script))throw new Error('Missing preview patch review: '+script);
+        return `<script src="${script}"${defer}></script>`;
+      }).join('\n');
+    });
     text=text.replace(/<script[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi,'');
     text=text.replace(/<script[^>]*src=["'][^"']*(?:language-bridge|translate\.google)[^"']*["'][^>]*>\s*<\/script>/gi,'');
     text=text.replace(/<link[^>]+(?:fonts\.googleapis|fonts\.gstatic)[^>]*>/gi,'');

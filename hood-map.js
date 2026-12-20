@@ -11,22 +11,28 @@
   }
   const map=L.map(el,{scrollWheelZoom:true}).setView(opts.center,opts.zoom||14);
   addMavoBasemap(map);
-  const session=window.getMavoCatalogSession(),regions=await MavoCatalog.loadMapRegions();
+  const session=window.getMavoCatalogSession();
+  let regions=await MavoCatalog.loadMapRegions();
   const count=document.getElementById('hoodMapCount'),unknown=document.createElement('div');unknown.className='map-unlocated';el.after(unknown);let layers=[],initialView=true,type=window.mavoCatalogType||'all';
   function render(){
    const filtered=session.current.properties.filter(p=>MavoCatalog.inScope(p,{city:opts.city,hood:opts.neighborhood})&&MavoCatalog.matchesType(p,type));const points=filtered.filter(MavoCatalog.hasCoordinates),placement=MavoCatalog.mapGroups(filtered,regions);
    const clusters=MavoCatalog.layoutMapGroups(placement,regions,position=>map.latLngToContainerPoint(position),map.getSize?.());
    const renderKey=MavoCatalog.mapRenderKey(map,clusters,placement.unlocated);
+   const status=session.current.loading?'טוענים נכסים…':session.current.degraded?'לא ניתן לטעון את הנכסים כרגע':'';
+   if(count)count.textContent=status||(filtered.length===0?'אין כרגע נכסים באזור שמתאימים לסינון':
+    filtered.length+' נכסים · '+points.length+' במיקום מדויק · '+placement.area.reduce((n,g)=>n+g.rows.length,0)+' באזור כללי · '+placement.unlocated.length+' ללא מיקום במפה');
    if(map._mavoCatalogRenderKey===renderKey)return;
    layers.forEach(m=>map.removeLayer(m));layers=[];
    layers=MavoCatalog.renderMapGroups(map,clusters,window.openPropertyModal);
    MavoCatalog.renderUnlocated(unknown,placement.unlocated,window.openPropertyModal);
-   const areaCount=placement.area.reduce((n,g)=>n+g.rows.length,0);
-   if(count)count.textContent=filtered.length===0?'אין כרגע נכסים באזור שמתאימים לסינון':filtered.length+' נכסים · '+points.length+' במיקום מדויק · '+areaCount+' באזור כללי · '+placement.unlocated.length+' ללא מיקום במפה';
    map._mavoCatalogRenderKey=renderKey;
    if(initialView&&layers.length){initialView=false;map.fitBounds(layers.flatMap(m=>m._mavoPositions),{padding:[40,40],maxZoom:15});}
   }
-  map.on('zoomend',render);session.subscribe(render);window.addEventListener('mavo:catalog-filter',e=>{type=e.detail.type;render();});
+  map.on('zoomend',render);map.on('resize',render);
+  if(!regions)window.addEventListener('online',async()=>{
+   regions=await MavoCatalog.loadMapRegions();render();
+  },{once:true});
+  session.subscribe(render);window.addEventListener('mavo:catalog-filter',e=>{type=e.detail.type;render();});
   setTimeout(()=>map.invalidateSize(),200);
  }
  window.initHoodMap=initHoodMap;

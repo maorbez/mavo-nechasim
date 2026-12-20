@@ -25,6 +25,9 @@ test('an old response cannot revive a status after active/hidden catalog or dism
 });
 test('the home page loads the status check after the catalog session exists',()=>{
  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
- const db=html.indexOf('src="db.js'),status=html.indexOf('src="property-status.js');
- assert.ok(db>0&&status>db);assert.ok(html.includes('href="property-status.css'));
+ const db=html.indexOf('src="catalog-core.min.js'),status=html.indexOf('src="catalog-site.min.js');
+ assert.ok(db>0&&status>db);assert.ok(html.includes('href="catalog.min.css'));
+ const read=file=>require('node:fs').readFileSync(require('node:path').join(__dirname,'..',file),'utf8');
+ assert.ok(read('catalog-site.min.js').includes('/* property-status.js */'));
+ assert.ok(read('catalog.min.css').includes('/* property-status.css */'));
 });

@@ -108,3 +108,15 @@ test('a ready translator switches language without reloading or losing page stat
   assert.equal(document.documentElement.dir,'rtl');
   assert.equal(buttons[1]['aria-pressed'],'true');
 });
+
+test('blocked session storage leaves language changes and property links usable',()=>{
+ const location=new URL('https://example.org/index.html?prop=52&lang=ar#gallery'),window={};
+ const document={addEventListener(){},querySelector(){return null;}};
+ const vm=require('node:vm');
+ const blocked=()=>{throw new Error('blocked');};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'language-bridge.js'),'utf8'),
+  {URL,URLSearchParams,window,location,document,sessionStorage:{getItem:blocked,setItem:blocked}});
+ window.mavoSetLanguage('en');
+ assert.equal(location.searchParams.get('lang'),'en');
+ assert.equal(location.searchParams.get('prop'),'52');assert.equal(location.hash,'#gallery');
+});

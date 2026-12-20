@@ -41,7 +41,7 @@ test('catalog pages preconnect to Worker, preload responsive hero skylines, and 
   for (const file of CATALOG_PAGES) {
     const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
     assert.match(html, /rel="preconnect"\s+href="https:\/\/mavo-catalog-pilot-20261011\.maor-bezalel\.workers\.dev"/, `${file} missing preconnect`);
-    assert.match(html, /rel="preload"\s+href="assets\/brand\/Heebo\.woff2"/, `${file} missing Heebo preload`);
+    assert.match(html, /rel="preload"\s+href="assets\/brand\/Heebo-core\.woff2"/, `${file} missing Heebo preload`);
   }
   const home = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.match(home, /mavo-skyline-night-sm\.webp.*fetchpriority="high"/);

@@ -54,3 +54,28 @@ test('adding another city after refresh preserves a disappeared selected neighbo
  model.setCity('6200');model.toggleWholeCity();s.context.selection=model.serialize();vm.runInContext('searchRegions=selection;buildFilters();applyFilters();',s.context);
  assert.deepEqual(s.results(),[2]);assert.match(s.elements.searchRegionSummary.textContent,/פלורנטין/);assert.match(s.elements.searchRegionSummary.textContent,/כל בת ים/);
 });
+
+test('zero maximum, fractional prices and price by request do not collapse together',()=>{
+ const s=search([{id:1,price:'1,000.50 ₪'},{id:2,price:'לפי פנייה'},{id:3,price:'2,000'}]);
+ s.elements.priceMax.value='0';vm.runInContext('applyFilters()',s.context);assert.deepEqual(s.results(),[]);
+ s.elements.priceMax.value='1000.50';vm.runInContext('applyFilters()',s.context);assert.deepEqual(s.results(),[1]);
+ s.elements.priceMax.value='';s.elements.priceMin.value='500';
+ vm.runInContext('applyFilters()',s.context);assert.deepEqual(s.results(),[1,3]);
+});
+test('unpriced listings stay last in both price sort orders',()=>{
+ const s=search([{id:1,price:'1,000.50 ₪'},{id:2,price:''},{id:3,price:'2,000'}]);
+ s.elements.sortSelect.value='price-asc';vm.runInContext('applyFilters()',s.context);assert.deepEqual(s.results(),[1,3,2]);
+ s.elements.sortSelect.value='price-desc';vm.runInContext('applyFilters()',s.context);assert.deepEqual(s.results(),[3,1,2]);
+});
+test('room counts tolerate numeric strings but reject missing or nonnumeric values for 5+',()=>{
+ const s=search([{id:1,rooms:'2.5'},{id:2,rooms:'unknown'},{id:3,rooms:'5.5'},{id:4}]);
+ vm.runInContext("activeRooms='2.5';applyFilters()",s.context);assert.deepEqual(s.results(),[1]);
+ vm.runInContext("activeRooms='5';applyFilters()",s.context);assert.deepEqual(s.results(),[3]);
+});
+test('old-north and city-center shortcuts find their advertised listings in canonical search',()=>{
+ for(const [hood,name] of [['הצפון הישן','הצפון הישן - החלק הצפוני'],['לב העיר','לב תל אביב']]){
+  const selection=geography.readParams(new URLSearchParams({city:'תל אביב-יפו',hood}),catalog);
+  assert(geography.matches({location:'תל אביב, '+name},selection,catalog));
+  assert(!geography.matches({location:'בת ים, '+name},selection,catalog));
+ }
+});

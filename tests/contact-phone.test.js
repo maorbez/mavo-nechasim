@@ -53,3 +53,26 @@ test('phone validation follows dynamically inserted fields and clears errors on 
  listeners.invalid.fn({target:f.phone});assert.ok(f.phone.message);assert.equal(listeners.invalid.capture,true);
  f.phone.value='050-123-4567';listeners.input.fn({target:f.phone});assert.equal(f.phone.message,'');
 });
+
+for(const handler of ['submitForm','submitModalForm']){
+ test(handler+' rejects names made entirely of spaces before either delivery',async()=>{
+  const f=setup(handler,'050-123-4567');
+  const name=f.form.querySelector('[name="name"]');name.value='   ';
+  await f.submit();
+  assert.ok(name.reported);assert.equal(f.office.length+f.calls.length,0);
+ });
+ test(handler+' ignores a second submit while busy and restores button children',async()=>{
+  const f=setup(handler,'050-123-4567'),children=[{icon:true},{text:'שליחה'}];
+  f.button.childNodes=children;f.button.replaceChildren=(...nodes)=>{f.button.restored=nodes;};
+  await Promise.all([f.submit(),f.submit()]);
+  assert.equal(f.calls.length,1);assert.equal(f.office.length,1);
+  assert.equal(f.button.disabled,false);assert.deepEqual(f.button.restored,children);
+ });
+}
+test('an old inquiry cannot close or clear a second property',async()=>{
+ const f=setup('submitModalForm','050-123-4567');
+ let closed=false;f.ctx.closeModalBtn=()=>{closed=true;};
+ const pending=f.submit();f.ctx.currentPropertyId=43;await pending;
+ assert.equal(f.office[0].payload.inquiry.property_number,42);
+ assert.equal(closed,false);assert.ok(!f.form.resetCalled);
+});

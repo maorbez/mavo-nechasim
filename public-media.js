@@ -53,7 +53,7 @@
     return resolve(property).mode==='explicit'?'https://forms.mavorealestate.com/public/property-preview/'+id:'https://mavorealestate.com/?prop='+id;
   }
   function mountStill(host,selection,options={}){
-    const urls=imageCandidates(selection,options.item||selection.cover);if(!urls.length)return null;
+    const urls=imageCandidates(selection,options.item||selection.cover);if(!urls.length){options.onUnavailable?.();return null;}
     const image=host.ownerDocument.createElement('img');image.alt=options.alt||'תמונת הנכס';image.className=options.className||'';image.loading=options.loading||'lazy';image.referrerPolicy='no-referrer';let index=0;
     const photo=host.ownerDocument.defaultView.MavoPhoto;
     // Cards, map previews and lists draw at the size shown; only the gallery asks for full size.

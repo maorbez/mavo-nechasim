@@ -105,6 +105,7 @@ function initMap(props) {
   addMavoBasemap(map);
 
   map.on('zoomend',applyMapFilters);
+  map.on('resize',applyMapFilters);
   map._mavoFirstFit = true;
   map.on('dragstart', () => { map._mavoFirstFit = false; });
   renderMapCatalog(props);
@@ -247,8 +248,8 @@ function applyCatalogFilters(options) {
     card.classList.toggle('hidden', !match); if(match) count++;
   });
   const empty = document.getElementById('catalogEmpty');
-  if(empty) empty.hidden = count > 0 || catalogLoading;
-  document.getElementById("searchRequestCta")?.classList.toggle("no-results", count === 0 && !catalogLoading);
+  if(empty) empty.hidden = count > 0 || catalogLoading || catalogUnavailable;
+  document.getElementById("searchRequestCta")?.classList.toggle("no-results", count === 0 && !catalogLoading && !catalogUnavailable);
   syncPagination(keepPages);
   window.mavoCatalogType=catalogFilters.type;
   if(window.dispatchEvent)window.dispatchEvent(new CustomEvent('mavo:catalog-filter',{detail:{...catalogFilters}}));
@@ -274,7 +275,7 @@ function filterByNeighborhood(el, hood, city) {
 // ============================
 // MODAL
 // ============================
-function openPropertyModal(p) {
+function openPropertyModal(p,trigger) {
   // Event closures may predate a catalog refresh. Always resolve current identity.
   p=properties.find(row=>row.id===p.id);if(!p)return;
   currentPropertyId=p.id;publicDetailSignature=JSON.stringify(p);
@@ -319,6 +320,7 @@ function openPropertyModal(p) {
       const d = document.createElement('button');
       d.type = 'button';
       d.setAttribute('aria-label', `${vid ? 'סרטון' : 'תמונה'} ${index + 1} מתוך ${media.length}`);
+      d.setAttribute('aria-pressed',String(src===firstShown));
       d.className = 'gallery-thumb' + (src === firstShown ? ' active' : '') + (vid ? ' is-video' : '');
       d.style.fontSize = '0';
       if (vid) {
@@ -330,7 +332,7 @@ function openPropertyModal(p) {
       }
       d.addEventListener('click', function () {
         if (vid) { openLightbox(src); return; }   // video → fullscreen player at original size
-        document.querySelectorAll('.gallery-thumb').forEach(x => x.classList.remove('active'));
+        thumbsEl.querySelectorAll('.gallery-thumb').forEach(x => {x.classList.remove('active');x.setAttribute('aria-pressed',String(x===this));});
         this.classList.add('active');
         showGalleryItem(main, src);
         this.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -343,8 +345,10 @@ function openPropertyModal(p) {
     main.textContent = (p.thumbs && p.thumbs[0]) || p.emoji || '🏠';
     main.style.fontSize = '7rem';
     main.style.backgroundImage = '';
-    (p.thumbs || [p.emoji]).forEach((t, i) => {
-      const d = document.createElement('div');
+    (p.thumbs || []).filter(Boolean).forEach((t, i) => {
+      const d = document.createElement('button');
+      d.type='button';
+      d.setAttribute('aria-pressed',String(i===0));
       d.className = 'gallery-thumb' + (i === 0 ? ' active' : '');
       d.textContent = t;
       d.addEventListener('click', (function(val){ return function(){ switchImg(this, val); }; })(t));
@@ -369,7 +373,7 @@ function openPropertyModal(p) {
   if (hasDisplayValue(p.sqm)) modalFeatures.push(`<span>📐 ${esc(p.sqm)} מ"ר</span>`);
   if (hasDisplayValue(p.balconySqm)) modalFeatures.push(`<span title="שטח המרפסות במטרים רבועים, בנפרד משטח הדירה">☀️ ${esc(p.balconySqm)} מ״ר מרפסות</span>`);
   if (hasDisplayValue(p.extra)) modalFeatures.push(`<span>✅ ${esc(p.extra)}</span>`);
-  if (!p.rooms) modalFeatures.push(`<span>${esc(p.emoji)} נדל"ן מסחרי</span>`);
+  if (!p.rooms && p.type?.startsWith('commercial')) modalFeatures.push(`<span>${esc(p.emoji)} נדל"ן מסחרי</span>`);
   document.getElementById('modalFeatures').innerHTML = modalFeatures.join('');
 
   document.getElementById('modalDesc').textContent = p.desc || '';
@@ -414,18 +418,27 @@ function openPropertyModal(p) {
 
   // Phone
   document.getElementById('modalPhone').textContent = ag.phone || '054-802-6123';
-  document.getElementById('modalPhone').href = `tel:${(ag.phone||'').replace(/-/g,'')}`;
+  document.getElementById('modalPhone').href = 'tel:'+(ag.phone||'0548026123').replace(/[^+0-9]/g,'');
 
+  if (!overlay.classList.contains('open')) {
+    overlay.returnFocus = trigger || document.activeElement;
+    overlay.previousOverflow = document.body.style.overflow;
+  }
+  overlay.inert=false;
+  overlay.removeAttribute('aria-hidden');
   overlay.classList.add('open');
+  const panel=document.getElementById('propModal');
+  panel.scrollTop=overlay.scrollTop=0;
+  panel.querySelector('.modal-close')?.focus({preventScroll:true});
   document.body.style.overflow = 'hidden';
 }
 
 function switchImg(el, emoji) {
-  document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
-  el.classList.add('active');
-  const main = document.getElementById('galleryMain');
-  main.style.opacity = '0';
-  setTimeout(() => { main.textContent = emoji; main.style.opacity = '1'; }, 150);
+  document.querySelectorAll('#galleryThumbs .gallery-thumb').forEach(t => {
+    t.classList.toggle('active',t===el);
+    t.setAttribute('aria-pressed',String(t===el));
+  });
+  document.getElementById('galleryMain').textContent = emoji;
 }
 
 // ---- Photos + video gallery / fullscreen lightbox ----
@@ -546,6 +559,12 @@ function setLightboxPhoto(src) {
 function openLightbox(src) {
   const lb = document.getElementById('lightbox');
   if (!lb) return;
+  lb.returnFocus=document.activeElement;
+  lb.inert=false;
+  lb.removeAttribute('aria-hidden');
+  lb.classList.add('open');
+  lb.querySelector('.lb-close')?.focus({preventScroll:true});
+  document.querySelectorAll('#galleryMain video').forEach(video=>video.pause());
   const rtl = getComputedStyle(lb).direction === 'rtl';
   lb.dataset.rtl = String(rtl);
   lb.querySelector('.lb-prev').textContent = rtl ? '›' : '‹';
@@ -569,8 +588,7 @@ function openLightbox(src) {
       node.style.cssText = 'width:min(94vw,1100px);aspect-ratio:16/9;max-height:88vh;border:0;border-radius:8px;background:#000;display:block';
     }
     lb.insertBefore(node, counter);
-    lb.classList.add('open');
-    if (node.tagName === 'VIDEO') { try { node.play(); } catch (e) {} }
+    if (node.tagName === 'VIDEO') node.play()?.catch(()=>{});
     return;
   }
   imgEl.style.display = '';
@@ -580,7 +598,7 @@ function openLightbox(src) {
   _lbIndex = Math.max(0, imgs.indexOf(src));
   setLightboxPhoto(imgs[_lbIndex]);
   counter.textContent = (_lbIndex + 1) + ' / ' + imgs.length;
-  lb.classList.add('open');
+  lb.querySelectorAll('.lb-nav').forEach(n=>n.style.display=imgs.length>1?'':'none');
 }
 function lightboxNav(dir, ev) {
   if (ev) ev.stopPropagation();
@@ -600,6 +618,12 @@ function closeLightbox() {
   if (imgEl) { imgEl.onload = imgEl.onerror = null; MavoPhoto.dispose?.(imgEl); imgEl.removeAttribute?.('src'); imgEl.style.display = ''; }
   const notice = lb.querySelector('.lb-photo-notice'); if (notice) notice.remove();
   lb.classList.remove('open');
+  if(lb.returnFocus?.isConnected)lb.returnFocus.focus({preventScroll:true});
+  lb.returnFocus=null;
+  lb.inert=true;
+  lb.setAttribute('aria-hidden','true');
+  document.getElementById('lbCounter').textContent='';
+  _lightboxImages=[];
 }
 
 // Wire the gallery main image → fullscreen lightbox, plus keyboard nav (attach once)
@@ -617,6 +641,19 @@ function closeLightbox() {
     if (thumbs.scrollLeft !== before) e.preventDefault();
   }, { passive: false });
   const gm = document.getElementById('galleryMain');
+  if (gm) {
+    // Leave video controls in their own tab order.
+    const updateAction=()=>{
+      const image=Boolean(gm.dataset.lightbox);
+      gm.tabIndex=image?0:-1;
+      if(image){gm.setAttribute('role','button');gm.setAttribute('aria-label','פתיחת התמונה במסך מלא');}
+      else {gm.removeAttribute('role');gm.removeAttribute('aria-label');}
+    };
+    new MutationObserver(updateAction).observe(gm,{attributes:true,attributeFilter:['data-lightbox']});
+    gm.addEventListener('keydown',event=>{
+      if(event.target===gm&&gm.dataset.lightbox&&['Enter',' '].includes(event.key)){event.preventDefault();gm.click();}
+    });
+  }
   if (gm) gm.addEventListener('click', function () {
     if (this.dataset.lightbox) openLightbox(this.dataset.lightbox);
   });
@@ -628,7 +665,8 @@ function closeLightbox() {
     const current = Math.max(0, thumbs.findIndex(t => t.classList.contains('active')));
     const next = (current + step + thumbs.length) % thumbs.length;
     thumbs[next].click();
-    MavoPhoto.prefetch(_galleryImages[(next + step + _galleryImages.length) % _galleryImages.length]);
+    const upcoming=thumbs[(next+step+thumbs.length)%thumbs.length];
+    if(!upcoming.classList.contains('is-video'))MavoPhoto.prefetch(upcoming.dataset.mavoSourceUrl);
   }, () => gm.querySelector('img, video'));
   const lbBox = document.getElementById('lightbox');
   let slide = step => lightboxNav(step);
@@ -645,7 +683,7 @@ function closeLightbox() {
   document.addEventListener('keydown', function (e) {
     const lb = document.getElementById('lightbox');
     if (!lb || !lb.classList.contains('open')) return;
-    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation?.(); closeLightbox(); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       const forwardKey = getComputedStyle(lb).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
@@ -660,13 +698,21 @@ function closeModal(e) {
 
 function closeModalBtn() {
   document.querySelectorAll('#galleryMain video').forEach(video => video.pause());
-  document.getElementById('propModalOverlay')?.classList.remove('open');
+  const overlay=document.getElementById('propModalOverlay');
+  if (overlay?.classList.contains?.('open')===false) return;
+  if(overlay){
+    overlay.classList.remove('open');
+    if(overlay.returnFocus?.isConnected)overlay.returnFocus.focus({preventScroll:true});
+    overlay.returnFocus=null;
+    overlay.inert=true;
+    overlay.setAttribute?.('aria-hidden','true');
+  }
   currentPropertyId=null;publicDetailSignature='';
   document.getElementById('galleryMain')?.replaceChildren();document.getElementById('galleryThumbs')?.replaceChildren();
   const main=document.getElementById('galleryMain');if(main?.dataset)main.dataset.lightbox='';_galleryImages=[];_lightboxImages=[];
-  for(const id of ['modalPrice','modalTitle','modalLocation','modalFeatures','modalDesc','modalAgent','modalFormSub','galleryBadge']){const el=document.getElementById(id);if(el)el.textContent='';}
-  for(const id of ['modalWA','modalWaze'])document.getElementById(id)?.removeAttribute('href');
-  document.body.style.overflow = '';
+  for(const id of ['modalPrice','modalTitle','modalLocation','modalFeatures','modalDesc','modalAgent','modalFormSub','galleryBadge','modalPhone']){const el=document.getElementById(id);if(el)el.textContent='';}
+  for(const id of ['modalWA','modalWaze','modalPhone'])document.getElementById(id)?.removeAttribute('href');
+  document.body.style.overflow = overlay?.previousOverflow || '';
 }
 
 function contactPhoneError(value) {
@@ -704,7 +750,9 @@ function setupContactPhoneValidation(doc) {
 const OFFICE_CONTACT_ENDPOINT = 'https://forms.mavorealestate.com/public/contact-requests';
 async function deliverInquiry(form, emailPayload, inquiry) {
   const val = sel => (form.querySelector(sel)?.value || '').trim();
+  const timeout = () => typeof AbortSignal!=='undefined' && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined;
   const office = fetch(OFFICE_CONTACT_ENDPOINT, {
+    signal:timeout(),
     method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -716,6 +764,7 @@ async function deliverInquiry(form, emailPayload, inquiry) {
     }),
   }).then(res => res.ok, () => false);
   const email = fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
+    signal:timeout(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(emailPayload),
@@ -729,10 +778,18 @@ async function submitModalForm(e) {
   e.preventDefault();
   const form = e.target;
   if (!validateContactPhone(form)) return;
+  const name=form.querySelector('[name="name"]');
+  if(name && !name.value.trim()){
+    name.setCustomValidity('יש להזין שם מלא');
+    name.addEventListener('input',()=>name.setCustomValidity(''),{once:true});
+    name.focus();name.reportValidity();return;
+  }
   if (form.querySelector('[name="_honey"]')?.value) {   // honeypot: bots fill it → drop silently
     closeModalBtn(); showToast('הפנייה נשלחה! ניצור קשר בקרוב.'); form.reset(); return;
   }
   const btn = form.querySelector('button[type="submit"]');
+  if(btn.disabled)return;
+  const contents=btn.childNodes?[...btn.childNodes]:null;
   const origText = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'שולח...';
@@ -753,29 +810,55 @@ async function submitModalForm(e) {
       subject: payload.interest, title: payload.property,
       propertyNumber: Number.isSafeInteger(number) && number > 0 ? number : null,
     });
-    if (ok) { closeModalBtn(); showToast('הפנייה נשלחה! ניצור קשר בקרוב.'); form.reset(); }
+    if (ok) { if(currentPropertyId===number){closeModalBtn();form.reset();} showToast('הפנייה נשלחה! ניצור קשר בקרוב.'); }
     else { showToast('שגיאה בשליחה — נסה שוב.'); }
   } catch { showToast('שגיאה בשליחה — נסה שוב.'); }
-  finally { btn.disabled = false; btn.textContent = origText; }
+  finally { btn.disabled = false; if(contents)btn.replaceChildren(...contents);else btn.textContent = origText; }
 }
 
 setupContactPhoneValidation(document);
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalBtn(); });
+document.addEventListener('keydown', e => {
+  if(e.defaultPrevented || document.querySelector('dialog[open]'))return;
+  const layer=document.querySelector('#lightbox.open') || document.querySelector('#propModalOverlay.open');
+  if(e.key==='Escape'){
+    if(layer)closeModalBtn();
+    else if(document.querySelector('#mobileMenu.open')){toggleMenu();document.getElementById('hamburger')?.focus();}
+  }
+  if(e.key!=='Tab'||!layer)return;
+  const controls=[...layer.querySelectorAll('a[href],button,input,select,textarea,video[controls],[tabindex]')]
+    .filter(el=>el.tabIndex>=0&&!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+  if(!controls.length)return;
+  const first=controls[0],last=controls[controls.length-1];
+  if(!layer.contains(document.activeElement)||document.activeElement===(e.shiftKey?first:last)){
+    e.preventDefault();(e.shiftKey?last:first).focus();
+  }
+});
 
 // ============================
 // NAVBAR / UI
 // ============================
 const navbar = document.getElementById('navbar');
-window.addEventListener('scroll', () => {
+let navScrolled,topVisible;
+function updateNavigation() {
   const isScrolled = window.scrollY > 60;
-  navbar.classList.toggle('scrolled', isScrolled);
-  document.getElementById('scrollTop').classList.toggle('visible', window.scrollY > 400);
+  const visible=window.scrollY>400;
+  if(visible!==topVisible){
+    topVisible=visible;
+    const top=document.getElementById('scrollTop');
+    top?.classList.toggle('visible',visible);
+    if(top)top.inert=!visible;
+  }
+  if(isScrolled===navScrolled)return;
+  navScrolled=isScrolled;
+  navbar?.classList.toggle('scrolled', isScrolled);
   // logo-on-white: show original blue bg when navbar is white
   document.querySelectorAll('.logo-img').forEach(img => {
     img.classList.toggle('logo-on-white', isScrolled);
   });
-});
+}
+window.addEventListener('scroll',updateNavigation,{passive:true});
+updateNavigation();
 
 // Keep navigation open until the user closes it or chooses a destination.
 function toggleMenu() {
@@ -792,7 +875,10 @@ function setTab(el, type) {
   el.classList.add('active');el.dataset.type=type;
 }
 function filterProps(el, type) {
-  el.parentElement.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.parentElement.querySelectorAll('button.filter-btn').forEach(b=>{
+    b.classList.remove('active');
+    b.setAttribute?.('aria-pressed',String(b===el));
+  });
   el.classList.add('active');catalogFilters.type=type;applyCatalogFilters();
 }
 
@@ -856,10 +942,18 @@ async function submitForm(e) {
   e.preventDefault();
   const form = e.target;
   if (!validateContactPhone(form)) return;
+  const name=form.querySelector('[name="name"]');
+  if(name && !name.value.trim()){
+    name.setCustomValidity('יש להזין שם מלא');
+    name.addEventListener('input',()=>name.setCustomValidity(''),{once:true});
+    name.focus();name.reportValidity();return;
+  }
   if (form.querySelector('[name="_honey"]')?.value) {   // honeypot: bots fill it → drop silently
     showToast('הפנייה נשלחה! ניצור קשר בקרוב.'); form.reset(); return;
   }
   const btn = form.querySelector('button[type="submit"]');
+  if(btn.disabled)return;
+  const contents=btn.childNodes?[...btn.childNodes]:null;
   const origText = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'שולח...';
@@ -874,17 +968,18 @@ async function submitForm(e) {
       marketing_consent: form.querySelector('[name="marketingConsent"]').checked ? 'כן' : 'לא',
     };
     const ok = await deliverInquiry(form, payload, { subject: payload.subject, title: '', propertyNumber: null });
-    if (ok) { showToast('הפנייה נשלחה! ניצור קשר בקרוב.'); form.reset(); }
+    if (ok) { showToast('הפנייה נשלחה! ניצור קשר בקרוב.'); form.reset(); if(typeof updateContactPlaceholder==='function')updateContactPlaceholder(); }
     else { showToast('שגיאה בשליחה — נסה שוב.'); }
   } catch { showToast('שגיאה בשליחה — נסה שוב.'); }
-  finally { btn.disabled = false; btn.textContent = origText; }
+  finally { btn.disabled = false; if(contents)btn.replaceChildren(...contents);else btn.textContent = origText; }
 }
 
 function showToast(msg) {
   const t = document.getElementById('toast');
+  clearTimeout(t.hideTimer);
   if (msg) t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 4000);
+  t.hideTimer=setTimeout(() => t.classList.remove('show'), 4000);
 }
 
 // ============================
@@ -896,6 +991,8 @@ function animateCounters() {
     const target = parseInt(el.dataset.count);
     const formatted = target.toLocaleString('he-IL'); 
     
+    if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('a11y-stop-animations')){el.textContent=formatted;return;}
+    el.setAttribute('aria-label',formatted);
     el.innerHTML = '';
     el.style.display = 'inline-flex';
     el.style.direction = 'ltr';
@@ -918,6 +1015,7 @@ function animateCounters() {
       }
       
       const digitWrapper = document.createElement('span');
+      digitWrapper.setAttribute('aria-hidden','true');
       digitWrapper.style.display = 'inline-flex';
       digitWrapper.style.flexDirection = 'column';
       // Stagger transitions for a mechanical feel
@@ -990,9 +1088,9 @@ document.querySelectorAll('.prop-card, .service-card, .agent-card, .testi-card, 
 const statsSection = document.querySelector('.hero-stats');
 if (statsSection && !window.IntersectionObserver) animateCounters();
 else if (statsSection) {
-  new IntersectionObserver(([e]) => {
-    if (e.isIntersecting) animateCounters();
-  }, { threshold: 0.5 }).observe(statsSection);
+  const statsObserver=new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { statsObserver.disconnect();animateCounters(); }
+  }, { threshold: 0.5 });statsObserver.observe(statsSection);
 }
 
 document.querySelectorAll('.btn-fav').forEach(btn => {
@@ -1006,263 +1104,21 @@ document.querySelectorAll('.btn-fav').forEach(btn => {
 
 document.querySelectorAll('a[href^="#"]:not([href="#hoodMap"])').forEach(a => {
   a.addEventListener('click', function(e) {
-    const t = document.querySelector(this.getAttribute('href'));
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    if(!this.getAttribute('href')?.startsWith('#'))return;
+    const id=this.hash.slice(1);
+    const t=id?document.getElementById(id):document.documentElement;
     if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); }
   });
 });
 
 // ============================
-// LOGO TRANSPARENCY (extract gold, remove blue bg via Canvas)
-// ============================
-function processLogoTransparency() {
-  document.querySelectorAll('.logo-img').forEach(img => {
-    const go = () => {
-      // Skip if already processed (data URL) or cross-origin blocked
-      if (img.src.startsWith('data:')) return;
-      try {
-        const c = document.createElement('canvas');
-        c.width  = img.naturalWidth  || 512;
-        c.height = img.naturalHeight || 512;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        const d  = ctx.getImageData(0, 0, c.width, c.height);
-        const px = d.data;
-        for (let i = 0; i < px.length; i += 4) {
-          const r = px[i], g = px[i+1], b = px[i+2];
-          // "Blue excess" = how much bluer this pixel is vs. red/green channels
-          const blueExcess = b - Math.max(r, g);
-          if (blueExcess > 55 && b > 80 && r < 140) {
-            // Definitely background blue → fully transparent
-            px[i+3] = 0;
-          } else if (blueExcess > 20 && b > 60 && r < 120) {
-            // Anti-aliased edge → fade smoothly
-            px[i+3] = Math.round(255 * (1 - (blueExcess - 20) / 40));
-          } else if (r < 18 && g < 18 && b < 40) {
-            // Near-black corners → transparent
-            px[i+3] = 0;
-          }
-        }
-        ctx.putImageData(d, 0, 0);
-        img.src = c.toDataURL('image/png');
-        img.classList.add('logo-transparent');
-      } catch(e) {
-        // CORS or security error — keep original logo, no crash
-      }
-    };
-    // Process immediately if loaded, else wait for load event
-    if (img.complete && img.naturalWidth > 0) go();
-    else img.addEventListener('load', go, { once: true });
-  });
-}
-
-
-// ============================
-// DYNAMIC CARD RENDERING
-// ============================
-const _TYPE_BADGE = { sale:'למכירה', rent:'להשכרה', 'commercial-sale':'מסחרי-מכירה', 'commercial-rent':'מסחרי-השכרה' };
-
-function _mkSvgLocPin() {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('width','14'); svg.setAttribute('height','14');
-  svg.setAttribute('fill','none'); svg.setAttribute('stroke','currentColor');
-  svg.setAttribute('stroke-width','2'); svg.setAttribute('viewBox','0 0 24 24');
-  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
-  path.setAttribute('d','M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z');
-  const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
-  circle.setAttribute('cx','12'); circle.setAttribute('cy','10'); circle.setAttribute('r','3');
-  svg.appendChild(path); svg.appendChild(circle);
-  return svg;
-}
-
-function _mkSvgWA() {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('width','15'); svg.setAttribute('height','15');
-  svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('fill','currentColor');
-  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
-  path.setAttribute('d','M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z');
-  svg.appendChild(path);
-  return svg;
-}
-
+// Shared cards
 function renderPropertiesGrid(props) {
   const grid = document.getElementById('propertiesGrid');
   if (!grid) return;
-  if(window.MavoCatalogUI){
-    window.MavoCatalogUI.toolbar(document.querySelector('#properties .filter-bar'),applyCatalogFilters);
-    window.MavoCatalogUI.render(grid,props.slice().sort((a,b)=>b.id-a.id),{open:openPropertyModal});
-    return;
-  }
-
-  while (grid.firstChild) grid.removeChild(grid.firstChild);
-
-  props.forEach(p => {
-    const isLuxury = p.luxury || (Array.isArray(p.tags) && p.tags.includes('יוקרה'));
-    const isHot    = p.hot    || (Array.isArray(p.tags) && p.tags.includes('חם'));
-    const isComm   = p.type && p.type.startsWith('commercial');
-    const typeKey  = p.type || 'sale';
-
-    const card = document.createElement('div');
-    card.className = 'prop-card';
-    card._propData = p;
-    card.dataset.type     = typeKey + (isLuxury ? ' luxury' : '');
-    card.dataset.location = p.location || '';
-    card.dataset.hood     = p.hood || '';
-    card.dataset.id       = String(p.id || '');
-    card.tabIndex = 0;
-    card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', p.title ? `פתח כרטיס נכס: ${p.title}` : 'פתח כרטיס נכס');
-    card.addEventListener('click', e => {
-      if (e.target.closest('a, button, input, select, textarea, label')) return;
-      openPropertyModal(p);
-    });
-    card.addEventListener('keydown', e => {
-      if (e.target !== card || (e.key !== 'Enter' && e.key !== ' ')) return;
-      e.preventDefault();
-      openPropertyModal(p);
-    });
-
-    // prop-img
-    const propImg = document.createElement('div');
-    propImg.className = 'prop-img';
-    propImg.style.background = p.bg || 'linear-gradient(135deg,#193D35,#28574D)';
-
-    // real photo if available (first non-video image; videos play inside the modal)
-    const cardMedia = MavoMedia.resolve(p);
-    const cardImg = MavoMedia.imageCandidates(cardMedia)[0];
-    const hasVideo = cardMedia.hasVideo;
-    if (cardImg) {
-      const realImg = MavoMedia.mountStill(propImg, cardMedia, {alt:p.title || '', onUnavailable(){const fallback=propImg.querySelector('.prop-icon-big');if(fallback)fallback.textContent=p.emoji || '🏠';}});
-      realImg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0';
-      propImg.style.position = 'relative';
-      propImg.style.overflow = 'hidden';
-    }
-    if (hasVideo) {
-      const vb = document.createElement('div');
-      vb.className = 'prop-video-badge';
-      vb.textContent = '▶ סרטון';
-      propImg.style.position = 'relative';
-      propImg.appendChild(vb);
-    }
-
-    const badge = document.createElement('div');
-    badge.className = 'prop-badge ' + typeKey;
-    badge.textContent = _TYPE_BADGE[typeKey] || 'למכירה';
-    propImg.appendChild(badge);
-
-    if (isLuxury) {
-      const lux = document.createElement('div');
-      lux.className = 'prop-badge luxury-badge';
-      lux.textContent = 'יוקרה';
-      propImg.appendChild(lux);
-    }
-
-    const overlay = document.createElement('div');
-    overlay.className = 'prop-overlay';
-    const fav = document.createElement('button');
-    fav.className = 'btn-fav'; fav.textContent = '♡';
-    fav.addEventListener('click', function(e) {
-      e.preventDefault(); e.stopPropagation();
-      const isFav = this.textContent === '♥';
-      this.textContent = isFav ? '♡' : '♥';
-      this.style.background = isFav ? 'rgba(255,255,255,.9)' : 'rgba(239,68,68,.15)';
-    });
-    overlay.appendChild(fav);
-    propImg.appendChild(overlay);
-
-    const iconBig = document.createElement('div');
-    iconBig.className = 'prop-icon-big';
-    // hide emoji if a real photo exists (video-only listings still show the emoji)
-    if (!cardImg) iconBig.textContent = p.emoji || '🏠';
-    propImg.appendChild(iconBig);
-    // A listing may be published before its photos; say so instead of an empty frame.
-    if (!cardImg && !hasVideo) {
-      const pending = document.createElement('div');
-      pending.className = 'prop-photos-pending';
-      pending.textContent = 'תמונות בקרוב · אפשר לתאם צפייה';
-      propImg.appendChild(pending);
-    }
-
-    const dot = document.createElement('div');
-    dot.className = 'available-dot'; dot.title = 'זמין';
-    propImg.appendChild(dot);
-
-    if (isHot) {
-      const hot = document.createElement('div');
-      hot.className = 'hot-badge'; hot.textContent = '🔥 חם';
-      propImg.appendChild(hot);
-    }
-    card.appendChild(propImg);
-
-    // prop-body
-    const body = document.createElement('div');
-    body.className = 'prop-body';
-
-    const price = document.createElement('div');
-    price.className = 'prop-price';
-    price.textContent = p.priceLabel || ('₪ ' + p.price);
-    body.appendChild(price);
-
-    const name = document.createElement('h3');
-    name.className = 'prop-name'; name.textContent = p.title || '';
-    body.appendChild(name);
-
-    const loc = document.createElement('div');
-    loc.className = 'prop-loc';
-    loc.appendChild(_mkSvgLocPin());
-    loc.appendChild(document.createTextNode(' ' + MavoCatalog.locationLabel(p)));
-    body.appendChild(loc);
-
-    const feats = document.createElement('div');
-    feats.className = 'prop-features';
-    const addSpan = txt => { const s = document.createElement('span'); s.textContent = txt; feats.appendChild(s); };
-    if (!isComm && p.rooms) {
-      addSpan('🛏 ' + p.rooms + ' חדרים');
-      if (hasDisplayValue(p.baths)) addSpan('🚿 ' + bathsLabel(p.baths));
-      if (hasDisplayValue(p.sqm)) addSpan('📐 ' + p.sqm + ' מ"ר');
-      if (p.extra) addSpan('🏠 ' + p.extra);
-    } else {
-      if (hasDisplayValue(p.sqm)) addSpan('📐 ' + p.sqm + ' מ"ר');
-      if (p.extra) addSpan('✅ ' + p.extra);
-    }
-    if (hasDisplayValue(p.balconySqm)) addSpan('☀️ ' + p.balconySqm + ' מ״ר מרפסות');
-    body.appendChild(feats);
-
-    // footer
-    const footer = document.createElement('div');
-    footer.className = 'prop-footer';
-
-    const agMini = document.createElement('div');
-    agMini.className = 'agent-mini';
-    const agAv = document.createElement('div');
-    agAv.className = 'agent-avatar';
-    agAv.style.background = (p.agent && p.agent.color) || '#28574D';
-    agAv.textContent = (p.agent && p.agent.init) || 'מ';
-    const agName = document.createElement('span');
-    agName.textContent = (p.agent && p.agent.name) || 'מבוא נכסים';
-    agMini.appendChild(agAv); agMini.appendChild(agName);
-
-    const actions = document.createElement('div');
-    actions.className = 'prop-actions';
-
-    const waA = document.createElement('a');
-    waA.href = waLink(p); waA.className = 'btn-whatsapp';
-    waA.target = '_blank'; waA.rel = 'noopener';
-    waA.appendChild(_mkSvgWA());
-    waA.appendChild(document.createTextNode(' וואטסאפ'));
-    actions.appendChild(waA);
-
-    const detBtn = document.createElement('button');
-    detBtn.className = 'btn-details'; detBtn.textContent = 'פרטים';
-    detBtn.addEventListener('click', (function(propRef) {
-      return function(e) { e.stopPropagation(); openPropertyModal(propRef); };
-    })(p));
-    actions.appendChild(detBtn);
-
-    footer.appendChild(agMini); footer.appendChild(actions);
-    body.appendChild(footer);
-    card.appendChild(body);
-    grid.appendChild(card);
-  });
+  window.MavoCatalogUI.toolbar(document.querySelector('#properties .filter-bar'),applyCatalogFilters);
+  window.MavoCatalogUI.render(grid,props.slice().sort((a,b)=>b.id-a.id),{open:openPropertyModal});
 }
 
 // === PAGINATION ===
@@ -1303,8 +1159,8 @@ function syncPagination(keepPages) {
   _allCards.forEach((c, i) => { c.classList.toggle('pg-hidden', i >= pages * PAGE_SIZE); });
   _page = pages;
   const ex = document.getElementById('loadMoreBtn');
-  if (ex) ex.remove();
-  if (_allCards.length > pages * PAGE_SIZE) _addLoadMoreBtn();
+  if (_allCards.length <= pages * PAGE_SIZE) ex?.remove();
+  else if(!ex) _addLoadMoreBtn();
 }
 
 function initLazySections() {
@@ -1397,6 +1253,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       await loader.near(mapEl);
       const [regions] = await Promise.all([MavoCatalog.loadMapRegions(), loader.prepare(mapEl)]);
       mapRegions = regions;
+      if(!regions)window.addEventListener('online',async()=>{
+        mapRegions=await MavoCatalog.loadMapRegions();
+        renderMapCatalog(properties);
+      },{once:true});
       if (!map) initMap(properties);
     };
     startMap().catch(() => { mapEl.textContent='לא ניתן להציג את המפה. הנכסים זמינים ברשימה.'; });
@@ -1404,12 +1264,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   initLazySections();
   await session.refresh();
   setupHeroSearch(properties);
-  applyCatalogFilters();
-
-  // Extract gold from logo (remove blue background via Canvas)
-  // Brand SVGs are rendered without destructive canvas recoloring.
-
-  initPagination();
-  const lmb = document.getElementById("loadMoreBtn");
-  if (lmb) lmb.textContent = "טען עוד נכסים";
+  // The session subscriber already applied filters and pagination to these rows.
 });

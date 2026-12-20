@@ -31,7 +31,13 @@
   if (!root || !root.document) return;
   const doc=root.document, $=id=>doc.getElementById(id), form=$('search-form');
   const panels=[...form.querySelectorAll('.step-panel')];
-  let step=0, busy=false, fallbackKey=null, regionSelection=null, regionDrawer=null;
+  // A search without a geographic restriction needs only the municipal catalog
+  // version. The build verifies this version against the drawer's source.
+  const emptyRegions={
+    describe:()=>[],
+    serialize:()=>({catalog_version:form.dataset.regionVersion,locations:[],cities:[],areas:[]})
+  };
+  let step=0, busy=false, fallbackKey=null, regionSelection=emptyRegions, regionDrawer=null;
   const selected=name=>form.querySelector(`input[name="${name}"]:checked`)?.value || '';
   function showError(message) { $('form-error').textContent=message; $('form-error').hidden=false; $('form-error').scrollIntoView({block:'center',behavior:'auto'}); }
   function clearError() { $('form-error').hidden=true; }
@@ -47,7 +53,7 @@
   function validate(current) {
     if(current===0) {
       if(!selected('deal_type')){showError('בחרו קנייה או שכירות.');return false;}
-      if(!regionSelection){showError('רשימת האזורים טרם נטענה. לחצו על ניסיון נוסף לפני שממשיכים.');return false;}
+      if(!regionSelection || $('region-picker').getAttribute('aria-busy')==='true'){showError('רשימת האזורים טרם נטענה. לחצו על ניסיון נוסף לפני שממשיכים.');return false;}
       try{if(parseBudget($('budget').value)===null)throw new Error('מה התקציב המרבי שלכם?');}catch(e){showError(e.message);$('budget').focus();return false;}
     }
     if(current===1) {
@@ -107,7 +113,7 @@
   $('budget').addEventListener('blur',()=>{try{const n=parseBudget($('budget').value);if(n!==null)$('budget').value=n.toLocaleString('en-US');}catch{}updateBudget();});
   $('another-search').onclick=()=>{
     const contact=['name','phone'].map(id=>$(id).value);form.reset();['name','phone'].forEach((id,i)=>$(id).value=contact[i]);
-    regionDrawer.clear();updateBudget();fallbackKey=null;
+    regionDrawer?.clear();updateBudget();fallbackKey=null;
     try{root.sessionStorage.removeItem('mavo-intake-retry');}catch{}
     $('success').hidden=true;form.hidden=false;doc.querySelector('.steps').hidden=false;go(0);
   };
@@ -123,19 +129,22 @@
     const count=value.locations.reduce((n,l)=>n+(l.whole_city?1:l.area_ids.length),0);
     $('selection-count').textContent=count?count+' בחירות בחיפוש שלכם':'ללא הגבלת אזור';$('clear-regions').hidden=!count;
   }
-  $('open-map').onclick=()=>regionDrawer?.open();
+  $('open-map').onclick=()=>regionDrawer?regionDrawer.open():loadRegions();
   $('clear-regions').onclick=()=>{regionDrawer.clear();$('selection-count').focus({preventScroll:true});};
   async function loadRegions(){
+    if($('region-picker').getAttribute('aria-busy')==='true')return;
+    regionSelection=null;
     $('region-picker').setAttribute('aria-busy','true');$('region-loading').hidden=false;$('region-loading').textContent='טוענים שכונות ואזורים…';$('retry-regions').hidden=true;$('open-map').disabled=true;
     try{
       regionDrawer=await root.MavoRegionDrawer.create({onChange(){clearError();refreshRegions();}});
       regionSelection=regionDrawer.selection;
-      $('region-loading').hidden=true;$('open-map').disabled=false;refreshRegions();
+      $('region-loading').hidden=true;$('open-map').disabled=false;clearError();refreshRegions();
+      $('open-map').focus({preventScroll:true});
+      regionDrawer.open();
     }catch{$('region-loading').textContent='רשימת האזורים לא נטענה. אפשר לנסות שוב.';$('retry-regions').hidden=false;}
     finally{$('region-picker').setAttribute('aria-busy','false');}
   }
   $('retry-regions').onclick=loadRegions;
-  loadRegions();
   $('connection-status').hidden=INTAKE_READY;
   $('submit-button').disabled=!INTAKE_READY;
   updateBudget();

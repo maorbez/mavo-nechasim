@@ -110,3 +110,9 @@ test('explicit video transport uses the alias while cover, gallery and poster id
  const s=window.MavoMedia.resolve({media_manifest:{version:1,cover_media_id:'video',items:[item]}}),host=hostFixture();window.MavoMedia.mountGalleryItem(host,s,s.cover);
  assert.equal(host.children[0].src,origin+new URL(item.url).pathname);assert.equal(host.children[0].dataset.protectedPoster,item.poster_url);assert.equal(s.cover.url,item.url);assert.equal(s.items[0].id,'video');assert.equal(host.children[0].muted,true);
 });
+
+test('a property without a usable still reports the empty state to the card',()=>{
+ const media=api();let unavailable=0;
+ assert.equal(media.mountStill({},media.resolve({photos:[]}),{onUnavailable:()=>unavailable++}),null);
+ assert.equal(unavailable,1);
+});

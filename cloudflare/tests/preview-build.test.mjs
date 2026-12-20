@@ -30,6 +30,7 @@ test('preview builds repeatable approved-design assets with only synthetic inven
   for(const [file,hash] of Object.entries(manifest.files))assert.equal(createHash('sha256').update(await readFile(join(a,file))).digest('hex'),hash);
   for(const page of ['index.html','search.html','looking.html']){
     const html=await readFile(join(a,page),'utf8');assert.match(html,/noindex/);assert.match(html,/סביבת בדיקה/);
+    assert.doesNotMatch(html,/data-catalog-start|src="(?:catalog-[\w-]+|intake)\.min\.js|sb_publishable_|forms\.mavorealestate\.com/);
     const application=page==='looking.html'?'looking.js':'catalog.js';
     assert.ok(html.indexOf('preview-guard.js')<html.indexOf('src="'+application));
   }

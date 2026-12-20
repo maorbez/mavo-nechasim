@@ -323,7 +323,14 @@
     // Still nothing verified to show, but no failure has happened yet.
     const waiting=()=>({properties:[],source:'loading',degraded:true,loading:true,error:null});
     let current=waiting(),generation=0,pending=null,renewal,expiry;
-    const publish=value=>{current=value;listeners.forEach(fn=>fn(current));};
+    // A failed widget must not block other views, expiry or the next refresh.
+    function notify(fn){
+      try{fn(current);}catch(error){
+        if(root?.reportError)root.reportError(error);
+        else root?.console?.error?.(error);
+      }
+    }
+    const publish=value=>{current=value;listeners.forEach(notify);};
     function pause(soft){generation++;pending=null;cancel(renewal);cancel(expiry);publish(soft?waiting():empty());}
     function refresh(){
       if(opts.canLoad&& !opts.canLoad()){pause(!(opts.offline&&opts.offline()));return Promise.resolve(current);}
@@ -336,6 +343,7 @@
         const began=value&&Number.isFinite(value.requestedAt)?Math.min(started,value.requestedAt):started;
         const result=value&&!value.degraded&&Array.isArray(value.properties)&&now()-began<60000?value:empty();
         publish(result);
+        if(own!==generation)return current;
         if(!result.degraded)expiry=later(()=>publish(empty()),Math.max(0,60000-(now()-began)));
         renewal=later(()=>refresh(),result.degraded?45000:Math.max(0,45000-(now()-began)));return current;
       };
@@ -343,7 +351,7 @@
       try{pending=Promise.resolve(load()).then(finish,()=>finish(empty()));}catch{pending=Promise.resolve(finish(empty()));}
       const request=pending;request.finally(()=>{if(own===generation)pending=null;});return request;
     }
-    return {get current(){return current;},refresh,pause,subscribe(fn){listeners.add(fn);fn(current);return ()=>listeners.delete(fn);}};
+    return {get current(){return current;},refresh,pause,subscribe(fn){listeners.add(fn);notify(fn);return ()=>listeners.delete(fn);}};
   }
   let catalogSession;
   function getMavoCatalogSession(){

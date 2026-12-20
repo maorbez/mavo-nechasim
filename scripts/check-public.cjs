@@ -1,0 +1,97 @@
+// Run after npm run check with Playwright, sharp, Chromium and WebKit available.
+// All requests are intercepted locally. No external data or form submission.
+'use strict';
+const {chromium,webkit}=require('playwright');
+const {openFixture,rows}=require('./audit-public.cjs');
+const assert=require('node:assert/strict');
+const routes=['index.html','search.html','florentin.html','lev-hair.html','north-tel-aviv.html',
+  'neve-tzedek.html','kerem-hateimanim.html','bat-yam.html','looking.html','index.html?prop=60'];
+async function exercise(browser,width,route){
+  const noPhotos=route.endsWith('?prop=60');
+  const inventory=noPhotos?[{...rows[0],photos:[]}]:rows;
+  const {page,requests,errors}=await openFixture(browser,route,{width,inventory});
+  page.setDefaultTimeout(4500);
+  const find=selector=>page.locator(selector).first();
+  const click=selector=>find(selector).click();
+  const escape=()=>page.keyboard.press('Escape');
+  const ready=()=>page.waitForFunction(()=>window.getMavoCatalogSession&&!getMavoCatalogSession().current.loading);
+  try{
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+    assert.equal(await page.locator('main').count(),1);
+    if(route==='looking.html'){
+      await click('input[value="rent"] + span');
+      await find('#budget').fill('6000');await click('.next');
+      await find('#search-summary').waitFor();
+      assert.match(await find('#search-summary').textContent(),/6,000/);
+      assert.ok(!requests.some(r=>r.file.includes('neighborhood-catalog')));
+      await click('.previous');await click('#open-map');
+      await click('.mavo-region-drawer [data-view="list"]');
+      await click('.mavo-region-whole');await find('.mavo-region-query input').fill('פלורנטין');
+      await click('.mavo-region-done');await click('#open-map');
+      assert.equal(await find('.mavo-region-query input').inputValue(),'');
+      await click('.mavo-region-done');await click('.next');
+      assert.match(await find('#search-summary').textContent(),/כל /);
+      assert.equal(requests.filter(r=>r.file.includes('neighborhood-catalog')).length,1);
+      return;
+    }
+    await ready();
+    assert.ok(await page.evaluate(()=>{
+      const toast=document.querySelector('.toast:not(.show)');
+      return !toast||toast.getBoundingClientRect().left>=innerWidth;
+    }),'inactive contact notice protrudes into the viewport');
+    if(noPhotos){
+      await find('#propModalOverlay.open').waitFor();
+      assert.equal(await find('#galleryMain').getAttribute('data-lightbox'),'');
+      await escape();return;
+    }
+    const cards=page.locator('.mavo-property-card');
+    if(route==='search.html'){
+      const openFilters=async()=>{if(!await find('#queryInput').isVisible())await click('#filterToggle');};
+      await openFilters();await click('[data-rooms="3"]');await click('#amParking');
+      await find('#priceMax').fill('8500');await find('#sortSelect').selectOption('price-desc');
+      await page.reload();await ready();await openFilters();
+      assert.equal(await find('#priceMax').inputValue(),'8500');assert.ok(await find('#amParking').isChecked());
+      assert.equal(await find('#sortSelect').inputValue(),'price-desc');
+      assert.equal(await find('[data-rooms="3"]').getAttribute('aria-pressed'),'true');
+      await click('.reset-filters');assert.equal(await cards.count(),23);
+      await find('#queryInput').fill('#62');assert.equal(await cards.count(),1);
+      await find('#queryInput').fill('');await click('[data-mavo-save]');await click('[data-mavo-saved-filter]');
+      assert.equal(await cards.count(),1);
+      await click('[data-mavo-saved-filter]');await click('[data-mavo-compare]');
+      await page.locator('[data-mavo-compare]').nth(1).click();
+      await click('.mavo-compare-tray [data-open-comparison]');await escape();
+      assert.equal(await page.locator('.mavo-comparison[open]').count(),0);return;
+    }
+    await click('#a11yToggle');await click('#a11yFontPlus');
+    assert.equal(await find('#a11yFontLabel').textContent(),'110%');await click('#a11yReset');await escape();
+    if(await cards.count()){
+      await click('.mavo-card-title');await find('#galleryMain img[data-mavo-photo=ready]').waitFor();
+      await click('#galleryMain');await find('#lightbox.open').waitFor();await escape();
+      assert.equal(await page.locator('#propModalOverlay.open').count(),1);
+      await escape();assert.equal(await page.locator('#propModalOverlay.open').count(),0);
+      await page.waitForFunction(()=>document.activeElement.classList.contains('mavo-card-title'));
+    }
+    if(route==='index.html'||route==='florentin.html'){
+      await find('#mainMap,#hoodMap').scrollIntoViewIfNeeded();
+      await page.waitForFunction(count=>document.querySelectorAll('.mavo-map-target').length===count,route==='index.html'?23:7);
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll('[data-mavo-map-style]')].every(link=>link.sheet?.cssRules.length)));
+    }
+  }catch(error){
+    if(process.env.AUDIT_FAILURE_IMAGE)await page.screenshot({path:process.env.AUDIT_FAILURE_IMAGE});
+    throw error;
+  }finally{
+    await page.close();
+    assert.deepEqual(errors,[],route);
+  }
+}
+(async()=>{
+  for(const [engine,width] of [[chromium,390],[webkit,390],[chromium,1366]]){
+    const browser=await engine.launch();
+    try{
+      for(const route of routes){
+        console.log(engine.name(),width,route);
+        await exercise(browser,width,route);
+      }
+    }finally{await browser.close();}
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -24,17 +24,15 @@ function read(file) {
 test('all public pages that run inventory logic load db.js first', function () {
   for (const file of publicPages) {
     const html = read(file);
-    const dbPosition = html.indexOf('src="db.js');
-    assert.notEqual(dbPosition, -1, file + ' must load db.js');
-    const mediaPosition=html.indexOf('src="public-media.js');
-    assert.ok(mediaPosition!==-1&&mediaPosition<dbPosition,file+' must normalize public media before reading properties');
-    const photoPosition=html.indexOf('src="public-photo.js');
-    assert.ok(photoPosition!==-1&&photoPosition<mediaPosition,file+' must load photo presentation before any media consumer');
-
-    const appPosition = html.indexOf('src="app.js');
-    const hoodMapPosition = html.indexOf('src="hood-map.js');
-    if (appPosition !== -1) assert.ok(dbPosition < appPosition, file + ' must load db.js before app.js');
-    if (hoodMapPosition !== -1) assert.ok(dbPosition < hoodMapPosition, file + ' must load db.js before hood-map.js');
+    const core=html.indexOf('src="catalog-core.min.js?v=');
+    assert.ok(core>0 && html.indexOf('<script data-catalog-start>')>=0 && html.indexOf('<script data-catalog-start>')<core,file);
+    const bundle=read('catalog-core.min.js');
+    const order=['catalog.js','public-photo.js','public-media.js','db.js','catalog-ui.js'].map(name=>bundle.indexOf('/* '+name+' */'));
+    assert.ok(order.every((n,i)=>n>=0&&(!i||order[i-1]<n)),file+' must initialize media before the reader and cards after it');
+    if(file!=='search.html'){
+      assert.ok(html.indexOf('src="catalog-site.min.js?v=')>core,file);
+      assert.match(read('catalog-site.min.js'),/\/\* hood-map\.js \*\/[\s\S]+\/\* app\.js \*\//);
+    }
   }
 });
 
@@ -96,7 +94,8 @@ test('null square-meter values are omitted from rendering', function () {
   const app = read('app.js');
   const search = read('search.html');
   assert.match(app, /hasDisplayValue\(p\.sqm\)/);
-  assert.match(search, /hasDisplayValue\(p\.sqm\)/);
+  assert.match(search, /MavoCatalogUI\.render\(grid,props/);
+  assert.match(read('catalog-ui.js'), /\[p\.sqm,[^\n]+\.filter\(\(\[v\]\)=>present\(v\)\)/);
   assert.doesNotMatch(app, /document\.getElementById\('modalFeatures'\)\.innerHTML = p\.rooms/);
   assert.doesNotMatch(search, /const featLine = p\.rooms/);
 });

@@ -15,14 +15,10 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://mavorealestate.com/assets/brand/mavo-share-v38.png">
 <link rel="icon" href="assets/brand/favicon-v37.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
-<link rel="preload" href="assets/brand/Heebo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="looking.css?v=5">
-<script src="looking-regions.js?v=1" defer></script>
+<link rel="preload" href="assets/brand/Heebo-core.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="intake.min.css?v=7c814233ebd7">
 <style>.region-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbbb9f;border-radius:13px;background:#f8f3e9;color:#242424;font:inherit;text-align:right;cursor:pointer;box-sizing:border-box}.region-picker-summary{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.5;font-size:.9rem;color:inherit}</style>
-<link rel="stylesheet" href="region-drawer.css?v=20261015" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="region-drawer.css?v=20261015"></noscript>
-<script src="region-drawer.js?v=20261216-speed" defer></script>
-<script src="looking.js?v=20261025-phone" defer></script>
-<script src="/language-bridge.js?v=20261216-speed" defer></script>
+<script src="intake.min.js?v=c02709855611" defer></script>
 </head>
 <body>
 <header class="page-header"><a class="brand" href="index.html" aria-label="מבוא נכסים — לדף הבית"><img src="assets/brand/symbol-transparent.svg" alt="" width="60" height="48"><strong>מבוא נכסים</strong></a><a href="search.html" class="back-link">לכל הנכסים ←</a></header>
@@ -31,7 +27,7 @@
 <section class="form-shell" aria-label="פרטי החיפוש">
 <div id="connection-status" class="connection-status" role="status"><strong>הטופס עדיין לא פתוח לשליחה.</strong> אנחנו משלימים את החיבור למשרד. אפשר לעיין בשדות; בינתיים ניתן לפנות בטלפון <a href="tel:0548026123" dir="ltr">054-802-6123</a>.</div>
 <ol class="steps" aria-label="שלבי הטופס"><li aria-current="step"><span>1</span> החיפוש</li><li><span>2</span> פרטי קשר</li></ol>
-<form id="search-form" novalidate>
+<form id="search-form" data-region-version="2026-10-08" novalidate>
 <div id="form-error" class="error" role="alert" hidden></div>
 <div class="step-panel" data-step="0">
 <h2 tabindex="-1">מה מחפשים?</h2><p class="hint">רק מה שחשוב באמת.</p>
@@ -39,9 +35,9 @@
 <label class="field budget-field"><span id="budget-label">תקציב מרבי</span> <span class="required">*</span><div class="money-input"><input id="budget" name="budget_max" inputmode="numeric" placeholder="לדוגמה, 6,500" maxlength="12" required><span aria-hidden="true">₪</span></div></label>
 <fieldset><legend>בלי זה לא מסתדרים <span class="optional">סמנו רק דרישות חובה</span></legend><div class="choices amenities"><label><input type="checkbox" name="requirements" value="parking"><span>חניה</span></label><label><input type="checkbox" name="requirements" value="balcony"><span>מרפסת</span></label><label><input type="checkbox" name="requirements" value="elevator"><span>מעלית</span></label><label><input type="checkbox" name="requirements" value="protected_space"><span>ממ״ד בדירה</span></label></div></fieldset>
 <div class="location-heading"><strong>איפה לחפש?</strong></div>
-<div class="region-picker" id="region-picker" aria-busy="true">
-<p id="region-loading" class="hint" role="status">טוענים שכונות ואזורים…</p><button type="button" id="retry-regions" class="secondary" hidden>ניסיון נוסף</button>
-<button type="button" id="open-map" class="region-picker-trigger" aria-haspopup="dialog" disabled><span>בחירת עיר ושכונות</span><span aria-hidden="true">↗</span></button>
+<div class="region-picker" id="region-picker" aria-busy="false">
+<p id="region-loading" hidden class="hint" role="status">טוענים שכונות ואזורים…</p><button type="button" id="retry-regions" class="secondary" hidden>ניסיון נוסף</button>
+<button type="button" id="open-map" class="region-picker-trigger" aria-haspopup="dialog"><span>בחירת עיר ושכונות</span><span aria-hidden="true">↗</span></button>
 <p class="region-picker-summary">בחרו במפה או ברשימה. אפשר לשלב שכונות מכמה ערים.</p>
 </div>
 <div class="selection-heading"><strong id="selection-count" role="status" tabindex="-1">ללא הגבלת אזור</strong><button id="clear-regions" type="button" class="map-toggle" hidden>ניקוי הבחירות</button></div>

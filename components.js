@@ -76,17 +76,17 @@
     /* header */
     var tag = el('div', { className: 'section-tag light' }, ['צרו קשר']);
     var h2  = el('h2',  { className: 'section-title light' }, [heading]);
-    var sub = el('p',   { style: 'color:#94a3b8;margin-bottom:2rem;' }, ['השאירו פרטים ויצרו איתכם קשר תוך שעה']);
+    var sub = el('p',   { style: 'color:#94a3b8;margin-bottom:2rem;' }, ['השאירו פרטים ונחזור אליכם']);
     var hdr = el('div', { className: 'section-header' }, [tag, h2, sub]);
 
     /* name + phone row */
     var gName = el('div', { className: 'form-group' }, [
-      el('label', {}, ['שם מלא *']),
-      el('input', { type: 'text', name: 'name', placeholder: 'ישראל ישראלי', required: true })
+      el('label', {for:rootId+'-name'}, ['שם מלא *']),
+      el('input', { type: 'text', id:rootId+'-name', name: 'name', placeholder: 'ישראל ישראלי', required: true })
     ]);
     var gPhone = el('div', { className: 'form-group' }, [
-      el('label', {}, ['טלפון *']),
-      el('input', { type: 'tel', name: 'phone', placeholder: '050-0000000', required: true,
+      el('label', {for:rootId+'-phone'}, ['טלפון *']),
+      el('input', { type: 'tel', id:rootId+'-phone', name: 'phone', placeholder: '050-0000000', required: true,
         'aria-label': 'טלפון (חובה)', 'aria-required': 'true', inputmode: 'tel',
         autocomplete: 'tel', dir: 'ltr', maxlength: '32' })
     ]);
@@ -94,24 +94,24 @@
 
     /* email */
     var gEmail = el('div', { className: 'form-group' }, [
-      el('label', {}, ['אימייל']),
-      el('input', { type: 'email', name: 'email', placeholder: 'example@email.com' })
+      el('label', {for:rootId+'-email'}, ['אימייל']),
+      el('input', { type: 'email', id:rootId+'-email', name: 'email', placeholder: 'example@email.com' })
     ]);
 
     /* subject select */
-    var select = el('select', { name: 'subject' });
+    var select = el('select', { id:rootId+'-subject', name: 'subject' });
     subjects.forEach(function (s) {
       select.appendChild(el('option', {}, [s]));
     });
     var gSubject = el('div', { className: 'form-group' }, [
-      el('label', {}, ['נושא הפנייה']),
+      el('label', {for:rootId+'-subject'}, ['נושא הפנייה']),
       select
     ]);
 
     /* message */
     var gMsg = el('div', { className: 'form-group' }, [
-      el('label', {}, ['הודעה']),
-      el('textarea', { name: 'message', rows: 4, placeholder: pholder })
+      el('label', {for:rootId+'-message'}, ['הודעה']),
+      el('textarea', { id:rootId+'-message', name: 'message', rows: 4, placeholder: pholder })
     ]);
 
     /* consent */
@@ -129,7 +129,7 @@
     var submitBtn = el('button', { type: 'submit', className: 'btn-primary full' }, ['שלח פנייה']);
     submitBtn.insertBefore(svgSend(), submitBtn.firstChild);
 
-    var note = el('p', { className: 'form-note' }, ['* חוזרים תוך שעה בשעות פעילות']);
+    var note = el('p', { className: 'form-note' }, ['* נחזור אליכם בשעות הפעילות']);
 
     /* form */
     var form = el('form', { className: 'contact-form', onsubmit: function (event) {

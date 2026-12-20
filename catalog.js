@@ -7,20 +7,36 @@
  function location(p){
   // Approved public copy exists in both "city, area" and "address/area, city" order.
   // Identify only the supported cities, never geocode an address or invent a location.
-  const parts=String(p.location||'').split(',').map(s=>s.trim());
+  const parts=String(p.location||'').split(/[,|]/).map(s=>s.trim());
   const known=new Set(['תל אביב','בת ים','גבעתיים','רמת גן','חולון']);
   const index=parts.findIndex(part=>known.has(cityName(part)));
   const city=p.city||parts[index<0?0:index];
   const hood=p.hood||(index>0?parts[index-1]:parts[1]);
   return {city:cityName(city),hood:hoodName(hood)};
  }
- function inScope(p,s){const l=location(p);return (!s.city||l.city===cityName(s.city))&&(!s.hood||l.hood===hoodName(s.hood));}
+ function matchesArea(city,actual,requested){
+  const name=areaName(cityName(city),actual),query=areaName(cityName(city),requested);
+  return name===query||(cityName(city)==='תל אביב'&&query==='הצפון הישן'&&
+   ['הצפון הישן החלק הצפוני','הצפון הישן החלק הדרומי'].includes(name));
+ }
+ function inScope(p,s){
+  const l=location(p);
+  return (!s.city||l.city===cityName(s.city))&&(!s.hood||matchesArea(l.city,l.hood,s.hood));
+ }
  function matchesType(p,type){return !type||type==='all'||(type==='commercial'?String(p.type).startsWith('commercial'):String(p.type).split(' ')[0]===type);}
  function hasCoordinates(p){if(p.publicLocationMode==='approximate')return false;const lat=Number(p.lat),lng=Number(p.lng);return p.lat!==null&&p.lng!==null&&String(p.lat).trim()!==''&&String(p.lng).trim()!==''&&Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&(lat!==0||lng!==0);}
  function locationLabel(p){return (p.location||'')+(p.publicLocationMode==='approximate'?' · מיקום משוער':'');}
  function navigationUrl(p){return hasCoordinates(p)?'https://waze.com/ul?ll='+Number(p.lat)+','+Number(p.lng)+'&navigate=yes&zoom=17':null;}
- function matchesQuery(p,q){const hay=normalize([p.title,p.location,p.id].join(' '));return normalize(q).split(' ').filter(Boolean).every(word=>hay.includes(word));}
- function mapPriceLabel(p){return String(p.priceLabel||(p.price?'₪ '+p.price:'נכס')).replace(/\s*\/.*$|\s+(?:לחודש|בחודש)\s*$/,'').trim();}
+ function matchesQuery(p,q){
+  const clean=value=>normalize(value).replace(/-/g,' ').replace(/[\u0591-\u05bd\u05bf-\u05c7]/g,'');
+  const query=clean(q).trim();
+  if(/^#?\s*\d+$/.test(query))return String(p.id)===query.replace(/\D/g,'');
+  const l=location(p);
+  if(query && matchesArea(l.city,l.hood,query))return true;
+  const hay=clean([p.title,p.location,l.city,l.hood,p.id].join(' '));
+  return query.split(' ').filter(Boolean).every(word=>hay.includes(word));
+ }
+ function mapPriceLabel(p){return String(p.priceLabel||(p.price?'₪ '+p.price:'נכס')).replace(/\s*(?:\/\s*חודש|לחודש|בחודש)\s*$/,'').trim();}
  function areaName(city,name){
   const value=hoodName(name).replace(/ *- */g,' ');
   if(city==='תל אביב'){
@@ -128,7 +144,16 @@
  }
  let regionPromise;
  function loadMapRegions(){
-  if(!regionPromise)regionPromise=(async()=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const r=await root.fetch('assets/regions/map-labels-v1.json?v=20261220',{credentials:'omit',redirect:'error',signal:controller.signal});if(!r.ok)throw Error('regions unavailable');return await r.json();}catch{return null;}finally{clearTimeout(timer);}})();
+  if(!regionPromise)regionPromise=(async()=>{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+   try{
+    const r=await root.fetch('assets/regions/map-labels-v1.json?v=20261220',{credentials:'omit',redirect:'error',signal:controller.signal});
+    if(!r.ok)throw Error('regions unavailable');
+    const data=await r.json();
+    if(!Array.isArray(data?.areas)||!Array.isArray(data.cities))throw Error('invalid map regions');
+    return data;
+   }finally{clearTimeout(timer);}
+  })().catch(()=>{regionPromise=null;return null;});
   return regionPromise;
  }
  // IntersectionObserver on the page alone cannot see through a scrolling list's clip.
@@ -295,7 +320,7 @@
      const price=root.document.createElement('strong');price.textContent=p.priceLabel||p.price||'מחיר בתיאום';
      const title=root.document.createElement('span');title.textContent=p.title||'נכס';
      const action=root.document.createElement('small');action.textContent=(members.some(m=>m.kind!=='precise'&&m.rows.some(row=>row.id===p.id))?'מיקום משוער · ':'')+'לפרטי הנכס ←';body.append(price,title,action);a.append(photo,body);
-     if(onOpen)a.onclick=e=>{e.preventDefault();map.closePopup?.();map._mavoExitView?.();onOpen(p);};list.appendChild(a);
+     if(onOpen)a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();map.closePopup?.();map._mavoExitView?.();onOpen(p);};list.appendChild(a);
     });popup.appendChild(list);return popup;
    };
    if(!direct){
@@ -314,7 +339,7 @@
     const preview=root.createMavoMapPreview?root.createMavoMapPreview(g.rows[0],members.length>1?1:g.rows.length):root.document.createElement('div');
     const note=root.document.createElement('p');note.className='mavo-area-note';note.textContent=areaLabel;preview.appendChild(note);return preview;
    },{permanent:false,direction:'top',offset:[0,-18],className:'mavo-map-preview-tooltip',opacity:1});
-   marker.on('tooltipopen',()=>{if(marker.isPopupOpen?.()){marker.closeTooltip();return;}const tip=marker.getTooltip();const lower=map.latLngToContainerPoint(marker.getLatLng()).y<290;tip.options.direction=lower?'bottom':'top';tip.options.offset=[0,lower?12:-18];tip.update();});
+   marker.on('tooltipopen',()=>{if(marker.isPopupOpen?.()){marker.closeTooltip();return;}const tip=marker.getTooltip();const lower=map.latLngToContainerPoint(marker.getLatLng()).y+dy<290;tip.options.direction=lower?'bottom':'top';tip.options.offset=[0,lower?12:-18];tip.update();});
    return marker;
   });
   prepareMapCovers(map,markers);
@@ -323,7 +348,7 @@
  function renderGeneralAreas(map,groups,onOpen){return renderMapGroups(map,groups,onOpen);}
  function renderUnlocated(host,rows,onOpen){
   if(!host)return;host.replaceChildren();host.hidden=rows.length===0;
-  if(rows.length){const note=root.document.createElement('p');note.textContent=rows.length+' נכסים ללא מיקום מוכר במפה';host.appendChild(note);rows.forEach(p=>{const a=root.document.createElement('a');a.href='index.html?prop='+encodeURIComponent(p.id);a.textContent=p.title||'נכס';a.style.display='block';if(onOpen)a.onclick=e=>{e.preventDefault();onOpen(p);};host.appendChild(a);});}
+  if(rows.length){const note=root.document.createElement('p');note.textContent=rows.length+' נכסים ללא מיקום מוכר במפה';host.appendChild(note);rows.forEach(p=>{const a=root.document.createElement('a');a.href='index.html?prop='+encodeURIComponent(p.id);a.textContent=p.title||'נכס';a.style.display='block';if(onOpen)a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();onOpen(p);};host.appendChild(a);});}
  }
- return {normalize,cityName,hoodName,location,inScope,matchesType,hasCoordinates,locationLabel,navigationUrl,matchesQuery,mapPriceLabel,mapPosition,mapGroups,clusterMapGroups,layoutMapGroups,mapRenderKey,loadMapRegions,renderMapGroups,renderGeneralAreas,renderUnlocated};
+ return {normalize,cityName,hoodName,location,matchesArea,inScope,matchesType,hasCoordinates,locationLabel,navigationUrl,matchesQuery,mapPriceLabel,mapPosition,mapGroups,clusterMapGroups,layoutMapGroups,mapRenderKey,loadMapRegions,renderMapGroups,renderGeneralAreas,renderUnlocated};
 });

@@ -7,6 +7,7 @@
   const protectedElements = new WeakSet();
   let artworkPromise;
   let mapCovers = false;
+  const previews = new Map();
   let fallbacksPromise;
   // Branded photos already drawn on this page, so reopening a property or a gallery photo is instant.
   const rendered = new Map();
@@ -67,6 +68,11 @@
     return artworkPromise;
   }
 
+  // A property deep link needs the badge for its first photo. Start before the
+  // thumbnail strip can occupy the available connections.
+  if (enabled && /(?:^|[?&])prop=[1-9]\d*(?:&|$)/.test(root.location.search || '')
+      && !doc.hidden && root.navigator?.onLine !== false) artwork('high').catch(() => {});
+
   async function publicSource(url, priority) {
     try {
       return await load(url, priority);
@@ -110,7 +116,14 @@
   async function mapSource(url, priority) {
     // Prefer a cover already being downloaded by a card or the full gallery.
     if (!sources.has(url) && mapCovers && url.startsWith('https://media.mavorealestate.com/')) {
-      try { return await load(url, priority, true); }
+      let preview = previews.get(url);
+      if (!preview) {
+        preview = load(url, priority || 'low', true);
+        previews.set(url, preview);
+        const clear = () => previews.delete(url);
+        preview.then(clear, clear);
+      }
+      try { return await preview; }
       catch { mapCovers = false; } // A rollback or service error should not hide an active photo.
     }
     return source(url, priority);
@@ -223,6 +236,7 @@
     previous.cancelled = true;
     if (previous.observer) previous.observer.disconnect();
     if (previous.blobUrl) root.URL.revokeObjectURL(previous.blobUrl);
+    delete element.dataset.mavoSourceUrl;
     states.delete(element);
   }
 
@@ -248,9 +262,10 @@
         // Cards, list photos and thumbnails are drawn at the size shown; the gallery stays full size.
         const mapPhoto = options?.fit && element.closest?.('.mavo-area-photo,.mavo-map-preview-photo');
         const side = kind === 'background' || options?.fit ? fitted(element) : MAX_SIDE;
-        const cover = Boolean(mapPhoto && mapCovers);
+        const cover = mapCovers && (Boolean(mapPhoto) || (kind === 'background' && side <= 384)
+          || (options?.fit && side <= 320));
         // A reduced preview must never satisfy a later full-gallery request.
-        const size = cover ? Math.min(384, side) : side;
+        const size = cover ? 384 : side;
         const requested = urgent || Boolean(element.closest?.('.mavo-map-preview-photo'));
         const blob = await render(url, size, kind === 'src' && (requested || element.loading !== 'lazy'), state, cover);
         if (state.cancelled || states.get(element) !== state) return;
@@ -272,7 +287,8 @@
     if ((element.loading === 'lazy' || kind === 'background') && root.IntersectionObserver) {
       state.observer = new root.IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) start();
-      }, { rootMargin: '1200px 200px' });
+      }, { rootMargin: kind === 'background' ? '0px 60px'
+          : element.closest?.('.mavo-card-photo') ? (MAX_ACTIVE === 3 ? '0px' : root.innerWidth <= 600 && !root.scrollY ? '32px 0px' : '240px 0px') : '1200px 200px' });
       state.observer.observe(element);
     } else start();
   }
@@ -348,7 +364,7 @@
     setBackground: (element, url) => assign(element, url, 'background'),
     setPoster: (video, url) => assign(video, url, 'poster'),
     // Warm the cache for a photo the visitor is likely to open next.
-    prefetch: url => { if (enabled && url) render(url).catch(() => {}); },
+    prefetch: url => { if (enabled && url && MAX_ACTIVE > 3 && !doc.hidden) render(url).catch(() => {}); },
     // Start a waiting (lazy) photo now, before it comes near the screen.
     warm: (element, urgent = false) => { states.get(element)?.start?.(urgent); },
     // Only the lead photo of a visible group. Use the normal branded render and the

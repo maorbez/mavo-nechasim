@@ -51,3 +51,12 @@ test('comparison can include every current property without an arbitrary three-i
  state.update(rows.filter(p=>p.id<=4));assert.deepEqual(state.selectedRows().map(p=>p.id),[1,2,3,4]);
  state.clear();assert.deepEqual(state.selectedRows(),[]);
 });
+
+test('commercial per-meter and short-stay rates survive an accompanying numeric price',()=>{
+ const priced=label=>priceMarkup(mapDbRow({id:71,type:'commercial-rent',price:'80',price_label:label}));
+ assert.match(priced('80 למ״ר לחודש'),/80 למ״ר לחודש/);
+ for(const unit of ['ליום','ללילה','לשבוע','לשנה']){
+  const markup=priced('80 '+unit);
+  assert.ok(markup.includes(unit));assert.doesNotMatch(markup,/לחודש/);
+ }
+});

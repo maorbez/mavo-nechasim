@@ -316,3 +316,24 @@ test('a visitor opening a group can start a lazy cover ahead of six waiting card
  assert.equal(f.pending.at(-1).fetchPriority,'high');
  assert.ok(!f.pending.some(p=>p.url==='6.jpg'));
 });
+
+test('gallery thumbnails and small card share one preview without downscaling the full view',async()=>{
+ const f=fixture(), url='https://media.mavorealestate.com/property-42/revision-1/00-'+'a'.repeat(64)+'.webp';
+ const preview=url.replace('/property-','/map-cover/property-');
+ f.api.enableMapCovers(true);
+ const thumb={...f.element(),clientWidth:60},card={...f.element(),clientWidth:300};
+ f.api.setBackground(thumb,url);f.api.setSource(card,url,{fit:true});
+ assert.deepEqual(f.pending.map(r=>r.url),[preview,'/assets/brand/photo-badge-v5.png']);
+ f.resolve(preview);f.resolve('/assets/brand/photo-badge-v5.png');await f.flush();
+ assert.equal(card.dataset.mavoPhoto,'ready');assert.match(thumb.style.backgroundImage,/blob:/);
+ f.api.dispose(thumb);assert.equal(thumb.dataset.mavoSourceUrl,undefined);
+ const full=f.element();f.api.setSource(full,url);f.resolve(url);await f.flush();
+ assert.equal(f.draws.at(-2)[3],1280);
+});
+test('retina cards keep originals even when thumbnail delivery is enabled',()=>{
+ const f=fixture('/',{devicePixelRatio:2});
+ f.api.enableMapCovers(true);
+ const url='https://media.mavorealestate.com/property-42/revision-1/00-'+'a'.repeat(64)+'.webp';
+ f.api.setSource({...f.element(),clientWidth:280},url,{fit:true});
+ assert.equal(f.pending[0].url,url);
+});

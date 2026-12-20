@@ -1,5 +1,6 @@
 /* MAVO palette and identity. Layout remains owned by the existing site stylesheet. */
-@font-face{font-family:Heebo;src:url('assets/brand/Heebo.woff2') format('woff2'),url('assets/brand/Heebo.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:Heebo;src:url('assets/brand/Heebo.woff2') format('woff2'),url('assets/brand/Heebo.ttf') format('truetype');font-weight:100 900;font-display:swap;unicode-range:U+00A1-00A8,U+00AA-00AD,U+00AF-00B1,U+00B3-00B6,U+00B8-00D6,U+00D8-00E6,U+00E8-00F0,U+00F2-00F6,U+00F8-03FF,U+1E00-1EFF,U+2070-2089,U+20AC,U+2122,U+2212,U+2215,U+FB01}
+@font-face{font-family:Heebo;src:url('assets/brand/Heebo-core.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0000-007F,U+00A0,U+0590-05FF,U+2000-206F,U+20AA,U+FB1D-FB4F,U+00A9,U+00B2,U+00D7,U+00B7,U+00AE,U+00F7,U+00E7,U+00F1}
 @font-face{font-family:'Heebo Fallback';src:local('Arial Hebrew'),local('Arial'),local('Helvetica Neue');size-adjust:97%;ascent-override:102%;descent-override:32%;line-gap-override:0%}
 body{font-family:Heebo,'Heebo Fallback',sans-serif}
 :root{--blue:#7C5C1C;--blue-dark:#242424;--blue-mid:#9A762E;--gold:#C8A052;--gold-dark:#AC833B;--dark:#242424;--dark2:#2D2B27;--dark3:#3D3A34;--text:#242424;--text-muted:#6B655B;--light:#F8F3E9;--white:#F8F3E9;--green:#7C5C1C}
@@ -633,3 +634,9 @@ body[data-city] .area-intro .btn-primary{margin:0;background:#242424!important;c
   #map-section .map-amenities{gap:4px 15px}
 }
 .mavo-map-dot.map-compact{min-width:38px;width:38px;padding:0 2px;font-size:11px;direction:ltr;font-variant-numeric:tabular-nums}
+/* Keep labels and notices legible against their actual section backgrounds. */
+body[data-city] #contact .contact-form :is(label,.consent-note,.consent-note a,.form-note){color:#d4cdbf}
+.footer .footer-bottom-inner>span,.footer .footer-col>span{color:#c9bca8}
+.prop-modal .gallery-badge.rent{background:#137557}
+/* A short or empty notification must clear the right inset and shadow too. */
+.mavo-catalog-page .toast:not(.show){transform:translateX(calc(100% + 80px));pointer-events:none}

@@ -22,8 +22,8 @@
   <link rel="preconnect" href="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev" crossorigin />
   <!-- Placed before the stylesheets so the catalog request leaves at once. -->
   <link rel="preload" href="/assets/brand/photo-badge-v5.png" as="image" crossorigin>
-  <script src="public-catalog-config.js?v=20261217-view"></script>
-  <link rel="preload" href="assets/brand/Heebo.woff2" as="font" type="font/woff2" crossorigin />
+  <script data-catalog-start>(function(e){"use strict";const t="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev";e.MAVO_CATALOG_PROVIDER="cloudflare",e.MAVO_CATALOG_API_ORIGIN=t,e.MAVO_PUBLIC_MEDIA_DELIVERY_ORIGIN=t;try{if(typeof e.fetch=="function"&&e.document.hidden===!1&&e.navigator.onLine!==!1){const c=t+"/api/properties",s=e.AbortController&&new e.AbortController,n={url:c,started:Date.now()},i=()=>{n.cancelled=!0,s?.abort(),e.MAVO_EARLY_CATALOG===n&&(e.MAVO_EARLY_CATALOG=null),n.cleanup()},a=()=>{e.document.hidden&&i()};n.cleanup=()=>{e.clearTimeout?.(r),e.clearTimeout?.(l),e.document.removeEventListener?.("visibilitychange",a),e.removeEventListener?.("offline",i),e.removeEventListener?.("pagehide",i)};const l=e.setTimeout?.(i,2200),r=e.setTimeout?.(i,5e3);e.document.addEventListener?.("visibilitychange",a),e.addEventListener?.("offline",i),e.addEventListener?.("pagehide",i),n.response=e.fetch(c,{cache:"no-store",credentials:"omit",redirect:"error",headers:{Accept:"application/json"},signal:s?.signal});const d=()=>e.clearTimeout?.(l);n.response.then(d,d),e.MAVO_EARLY_CATALOG=n}}catch{}})(window);</script>
+  <link rel="preload" href="assets/brand/Heebo-core.woff2" as="font" type="font/woff2" crossorigin />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -357,14 +357,11 @@
     .region-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbbb9f;border-radius:13px;background:#f8f3e9;color:#242424;font:inherit;text-align:right;cursor:pointer;box-sizing:border-box}
     .region-picker-summary{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.5;font-size:.9rem;color:inherit}
   </style>
-<link rel="stylesheet" href="brand.css?v=20261220-pins">
+<link rel="stylesheet" href="catalog.min.css?v=d8e890c8095b">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
-<script src="/language-bridge.js?v=20261216-speed" defer></script>
-<link rel="stylesheet" href="public-photo.css?v=6" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="public-photo.css?v=6"></noscript>
-<link rel="stylesheet" href="region-drawer.css?v=20261015" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="region-drawer.css?v=20261015"></noscript>
-<link rel="stylesheet" href="catalog-ui.css?v=20261217-city">
+
 </head>
 <body class="mavo-catalog-page">
 
@@ -376,7 +373,7 @@
       בית
     </a>
     <a href="index.html" class="topbar-logo">
-      <img src="assets/brand/symbol-header-light.webp" alt="מבוא נכסים" width="40" height="32" decoding="async" style="width:40px; height:auto; border-radius:8px;">
+      <img src="assets/brand/symbol-header-light.webp" alt="" width="40" height="32" decoding="async" style="width:40px; height:auto; border-radius:8px;">
       <div class="topbar-logo-text">
         <span class="tl-main" translate="no">מבוא נכסים</span>
         <span class="tl-sub">מומחים בנדל"ן</span>
@@ -388,7 +385,7 @@
 </header>
 
 <!-- ========== PAGE ========== -->
-<section class="mavo-search-intro"><h1>הנכסים הזמינים</h1><p>מצאו את המקום הבא שלכם. חפשו, שמרו והשוו בין נכסים.</p></section>
+<section class="mavo-search-intro" aria-labelledby="searchHeading"><h1 id="searchHeading">הנכסים הזמינים</h1><p>מצאו את המקום הבא שלכם. חפשו, שמרו והשוו בין נכסים.</p></section>
 <div class="page-layout">
 
   <button class="filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filterPanel" onclick="toggleFilters()">
@@ -470,7 +467,7 @@
   <main class="results-area">
     <div id="searchSelections" class="search-selections" role="group" aria-label="מסננים פעילים"></div>
     <div class="results-toolbar">
-      <div class="results-label">נמצאו <span id="countLabel">…</span> נכסים</div>
+      <div class="results-label" role="status" aria-live="polite">נמצאו <span id="countLabel">…</span> נכסים</div>
       <select class="sort-select" id="sortSelect" aria-label="מיון הנכסים" onchange="applyFilters()">
         <option value="default">סדר הקטלוג</option>
         <option value="price-asc">מחיר: נמוך לגבוה</option>
@@ -496,14 +493,8 @@
 
 </div>
 
-<script src="catalog.js?v=20261220-pins"></script>
-<script src="public-photo.js?v=20261217-view"></script>
-<script src="public-media.js?v=4"></script>
-<script src="db.js?v=20261217-view"></script>
-<script src="catalog-ui.js?v=20261217-view"></script>
-<script src="looking-regions.js?v=20261015"></script>
-<script src="region-drawer.js?v=20261216-speed"></script>
-<script src="region-search.js?v=20261025-map3"></script>
+<script src="catalog-core.min.js?v=8ce6f51e8d09"></script>
+<script src="catalog-regions.min.js?v=52023160cd11"></script>
 <script>
 // ============================================
 // SEARCH PAGE — Mavo Nechasim
@@ -511,7 +502,7 @@
 
 const WA = '972548026123';
 
-let allProps = [], searchLoading = true;
+let allProps = [], searchLoading = true, searchUnavailable = false;
 let activeType = 'all';
 let searchRegions=new URLSearchParams(window.location.search).has('regions')||new URLSearchParams(window.location.search).has('city')||new URLSearchParams(window.location.search).has('hood')?{invalid:true,locations:[]}:{locations:[]};
 let searchRegionCatalog=null,searchRegionDrawer=null,searchRegionPromise=null,searchHydrating=true;
@@ -522,7 +513,7 @@ async function loadData() {
   const session=window.getMavoCatalogSession();session.subscribe(updateSearchCatalog);
   await session.refresh();
 }
-function updateSearchCatalog(result){allProps=result.properties;window.MavoCatalogUI?.update(allProps);searchLoading=!!result.loading;buildFilters();applyFilters();}
+function updateSearchCatalog(result){allProps=result.properties;window.MavoCatalogUI?.update(allProps);searchLoading=!!result.loading;searchUnavailable=!!result.degraded&&!searchLoading;buildFilters();applyFilters();}
 
 // One canonical selection is shared by the map, list and result filters.
 function buildFilters(){
@@ -534,8 +525,8 @@ async function ensureSearchRegionDrawer(){
  if(searchRegionDrawer)return searchRegionDrawer;
  if(!searchRegionPromise)searchRegionPromise=(async()=>{
   const drawer=await MavoRegionDrawer.create({onChange(value){
-   if(searchHydrating)return;searchRegions=value;buildFilters();applyFilters();
-   const url=new URL(window.location.href);MavoRegionSearch.writeParams(url.searchParams,value);history.replaceState(null,'',url.pathname+url.search+url.hash);
+   if(searchHydrating)return;
+   searchRegions=value;buildFilters();applyFilters();
   }});
   searchRegionCatalog=drawer.catalog;
   searchRegions=MavoRegionSearch.readParams(new URLSearchParams(window.location.search),searchRegionCatalog);
@@ -549,16 +540,42 @@ async function ensureSearchRegionDrawer(){
 }
 async function openSearchRegions(){try{const drawer=await ensureSearchRegionDrawer();drawer.open();}catch{document.getElementById('searchRegionSummary').textContent='לא ניתן לטעון אזורים כרגע. לחצו כדי לנסות שוב.';}}
 
+// Keep the current search in the URL, including when changing language or reloading.
+// Rapid typing can hit Safari's history rate limit. Keep filtering responsive
+// and retry only the most recent URL after input settles.
+let filterRetry;
+function storeFilters(retry=false){
+  if(!window.history?.replaceState || !window.location.href)return;
+  const url=new URL(window.location.href);
+  if(!searchRegions.invalid)MavoRegionSearch.writeParams(url.searchParams,searchRegions);
+  const field=id=>document.getElementById(id);
+  const values={type:activeType,rooms:activeRooms,q:window.__q?.trim(),sort:field('sortSelect').value,
+    priceMin:field('priceMin').value,priceMax:field('priceMax').value};
+  for(const id of ['amElevator','amParking','amShelter'])values[id]=field(id).checked?'1':'';
+  for(const [key,v] of Object.entries(values)){
+    if(!v||((key==='type'||key==='rooms')&&v==='all')||(key==='sort'&&v==='default'))url.searchParams.delete(key);
+    else url.searchParams.set(key,v);
+  }
+  clearTimeout(filterRetry);
+  if(url.href===location.href)return;
+  try{history.replaceState(history.state,'',url);}
+  catch{if(!retry)filterRetry=setTimeout(()=>storeFilters(true),500);}
+
+}
+function setChoice(selector,btn) {
+  document.querySelectorAll(selector).forEach(b=>{
+    b.classList.toggle('active',b===btn);
+    b.setAttribute('aria-pressed',String(b===btn));
+  });
+}
 function setType(btn) {
-  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  setChoice('.type-btn',btn);
   activeType = btn.dataset.type;
   applyFilters();
 }
 
 function setRooms(btn) {
-  document.querySelectorAll('.room-pill').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  setChoice('.room-pill',btn);
   activeRooms = btn.dataset.rooms;
   applyFilters();
 }
@@ -574,59 +591,70 @@ function toggleFilters() {
 function resetAll() {
   window.MavoCatalogUI?.resetSaved();
   activeType = 'all'; activeRooms = 'all';searchRegions={locations:[]};searchRegionDrawer?.clear();
-  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-  document.querySelector('.type-btn[data-type="all"]').classList.add('active');
-  document.querySelectorAll('.room-pill').forEach(b => b.classList.remove('active'));
-  document.querySelector('.room-pill[data-rooms="all"]').classList.add('active');
+  setChoice('.type-btn',document.querySelector('.type-btn[data-type="all"]'));
+  setChoice('.room-pill',document.querySelector('.room-pill[data-rooms="all"]'));
   document.getElementById('priceMin').value = '';
   document.getElementById('priceMax').value = '';
   ['amElevator','amShelter','amParking'].forEach(id => { const el=document.getElementById(id); if(el) el.checked=false; });
   window.__q = '';
   const query=document.getElementById('queryInput');if(query)query.value='';
-  history.replaceState(null,'',location.pathname);
+  document.getElementById('sortSelect').value='default';
   buildFilters();
   applyFilters();
 }
 
 // ---- Filtering + sorting ----
 function applyFilters() {
-  const priceMin = parseInt(document.getElementById('priceMin').value.replace(/[^0-9]/g,'')) || 0;
-  const priceMax = parseInt(document.getElementById('priceMax').value.replace(/[^0-9]/g,'')) || Infinity;
+  storeFilters();
+  const priceMin = bound('priceMin',0);
+  const priceMax = bound('priceMax',Infinity);
   const sort = document.getElementById('sortSelect').value;
+  const elevator=document.getElementById('amElevator')?.checked;
+  const shelter=document.getElementById('amShelter')?.checked;
+  const parking=document.getElementById('amParking')?.checked;
 
   let results = allProps.filter(p => {
     if(window.MavoCatalogUI&&!window.MavoCatalogUI.matches(p))return false;
-    const pNum = parseInt(String(p.price||'').replace(/[^0-9]/g,'')) || 0;
-    const {city,hood}=MavoCatalog.location(p);
+    const pNum=numPrice(p);
 
     if (!MavoCatalog.matchesType(p, activeType)) return false;
     if (!MavoRegionSearch.matches(p,searchRegions,searchRegionCatalog)) return false;
-    if (pNum < priceMin || pNum > priceMax) return false;
-    if (document.getElementById('amElevator')?.checked && !p.hasElevator) return false;
-    if (document.getElementById('amShelter')?.checked && !p.hasShelter) return false;
-    if (document.getElementById('amParking')?.checked && !p.hasParking) return false;
+    if(pNum===null?(priceMin>0||priceMax!==Infinity):(pNum<priceMin||pNum>priceMax))return false;
+    if (elevator && !p.hasElevator) return false;
+    if (shelter && !p.hasShelter) return false;
+    if (parking && !p.hasParking) return false;
     if (window.__q) {
       if (!MavoCatalog.matchesQuery(p,window.__q)) return false;
     }
     if (activeRooms !== 'all') {
       const r = parseFloat(activeRooms);
-      if (activeRooms === '5') { if ((p.rooms || 0) < 5) return false; }
-      else if ((p.rooms || 0) !== r) return false;
+      if (activeRooms === '5') { if (!(Number(p.rooms) >= 5)) return false; }
+      else if (Number(p.rooms) !== r) return false;
     }
     return true;
   });
 
   // Sort
   if (sort === 'default') results.sort((a,b) => b.id-a.id);
-  if (sort === 'price-asc')   results.sort((a,b) => numPrice(a) - numPrice(b));
-  if (sort === 'price-desc')  results.sort((a,b) => numPrice(b) - numPrice(a));
+  if (sort === 'price-asc'||sort === 'price-desc')results.sort((a,b)=>{
+    const x=numPrice(a),y=numPrice(b);
+    if(x===null||y===null)return Number(x===null)-Number(y===null);
+    return sort==='price-asc'?x-y:y-x;
+  });
   if (sort === 'rooms-desc')  results.sort((a,b) => (b.rooms||0) - (a.rooms||0));
   if (sort === 'sqm-desc')    results.sort((a,b) => (b.sqm||0) - (a.sqm||0));
 
   renderResults(results);
 }
 
-function numPrice(p) { return parseInt(String(p.price||'0').replace(/[^0-9]/g,'')) || 0; }
+function numPrice(p) {
+  const clean=String(p.price||'').replace(/[,₪\s]/g,'');
+  return /^\d+(?:\.\d+)?$/.test(clean)&&Number(clean)>0?Number(clean):null;
+}
+function bound(id,empty){
+  const raw=document.getElementById(id).value.trim();
+  return raw && Number.isFinite(Number(raw)) && Number(raw)>=0?Number(raw):empty;
+}
 
 // XSS-safe escaping for any DB-sourced field injected into innerHTML
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -649,8 +677,8 @@ function showSelections() {
     });
   }
   for (const [id,label] of [['priceMin','מ־'],['priceMax','עד ']]) {
-    const price = Number(field(id).value.replace(/[^0-9]/g,''));
-    if (price) add(label+price.toLocaleString('he-IL')+' ₪', [id], () => { field(id).value = ''; });
+    const price = bound(id,null);
+    if (price!==null) add(label+price.toLocaleString('he-IL')+' ₪', [id], () => { field(id).value = ''; });
   }
   for (const id of ['amParking','amElevator','amShelter']) {
     const input = field(id);
@@ -666,9 +694,6 @@ function showSelections() {
     button.setAttribute('aria-label','הסרת סינון '+label);
     button.textContent = label;
     button.onclick = () => {
-      const url = new URL(location.href);
-      keys.forEach(key => url.searchParams.delete(key));
-      history.replaceState(null, '', url);
       clear();
       applyFilters();
       (list.children[index] || list.lastElementChild || (field('filterToggle').offsetWidth ? field('filterToggle') : field('queryInput'))).focus({preventScroll:true});
@@ -682,22 +707,34 @@ function renderResults(props) {
   const grid = document.getElementById('resultsGrid');
   window.MavoCatalogUI?.toolbar(document.querySelector('.results-toolbar'),applyFilters);
   const count = props.length;
-  const loading = count === 0 && searchLoading;
+  const loading = count === 0 && (searchLoading||Boolean(searchRegionPromise&&searchHydrating));
   showSelections();
   document.getElementById('showResults').textContent = loading ? 'טוענים נכסים…' : count === 1 ? 'הצגת נכס אחד' : count ? 'הצגת '+count+' נכסים' : 'אין תוצאות לסינון הזה';
   document.getElementById("searchRequestCta").classList.toggle("no-results", count === 0 && !loading);
   document.getElementById('resultCount').textContent = loading ? '…' : count;
   document.getElementById('countLabel').textContent = loading ? '…' : count;
 
+  if (searchUnavailable) {
+    grid.removeAttribute('aria-busy');
+    grid.replaceChildren();
+    document.getElementById('searchRequestCta').classList.remove('no-results');
+    document.getElementById('resultCount').textContent=document.getElementById('countLabel').textContent='—';
+    document.getElementById('showResults').textContent='הקטלוג אינו זמין כרגע';
+    return;
+  }
   if (loading) {
     grid.setAttribute('aria-busy', 'true');
     if (!grid.querySelector('.mavo-skeleton-card')) {
-      grid.innerHTML = '<div class="mavo-skeleton-card" role="status" aria-label="טוענים נכסים…"><div class="mavo-skeleton-media"></div><div class="mavo-skeleton-body"><div class="mavo-skeleton-line lg"></div><div class="mavo-skeleton-line md"></div><div class="mavo-skeleton-line sm"></div></div></div>'.repeat(6);
+      grid.innerHTML = '<div class="mavo-skeleton-card" aria-hidden="true"><div class="mavo-skeleton-media"></div><div class="mavo-skeleton-body"><div class="mavo-skeleton-line lg"></div><div class="mavo-skeleton-line md"></div><div class="mavo-skeleton-line sm"></div></div></div>'.repeat(6);
     }
     return;
   }
   grid.removeAttribute('aria-busy');
   if (count === 0) {
+    if(searchRegions.invalid){
+      grid.innerHTML='<div class="empty-state" role="status">בחירת האזור טרם נטענה או שאינה זמינה. נסו לבחור אזור מחדש.</div>';
+      return;
+    }
     grid.innerHTML = `
       <div class="empty-state">
         <div class="empty-icon">🔍</div>
@@ -707,58 +744,7 @@ function renderResults(props) {
     return;
   }
 
-  if(window.MavoCatalogUI){window.MavoCatalogUI.render(grid,props,{search:true,open:p=>openProp(p.id)});return;}
-
-  const typeLabel = {sale:'למכירה', rent:'להשכרה', 'commercial-sale':'מסחרי למכירה', 'commercial-rent':'מסחרי להשכרה'};
-  grid.innerHTML = props.map(p => {
-    const featureTags = [];
-    if (hasDisplayValue(p.rooms)) featureTags.push(`<span class="res-tag">🛏 ${esc(p.rooms)} חד'</span>`);
-    if (hasDisplayValue(p.baths)) featureTags.push(`<span class="res-tag">🚿 ${esc(p.baths)} אמב'</span>`);
-    if (hasDisplayValue(p.balconySqm)) featureTags.push(`<span class="res-tag">☀️ ${esc(p.balconySqm)} מ״ר מרפסות</span>`);
-    if (hasDisplayValue(p.sqm)) featureTags.push(`<span class="res-tag">📐 ${esc(p.sqm)} מ"ר</span>`);
-    if (hasDisplayValue(p.extra)) featureTags.push(`<span class="res-tag">✅ ${esc(p.extra)}</span>`);
-    const featLine = featureTags.join('');
-    const ag = p.agent || {};
-    const pid = Number(p.id) || 0;
-    const waMsg = encodeURIComponent(`שלום, אני מעוניין בנכס: ${p.title} — ${MavoCatalog.locationLabel(p)}`+(MavoMedia.resolve(p).mode==='explicit'?'\n'+MavoMedia.shareUrl(p):''));
-    return `
-      <div class="res-card" onclick="openProp(${pid})" tabindex="0" role="link" onkeydown="if(event.target===this && event.key==='Enter')openProp(${pid})">
-        <div class="res-img" data-property-media="${pid}" style="background:${esc(p.bg)};position:relative;overflow:hidden">
-          <div class="res-emoji">${esc(p.emoji||'🏠')}</div>
-          <div class="res-badge ${esc(p.type)}">${typeLabel[p.type]||''}</div>
-          <div class="res-avail"></div>
-        </div>
-        <div class="res-body">
-          <div class="res-price">${esc(p.priceLabel||('₪ '+p.price))}</div>
-          <div class="res-title">${esc(p.title)}</div>
-          <div class="res-loc">
-            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            ${esc(MavoCatalog.locationLabel(p))}
-          </div>
-          <div class="res-tags">${featLine}</div>
-          <div class="res-footer">
-            <div class="res-agent">
-              <div class="res-avatar" style="background:${esc(ag.color||'#1565C0')}">${esc(ag.init||'ג')}</div>
-              ${esc(ag.name||'סוכן')}
-            </div>
-            <div class="res-actions">
-              <a href="https://wa.me/${WA}?text=${waMsg}" class="res-wa" target="_blank" onclick="event.stopPropagation()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-                וואטסאפ
-              </a>
-              <a href="index.html?prop=${pid}" class="res-detail" onclick="event.stopPropagation()">פרטים</a>
-            </div>
-          </div>
-        </div>
-      </div>`;
-  }).join('');
-  const byId=new Map(props.map(p=>[String(p.id),p]));
-  grid.querySelectorAll('[data-property-media]').forEach(host=>{
-    const property=byId.get(host.dataset.propertyMedia);if(!property)return;
-    const media=MavoMedia.resolve(property),image=MavoMedia.mountStill(host,media,{alt:property.title||'תמונת הנכס'});
-    if(image){image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0';host.insertBefore(image,host.firstChild);}
-    if(media.mode==='explicit'&&media.cover?.type==='video'){const badge=document.createElement('span');badge.className='prop-video-badge';badge.textContent='▶ סרטון';host.appendChild(badge);}
-  });
+  window.MavoCatalogUI.render(grid,props,{search:true,open:p=>openProp(p.id)});
 }
 
 function openProp(id) {
@@ -770,18 +756,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Prefill from URL params (e.g. ?city=תל אביב&type=sale)
   const p = new URLSearchParams(window.location.search);
   if (p.get('q')) { window.__q = p.get('q'); document.getElementById('queryInput').value=window.__q; }
-  if (p.get('priceMax')) { document.getElementById('priceMax').value = p.get('priceMax'); applyFilters(); }
-  if (p.get('priceMin')) { document.getElementById('priceMin').value = p.get('priceMin'); applyFilters(); }
-  if (p.get('type')) {
-    const btn = [...document.querySelectorAll('.type-btn')].find(b=>b.dataset.type===p.get('type'));
-    if (btn) setType(btn);
+  for(const id of ['priceMin','priceMax']){
+    const value=p.get(id)?.replace(/,/g,'');
+    if(value && /^\d+(?:\.\d+)?$/.test(value))document.getElementById(id).value=value;
   }
-  if (p.get('rooms')) {
-    const btn = [...document.querySelectorAll('.room-pill')].find(b=>b.dataset.rooms===p.get('rooms'));
-    if (btn) setRooms(btn);
+  for(const id of ['amParking','amElevator','amShelter'])document.getElementById(id).checked=p.get(id)==='1';
+  const sort=document.getElementById('sortSelect');
+  if([...sort.options].some(o=>o.value===p.get('sort')))sort.value=p.get('sort');
+  for(const [selector,key] of [['.type-btn','type'],['.room-pill','rooms']]){
+    const buttons=[...document.querySelectorAll(selector)];
+    const btn=buttons.find(b=>b.dataset[key]===p.get(key))||buttons[0];
+    setChoice(selector,btn);
+    if(key==='type')activeType=btn.dataset.type;
+    else activeRooms=btn.dataset.rooms;
   }
-  await Promise.all([loadData(),searchRegions.invalid && ensureSearchRegionDrawer().catch(()=>{})]);
-  applyFilters();
+  if(searchRegions.invalid)ensureSearchRegionDrawer().catch(()=>applyFilters());
+  await loadData();
 });
 </script>
 </body>

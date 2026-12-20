@@ -14,15 +14,14 @@
   <!-- The catalog and its photos come from this origin; opening the connection early saves a round trip. -->
   <link rel="preconnect" href="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev" crossorigin />
   <!-- Placed before the stylesheets so the catalog request leaves at once. -->
-  <script src="public-catalog-config.js?v=20261217-view"></script>
-  <link rel="preload" href="assets/brand/Heebo.woff2" as="font" type="font/woff2" crossorigin />
+  <script data-catalog-start>(function(e){"use strict";const t="https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev";e.MAVO_CATALOG_PROVIDER="cloudflare",e.MAVO_CATALOG_API_ORIGIN=t,e.MAVO_PUBLIC_MEDIA_DELIVERY_ORIGIN=t;try{if(typeof e.fetch=="function"&&e.document.hidden===!1&&e.navigator.onLine!==!1){const c=t+"/api/properties",s=e.AbortController&&new e.AbortController,n={url:c,started:Date.now()},i=()=>{n.cancelled=!0,s?.abort(),e.MAVO_EARLY_CATALOG===n&&(e.MAVO_EARLY_CATALOG=null),n.cleanup()},a=()=>{e.document.hidden&&i()};n.cleanup=()=>{e.clearTimeout?.(r),e.clearTimeout?.(l),e.document.removeEventListener?.("visibilitychange",a),e.removeEventListener?.("offline",i),e.removeEventListener?.("pagehide",i)};const l=e.setTimeout?.(i,2200),r=e.setTimeout?.(i,5e3);e.document.addEventListener?.("visibilitychange",a),e.addEventListener?.("offline",i),e.addEventListener?.("pagehide",i),n.response=e.fetch(c,{cache:"no-store",credentials:"omit",redirect:"error",headers:{Accept:"application/json"},signal:s?.signal});const d=()=>e.clearTimeout?.(l);n.response.then(d,d),e.MAVO_EARLY_CATALOG=n}}catch{}})(window);</script>
+  <link rel="preload" href="assets/brand/Heebo-core.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/brand/mavo-skyline-cream-sm.webp" as="image" type="image/webp" media="(max-width: 768px)" fetchpriority="high" />
   <link rel="preload" href="assets/brand/mavo-skyline-cream.webp" as="image" type="image/webp" media="(min-width: 769px)" fetchpriority="high" />
   <link rel="stylesheet" href="style.min.css?v=76" />
-  <!-- Map styles wait with media="print" and the map libraries load from map-loader.js when a map is near the screen. -->
-  <link rel="stylesheet" href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
-  <link rel="stylesheet" href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
-  <script src="map-loader.js?v=20261217-view" defer></script>
+  <!-- Map styles wait without an href and the map libraries load from map-loader.js when a map is near the screen. -->
+  <link rel="stylesheet" data-href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
+  <link rel="stylesheet" data-href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
   <style>
     :root { --accent:#1e40af; --accent-dark:#1e3a8a; --accent-light:#eff6ff; }
     .section-tag { background:var(--accent-light); color:var(--accent-dark); }
@@ -53,12 +52,11 @@
     .shape-2 { background: #10b981; opacity:.12; }
     .shape-3 { background: #60a5fa; opacity:.18; }
   </style>
-<link rel="stylesheet" href="brand.css?v=20261220-pins">
+<link rel="stylesheet" href="catalog.min.css?v=d8e890c8095b">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
-<link rel="stylesheet" href="public-photo.css?v=6" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="public-photo.css?v=6"></noscript>
-<link rel="stylesheet" href="catalog-ui.css?v=20261217-city" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="catalog-ui.css?v=20261217-city"></noscript>
+
 </head>
 <body class="mavo-catalog-page" style="--area-color:#CED7CA" data-hood="הצפון הישן" data-city="תל אביב">
 
@@ -66,7 +64,7 @@
 <header class="navbar" id="navbar">
   <div class="container nav-inner">
     <a href="index.html" class="logo">
-      <img src="assets/brand/symbol-transparent.svg" class="logo-img brand-symbol-dark" alt="מבוא נכסים" width="60" height="48" decoding="async" style="width:52px;height:auto;border-radius:12px;"><img src="assets/brand/symbol-header-light.webp" class="logo-img brand-symbol-light" alt="" aria-hidden="true" width="60" height="48" loading="lazy" decoding="async" style="width:52px;height:auto;border-radius:12px;">
+      <img src="assets/brand/symbol-transparent.svg" class="logo-img brand-symbol-dark" alt="" width="60" height="48" decoding="async" style="width:52px;height:auto;border-radius:12px;"><img src="assets/brand/symbol-header-light.webp" class="logo-img brand-symbol-light" alt="" aria-hidden="true" width="60" height="48" loading="lazy" decoding="async" style="width:52px;height:auto;border-radius:12px;">
       <img src="assets/brand/symbol-transparent-gold.svg" class="logo-img brand-symbol-gold" alt="" aria-hidden="true" width="60" height="48" loading="lazy" decoding="async"><div class="logo-text"><span class="logo-main" translate="no">מבוא נכסים</span><span class="logo-sub">מומחים בנדל"ן</span></div>
     </a>
     <nav class="nav-links">
@@ -74,7 +72,7 @@
     </nav>
     <div class="nav-right" style="display:flex;align-items:center;gap:12px;">
       <div id="google_translate_element" style="position:absolute;opacity:0;z-index:-1;pointer-events:none;" translate="no"></div>
-      <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="תפריט ניווט" aria-expanded="false"><span></span><span></span><span></span></button>
+      <button class="hamburger" id="hamburger" aria-controls="mobileMenu" onclick="toggleMenu()" aria-label="תפריט ניווט" aria-expanded="false"><span></span><span></span><span></span></button>
       <div class="nav-actions">
         <a href="tel:0548026123" class="btn-phone" translate="no">054-802-6123</a>
         <button class="btn-primary" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">פרסם נכס</button>
@@ -91,6 +89,7 @@
 </header>
 
 <!-- HERO -->
+<main>
 <section class="hero">
   <div class="hero-bg">
     <div class="hero-overlay"></div>
@@ -123,7 +122,7 @@
       <p class="section-desc">דירות פרמיום למכירה ולהשכרה בהצפון הישן</p>
     </div>
 
-    <div class="filter-bar"><button class="filter-btn active" onclick="filterProps(this,'all')">הכל</button><button class="filter-btn" onclick="filterProps(this,'sale')">למכירה</button><button class="filter-btn" onclick="filterProps(this,'rent')">להשכרה</button><a class="filter-btn" href="search.html?city=%D7%AA%D7%9C+%D7%90%D7%91%D7%99%D7%91&hood=%D7%94%D7%A6%D7%A4%D7%95%D7%9F+%D7%94%D7%99%D7%A9%D7%9F">כל הסינונים באזור ←</a></div>
+    <div class="filter-bar"><button class="filter-btn active" aria-pressed="true" onclick="filterProps(this,'all')">הכל</button><button class="filter-btn" aria-pressed="false" onclick="filterProps(this,'sale')">למכירה</button><button class="filter-btn" aria-pressed="false" onclick="filterProps(this,'rent')">להשכרה</button><a class="filter-btn" href="search.html?city=%D7%AA%D7%9C+%D7%90%D7%91%D7%99%D7%91&hood=%D7%94%D7%A6%D7%A4%D7%95%D7%9F+%D7%94%D7%99%D7%A9%D7%9F">כל הסינונים באזור ←</a></div>
     <div class="properties-grid" id="propertiesGrid"></div>
     <p id="catalogEmpty" class="catalog-empty" hidden>אין כרגע נכסים שמתאימים לבחירה באזור הזה. אפשר לשנות את סוג העסקה או <a href="search.html">לחפש באזור אחר</a>.</p>
   </div>
@@ -153,7 +152,7 @@
         </div>
       </div>
       <div class="map-wrapper">
-        <h3 class="hood-map-title">נכסי האזור על המפה</h3><div class="map-kind-legend" aria-label="מקרא סוגי נכסים"><span><i class="map-residential"></i>מגורים</span><span><i class="map-commercial"></i>מסחרי</span></div><div id="hoodMap" aria-label="מפת נכסי האזור"></div>
+        <h3 class="hood-map-title">נכסי האזור על המפה</h3><div class="map-kind-legend" role="group" aria-label="מקרא סוגי נכסים"><span><i class="map-residential"></i>מגורים</span><span><i class="map-commercial"></i>מסחרי</span></div><div id="hoodMap" role="region" aria-label="מפת נכסי האזור"></div>
         <div id="hoodMapCount" style="text-align:center;font-size:.82rem;color:#64748b;margin-top:8px;font-weight:600;"></div>
       </div>
     </div>
@@ -168,7 +167,6 @@
 </div>
 
 <!-- ========== NEIGHBORHOOD PHOTO ========== -->
-
 
 <!-- FAQ -->
 <section class="section">
@@ -192,8 +190,8 @@
 </section>
 
 <!-- ========== PROPERTY MODAL ========== -->
-<div class="prop-modal-overlay" id="propModalOverlay" onclick="closeModal(event)">
-  <div class="prop-modal" id="propModal">
+<div class="prop-modal-overlay" id="propModalOverlay" inert aria-hidden="true" onclick="closeModal(event)">
+  <div class="prop-modal" id="propModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <button type="button" class="modal-close" aria-label="סגירת פרטי הנכס" onclick="closeModalBtn()">✕</button>
     <div class="modal-gallery" id="modalGallery">
       <div class="gallery-main" id="galleryMain"></div>
@@ -219,11 +217,11 @@
           <p class="modal-form-sub" id="modalFormSub"></p>
           <form onsubmit="submitModalForm(event)">
             <input type="text" name="_honey" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
-            <div class="mform-group"><input type="text" name="name" placeholder="שם מלא *" required /></div>
+            <div class="mform-group"><input type="text" name="name" aria-label="שם מלא (חובה)" autocomplete="name" placeholder="שם מלא *" required /></div>
             <div class="mform-group"><input type="tel" aria-label="טלפון (חובה)" aria-required="true" maxlength="32" dir="ltr" autocomplete="tel" inputmode="tel" name="phone" placeholder="טלפון *" required /></div>
-            <div class="mform-group"><input type="email" name="email" placeholder="אימייל" /></div>
-            <div class="mform-group"><select name="interest"><option>מעוניין לשמוע פרטים</option><option>רוצה לקבוע ביקור</option><option>שאלה על הנכס</option><option>הצעת מחיר</option></select></div>
-            <div class="mform-group"><textarea name="message" rows="3" placeholder="הודעה נוספת..."></textarea></div>
+            <div class="mform-group"><input type="email" name="email" autocomplete="email" aria-label="אימייל" placeholder="אימייל" /></div>
+            <div class="mform-group"><select name="interest" aria-label="נושא הפנייה על הנכס"><option>מעוניין לשמוע פרטים</option><option>רוצה לקבוע ביקור</option><option>שאלה על הנכס</option><option>הצעת מחיר</option></select></div>
+            <div class="mform-group"><textarea name="message" aria-label="הודעה נוספת" rows="3" placeholder="הודעה נוספת..."></textarea></div>
             <div class="mform-group form-consent">
               <label class="consent-label"><input type="checkbox" name="marketingConsent" required /><span><strong>אני מאשר/ת</strong> שמבוא נכסים תיצור עמי קשר ותשלח לי הודעות בנוגע לפנייה זו. *</span></label>
               <p class="consent-note">בלחיצה על שליחה אתה מאשר/ת את <a href="privacy.html" target="_blank">מדיניות הפרטיות</a>.</p>
@@ -238,14 +236,15 @@
 </div>
 
 <!-- FOOTER -->
+</main>
 <footer class="footer">
   <div class="container footer-inner">
     <div class="footer-brand"><div class="logo"><img src="assets/brand/symbol-transparent.svg" class="logo-img brand-symbol-dark small" alt="מבוא נכסים" width="60" height="48" loading="lazy" decoding="async"><img src="assets/brand/symbol-header-light.webp" class="logo-img brand-symbol-light small" alt="" aria-hidden="true" width="60" height="48" loading="lazy" decoding="async"><img src="assets/brand/symbol-transparent-gold.svg" class="logo-img brand-symbol-gold" alt="" aria-hidden="true" width="60" height="48" loading="lazy" decoding="async"><div class="logo-text"><span class="logo-main" translate="no">מבוא נכסים</span><span class="logo-sub">מומחים בנדל"ן</span></div></div><p class="footer-tagline">מבוא נכסים — תיווך דירות למכירה ולהשכרה.</p></div>
     <div class="footer-links">
-      <div class="footer-col"><h4>שכונות</h4><a href="neve-tzedek.html">נווה צדק</a><a href="florentin.html">פלורנטין</a><a href="lev-hair.html">לב העיר</a><a href="north-tel-aviv.html">הצפון הישן</a><a href="kerem-hateimanim.html">כרם התימנים</a><a href="bat-yam.html">בת ים</a></div>
-      <div class="footer-col"><h4>שירותים</h4><a href="index.html#services">הערכת שווי חינם</a><a href="index.html#services">שיווק נכסים</a><a href="index.html#services">ייעוץ השקעות</a><a href="index.html#services">נדל"ן יוקרה</a></div>
-      <div class="footer-col"><h4>ניווט</h4><a href="index.html">עמוד הבית</a><a href="index.html#about">אודות</a><a href="#contact">צור קשר</a></div>
-      <div class="footer-col"><h4>יצירת קשר</h4><a href="tel:0548026123" translate="no">054-802-6123</a><a href="mailto:mavorealestate@gmail.com">mavorealestate@gmail.com</a><span>תל אביב ובת ים</span></div>
+      <div class="footer-col"><h4 aria-level="2">שכונות</h4><a href="neve-tzedek.html">נווה צדק</a><a href="florentin.html">פלורנטין</a><a href="lev-hair.html">לב העיר</a><a href="north-tel-aviv.html">הצפון הישן</a><a href="kerem-hateimanim.html">כרם התימנים</a><a href="bat-yam.html">בת ים</a></div>
+      <div class="footer-col"><h4 aria-level="2">שירותים</h4><a href="index.html#services">הערכת שווי חינם</a><a href="index.html#services">שיווק נכסים</a><a href="index.html#services">ייעוץ השקעות</a><a href="index.html#services">נדל"ן יוקרה</a></div>
+      <div class="footer-col"><h4 aria-level="2">ניווט</h4><a href="index.html">עמוד הבית</a><a href="index.html#about">אודות</a><a href="#contact">צור קשר</a></div>
+      <div class="footer-col"><h4 aria-level="2">יצירת קשר</h4><a href="tel:0548026123" translate="no">054-802-6123</a><a href="mailto:mavorealestate@gmail.com">mavorealestate@gmail.com</a><span>תל אביב ובת ים</span></div>
     </div>
   </div>
   <div class="footer-bottom"><div class="container footer-bottom-inner"><span>© 2024 מבוא נכסים. כל הזכויות שמורות.</span><div class="footer-legal"><a href="privacy.html">מדיניות פרטיות</a><a href="#">תנאי שימוש</a><a href="accessibility.html">נגישות</a></div></div></div>
@@ -253,47 +252,42 @@
 
 <!-- Accessibility Widget -->
 <div class="a11y-widget" id="a11yWidget" role="region" aria-label="תפריט נגישות">
-  <button class="a11y-toggle" id="a11yToggle" title="נגישות" aria-label="פתיחת תפריט נגישות" aria-expanded="false" aria-controls="a11yMenu" aria-haspopup="menu"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="6.7" r="1.3" fill="currentColor" stroke="none"/><path d="m6.6 9.5 5.4 1 5.4-1m-5.4 1v2.6m-2.8 4.8 2.8-4.8 2.8 4.8"/></svg></button>
-  <div class="a11y-menu" id="a11yMenu" role="menu" aria-hidden="true">
+  <button class="a11y-toggle" id="a11yToggle" title="נגישות" aria-label="פתיחת תפריט נגישות" aria-expanded="false" aria-controls="a11yMenu" ><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="6.7" r="1.3" fill="currentColor" stroke="none"/><path d="m6.6 9.5 5.4 1 5.4-1m-5.4 1v2.6m-2.8 4.8 2.8-4.8 2.8 4.8"/></svg></button>
+  <div class="a11y-menu" id="a11yMenu" role="group" aria-label="כלי נגישות" aria-hidden="true">
     <div class="a11y-menu-header">כלי נגישות</div>
     <div class="a11y-section-label">תצוגה</div>
-    <button class="a11y-btn" role="menuitem" aria-pressed="false" data-a11y="highContrast">ניגודיות גבוהה</button>
-    <button class="a11y-btn" role="menuitem" aria-pressed="false" data-a11y="invertContrast">ניגודיות הפוכה</button>
-    <button class="a11y-btn" role="menuitem" aria-pressed="false" data-a11y="grayscale">גווני אפור</button>
+    <button class="a11y-btn" aria-pressed="false" data-a11y="highContrast">ניגודיות גבוהה</button>
+    <button class="a11y-btn" aria-pressed="false" data-a11y="invertContrast">ניגודיות הפוכה</button>
+    <button class="a11y-btn" aria-pressed="false" data-a11y="grayscale">גווני אפור</button>
     <div class="a11y-section-label">טקסט</div>
-    <div class="a11y-font-row"><button class="a11y-btn a11y-font-btn" id="a11yFontMinus" role="menuitem" aria-label="הקטן טקסט">א-</button><span class="a11y-font-label" id="a11yFontLabel" aria-live="polite">100%</span><button class="a11y-btn a11y-font-btn" id="a11yFontPlus" role="menuitem" aria-label="הגדל טקסט">א+</button></div>
-    <button class="a11y-btn" role="menuitem" aria-pressed="false" data-a11y="readableFont">פונט קריא</button>
+    <div class="a11y-font-row"><button class="a11y-btn a11y-font-btn" id="a11yFontMinus" aria-label="הקטן טקסט">א-</button><span class="a11y-font-label" id="a11yFontLabel" aria-live="polite">100%</span><button class="a11y-btn a11y-font-btn" id="a11yFontPlus" aria-label="הגדל טקסט">א+</button></div>
+    <button class="a11y-btn" aria-pressed="false" data-a11y="readableFont">פונט קריא</button>
     <div class="a11y-section-label">ניווט</div>
-    <button class="a11y-btn" role="menuitem" aria-pressed="false" data-a11y="underlineLinks">הדגשת קישורים</button>
-    <button class="a11y-btn" role="menuitem" aria-pressed="false" data-a11y="bigCursor">סמן גדול</button>
-    <button class="a11y-btn" role="menuitem" aria-pressed="false" data-a11y="stopAnimations">עצירת אנימציות</button>
+    <button class="a11y-btn" aria-pressed="false" data-a11y="underlineLinks">הדגשת קישורים</button>
+    <button class="a11y-btn" aria-pressed="false" data-a11y="bigCursor">סמן גדול</button>
+    <button class="a11y-btn" aria-pressed="false" data-a11y="stopAnimations">עצירת אנימציות</button>
     <div class="a11y-divider" aria-hidden="true"></div>
-    <button class="a11y-btn a11y-reset-btn" id="a11yReset" role="menuitem">↺ איפוס הכל</button>
-    <a class="a11y-btn a11y-statement-btn" href="accessibility.html" role="menuitem">הצהרת נגישות ↗</a>
+    <button class="a11y-btn a11y-reset-btn" id="a11yReset">↺ איפוס הכל</button>
+    <a class="a11y-btn a11y-statement-btn" href="accessibility.html">הצהרת נגישות ↗</a>
   </div>
 </div>
-<div class="toast" id="toast"><div class="toast-icon">✅</div><div><strong>הפנייה נשלחה!</strong><p>ניצור קשר תוך שעה</p></div></div>
-<div class="lang-panel-wrapper" translate="no"><div class="lang-side-panel collapsed"><div class="lang-items"><button onclick="changeWebsiteLanguage('iw')" title="עברית">HE</button><button onclick="changeWebsiteLanguage('en')" title="English">EN</button><button onclick="changeWebsiteLanguage('fr')" title="Français">FR</button><button onclick="changeWebsiteLanguage('de')" title="Deutsch">DE</button><button onclick="changeWebsiteLanguage('es')" title="Español">ES</button><button onclick="changeWebsiteLanguage('ar')" title="العربية">AR</button></div></div><button class="lang-collapse-btn" onclick="toggleLangPanel()" aria-label="פאנל שפות">›</button></div>
-<a href="https://wa.me/972548026123?text=שלום%2C+אני+מעוניין+בנכס+בהצפון+הישן" class="float-wa" target="_blank" rel="noopener" aria-label="WhatsApp"><span class="float-wa-tooltip" translate="no">דברו איתנו עכשיו</span><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg></a>
+<div class="toast" id="toast" role="status"></div>
+<aside aria-label="פנייה בוואטסאפ">
+<a href="https://wa.me/972548026123?text=שלום%2C+אני+מעוניין+בנכס+בהצפון+הישן" class="float-wa" target="_blank" rel="noopener" aria-label="WhatsApp"><span class="float-wa-tooltip" aria-hidden="true" translate="no">דברו איתנו עכשיו</span><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg></a>
+</aside>
 <button class="scroll-top" id="scrollTop" type="button" aria-label="חזרה לראש העמוד" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
 
-<script src="components.js?v=20261025-phone"></script>
-<script src="catalog.js?v=20261220-pins"></script>
-<script src="public-photo.js?v=20261217-view"></script>
-<script src="public-media.js?v=4"></script>
-<script src="db.js?v=20261217-view"></script>
-<script src="hood-map.js?v=20261220-pins"></script>
+<script src="catalog-core.min.js?v=8ce6f51e8d09"></script>
 <!-- Fullscreen image lightbox -->
-<div class="lightbox" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+<div class="lightbox" id="lightbox" inert aria-hidden="true" role="dialog" aria-modal="true" aria-label="תצוגה מלאה" onclick="if(event.target===this)closeLightbox()">
   <button class="lb-close" onclick="closeLightbox()" aria-label="סגור">×</button>
   <button class="lb-nav lb-prev" onclick="lightboxNav(-1,event)" aria-label="הקודם">‹</button>
   <img class="lb-img" id="lightboxImg" alt="תצוגת תמונה מלאה" />
   <button class="lb-nav lb-next" onclick="lightboxNav(1,event)" aria-label="הבא">›</button>
-  <div class="lb-counter" id="lbCounter"></div>
+  <div class="lb-counter" id="lbCounter" aria-live="polite"></div>
 </div>
 
-<script src="catalog-ui.js?v=20261217-view"></script>
-<script src="app.js?v=20261220-pins"></script>
+<script src="catalog-site.min.js?v=4303a3d6fde6"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   if (typeof initHoodMap === 'function') {
@@ -306,14 +300,6 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 </script>
-<script src="/language-bridge.js?v=20261216-speed"></script>
-<script type="text/javascript">
-function googleTranslateElementInit(){const s=sessionStorage.getItem('globes_lang');if(!s||s==='iw'){const c=(p)=>{document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path='+p;document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path='+p+'; domain='+location.hostname;document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path='+p+'; domain=.'+location.hostname;};c('/');c(location.pathname);}new google.translate.TranslateElement({pageLanguage:'iw',includedLanguages:'en,fr,de,es,ar,iw',autoDisplay:false},'google_translate_element');}
-const RTL_LANGS=new Set(['iw','ar']);
-function applyLangLayout(l){const r=RTL_LANGS.has(l);document.documentElement.dir=r?'rtl':'ltr';document.documentElement.lang=l==='iw'?'he':l;document.documentElement.classList.toggle('site-ltr',!r);document.querySelectorAll('.lang-items button').forEach(b=>{b.classList.toggle('active',b.getAttribute('onclick').includes("'"+l+"'"));});}
-function toggleLangPanel(){const p=document.querySelector('.lang-side-panel'),b=document.querySelector('.lang-collapse-btn'),c=p.classList.toggle('collapsed');if(b)b.textContent=c?'‹':'›';sessionStorage.setItem('globes_lang_panel_collapsed',c?'1':'0');}
-function changeWebsiteLanguage(l){if(!l)return;sessionStorage.setItem('globes_lang',l);applyLangLayout(l);if(l==='iw'){const c=(p)=>{document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path='+p;document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path='+p+'; domain='+location.hostname;document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path='+p+'; domain=.'+location.hostname;};c('/');c(location.pathname);location.reload();return;}const t=(a)=>{const combo=document.querySelector('.goog-te-combo');if(!combo){if(a>0)setTimeout(()=>t(a-1),300);return;}combo.value=l;combo.dispatchEvent(new Event('change'));setTimeout(()=>applyLangLayout(l),500);};t(10);}
-(function(){const s=sessionStorage.getItem('globes_lang');if(s)applyLangLayout(s);const pc=sessionStorage.getItem('globes_lang_panel_collapsed');if(pc==='1'){const p=document.querySelector('.lang-side-panel'),b=document.querySelector('.lang-collapse-btn');if(p)p.classList.add('collapsed');if(b)b.textContent='‹';}if(!s||s==='iw'){document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/';document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain='+location.hostname;document.cookie='googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.'+location.hostname;return;}const fb=setTimeout(()=>{clearInterval(iv);sessionStorage.setItem('globes_lang','iw');applyLangLayout('iw');},3000);const iv=setInterval(()=>{const combo=document.querySelector('.goog-te-combo');if(combo){clearInterval(iv);clearTimeout(fb);combo.value=s;combo.dispatchEvent(new Event('change'));setTimeout(()=>applyLangLayout(s),400);}},300);})();
-</script>
+
 </body>
 </html>

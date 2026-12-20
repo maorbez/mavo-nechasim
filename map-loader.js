@@ -10,8 +10,8 @@
   ];
   let pending;
 
-  // The map stylesheets sit in the page with media="print", which keeps their place in the cascade
-  // without holding up the first paint. Switching the media applies them.
+  // The map stylesheets reserve their place in the cascade without an href
+  // and start downloading only when a map is requested.
   function styles() {
     return Promise.all(Array.from(doc.querySelectorAll('link[data-mavo-map-style]'), link => new Promise((resolve,reject) => {
       // An aborted same-origin CSS request may still leave an empty CSSStyleSheet.
@@ -38,6 +38,7 @@
       const timer = root.setTimeout(done,6000);
       link.addEventListener('load',done);
       link.addEventListener('error',done);
+      if (!link.hasAttribute('href') && link.dataset.href) link.href = link.dataset.href;
       link.media = 'all';
       if (loaded()) done();
     })));

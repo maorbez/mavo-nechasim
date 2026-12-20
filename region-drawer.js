@@ -154,7 +154,7 @@
     }
     function close(){if(dialog.open)dialog.close();}
     function open(){
-      if(dialog.open)return;opener=doc.activeElement;const styles={};['position','top','left','width','overflow'].forEach(key=>styles[key]=doc.body.style[key]);savedScroll={x:root.scrollX,y:root.scrollY,styles};Object.assign(doc.body.style,{position:'fixed',top:-savedScroll.y+'px',left:-savedScroll.x+'px',width:'100%',overflow:'hidden'});
+      if(dialog.open)return;queryInput.value='';opener=doc.activeElement;const styles={};['position','top','left','width','overflow'].forEach(key=>styles[key]=doc.body.style[key]);savedScroll={x:root.scrollX,y:root.scrollY,styles};Object.assign(doc.body.style,{position:'fixed',top:-savedScroll.y+'px',left:-savedScroll.x+'px',width:'100%',overflow:'hidden'});
       cityInput.value=selection.activeCity;needsFit=true;renderList();refresh();dialog.showModal();setView('map');find('.mavo-region-close').focus({preventScroll:true});
     }
     dialog.addEventListener('close',unlock);
@@ -165,7 +165,7 @@
     whole.onclick=()=>{selection.toggleWholeCity();refresh();emit();};
     tabs.forEach(tab=>{tab.onclick=()=>setView(tab.dataset.view);tab.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?'map':event.key==='End'?'list':view==='map'?'list':'map';setView(next);tabs.find(t=>t.dataset.view===next).focus();};});
     retry.onclick=()=>{mapError=false;ensureMap();};find('.mavo-region-fallback').onclick=()=>{setView('list');tabs[1].focus();};
-    const clear=()=>{selection.clear();refresh();emit();};find('.mavo-region-clear').onclick=()=>{clear();find('.mavo-region-selection-count').focus({preventScroll:true});};
+    const clear=()=>{selection.clear();queryInput.value='';renderList();needsFit=true;drawMap();refresh();emit();};find('.mavo-region-clear').onclick=()=>{clear();find('.mavo-region-selection-count').focus({preventScroll:true});};
     if(root.ResizeObserver)new root.ResizeObserver(()=>{if(map&&dialog.open&&view==='map'){map.invalidateSize({pan:false});needsFit=true;fitCurrentBounds();placeLabels();}}).observe(find('.mavo-region-map'));
     if(doc.fonts)doc.fonts.ready.then(placeLabels);
     renderList();refresh();

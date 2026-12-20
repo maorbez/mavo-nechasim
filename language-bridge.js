@@ -3,14 +3,24 @@
   'use strict';
   var supported = ['he', 'en', 'fr', 'de', 'es', 'ar'];
   var closeLanguageMenu = function () {};
+  // Some browsers disable storage in private/embedded contexts. URL choices still work.
+  var temporary;
+  function save(value) {
+    temporary = value;
+    try { sessionStorage.setItem('globes_lang', value); } catch {}
+  }
+  function read() {
+    if (temporary) return temporary;
+    try { return sessionStorage.getItem('globes_lang'); } catch { return null; }
+  }
   var choice = new URLSearchParams(location.search).get('lang');
   if (choice && supported.includes(choice)) {
-    sessionStorage.setItem('globes_lang', choice === 'he' ? 'iw' : choice);
+    save(choice === 'he' ? 'iw' : choice);
   }
   window.mavoSetLanguage = function (lang) {
     if (lang === 'iw') lang = 'he';
     if (!supported.includes(lang)) return;
-    sessionStorage.setItem('globes_lang', lang === 'he' ? 'iw' : lang);
+    save(lang === 'he' ? 'iw' : lang);
     if (lang === 'he') {
       ['/', location.pathname].forEach(function (path) {
         ['', '; domain=' + location.hostname, '; domain=.' + location.hostname].forEach(function (domain) {
@@ -36,16 +46,14 @@
       location.href = target.href;
     }
   };
-  var initial = sessionStorage.getItem('globes_lang');
+  var initial = read();
   if (initial && initial !== 'iw' && supported.includes(initial)) {
     document.cookie = 'googtrans=/iw/' + initial + '; path=/; SameSite=Lax';
   }
   document.addEventListener('DOMContentLoaded', function () {
-    var language = sessionStorage.getItem('globes_lang');
+    var language = read();
     // One public menu for every catalog page; retain the current destination.
     window.changeWebsiteLanguage = window.mavoSetLanguage;
-    var panel = document.querySelector('.lang-panel-wrapper');
-    if (panel) panel.remove();
     var menu = document.createElement('div');
     menu.className = 'mavo-language-menu';
     menu.setAttribute('translate', 'no');
@@ -135,15 +143,18 @@
       node.setAttribute('translate', 'no');
       if (language && language !== 'iw') node.textContent = 'MAVO';
     });
-    // The homepage and neighborhood pages bring their own translation setup; other pages get this one.
+    // Respect an existing translator when this bridge is embedded elsewhere.
     var callback = 'googleTranslateElementInit';
     if (typeof window.googleTranslateElementInit !== 'function') {
       callback = 'mavoCatalogTranslateInit';
-      var host = document.createElement('div');
-      host.id = 'google_translate_element';
-      host.setAttribute('translate', 'no');
-      host.style.cssText = 'position:absolute;opacity:0;pointer-events:none';
-      document.body.appendChild(host);
+      var host = document.getElementById?.('google_translate_element');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'google_translate_element';
+        host.setAttribute('translate', 'no');
+        host.style.cssText = 'position:absolute;opacity:0;pointer-events:none';
+        document.body.appendChild(host);
+      }
       window.mavoCatalogTranslateInit = function () {
         new google.translate.TranslateElement({pageLanguage:'iw', includedLanguages:'en,fr,de,es,ar,iw', autoDisplay:false}, host.id);
         if (!language || language === 'iw' || !supported.includes(language)) return;
@@ -152,6 +163,7 @@
           var combo = document.querySelector('.goog-te-combo');
           if (combo) {
             clearInterval(timer);
+            if (read() !== language) return;
             combo.value = language;
             combo.dispatchEvent(new Event('change'));
             document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';

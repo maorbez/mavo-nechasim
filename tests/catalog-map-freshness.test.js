@@ -276,3 +276,27 @@ test('if the map beats the catalog it fits the first verified positions once',()
  vm.runInContext('renderMapCatalog(properties)',f.ctx);
  assert.equal(fits,1);
 });
+
+test('a broken catalog subscriber cannot strand the map or disable withdrawal expiry',async()=>{
+ const timer=clock();let calls=0;
+ const session=db.createCatalogSession({...timer,load:()=>++calls===1?good([property(7)]):new Promise(()=>{})});
+ session.subscribe(()=>{throw new Error('broken view');});
+ const observed=[];session.subscribe(value=>observed.push(value.properties.length));
+ await session.refresh();await timer.advance(45000);assert.equal(calls,2);
+ await timer.advance(15000);assert.deepEqual(observed,[0,1,0]);
+});
+test('a subscriber pausing the session during delivery leaves no renewal running',async()=>{
+ const timer=clock();let calls=0;
+ const session=db.createCatalogSession({...timer,load:async()=>{calls++;return good([property(1)]);}});
+ session.subscribe(value=>{if(!value.degraded)session.pause(true);});
+ await session.refresh();await timer.advance(80000);
+ assert.equal(calls,1);assert.equal(session.current.loading,true);
+});
+test('a failed neighborhood boundary fetch can be retried and successful requests coalesce',async()=>{
+ let calls=0;
+ const window={fetch:async()=>({ok:++calls>1,json:async()=>regions})};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../catalog'),'utf8'),{window,AbortController,setTimeout,clearTimeout});
+ const read=window.MavoCatalog.loadMapRegions;
+ assert.equal(await read(),null);const [a,b]=await Promise.all([read(),read()]);
+ assert.equal(a,regions);assert.equal(b,a);assert.equal(calls,2);
+});

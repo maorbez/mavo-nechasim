@@ -51,8 +51,8 @@ test('launch copy cleanup retains the interactive catalog and contact anchors', 
     assert.equal(ids.filter(value => value === id).length, 1, id + ' must remain unique');
   }
   assert.match(html, /onsubmit="submitForm\(event\)"/);
-  assert.match(html, /src="app\.js[^\"]*"/);
-  assert.match(html, /src="db\.js[^\"]*"/);
+  assert.match(html, /src="catalog-site\.min\.js[^\"]*"/);
+  assert.match(html, /src="catalog-core\.min\.js[^\"]*"/);
 });
 
 const launchPages = ['index.html', 'neve-tzedek.html', 'florentin.html', 'north-tel-aviv.html', 'bat-yam.html', 'kerem-hateimanim.html'];
