@@ -172,6 +172,12 @@ These rules keep the first screen fast. They change when things load, not what i
 - Google Translate loads at once for a visitor who chose another language. A Hebrew visit loads it when the language menu is first touched.
 - Heebo is served from this site as WOFF2 and preloaded. The Google Fonts stylesheet is not loaded.
 
+### Listing maps and property filters (2026-12-20)
+
+- A few visible pins expand automatically into a cover, price and facts when space permits. Each uses a single protected thumbnail. The other pins stay selectable. Data saver and 2G skip automatic covers.
+- The home and neighborhood maps share parking, elevator and protected-space filters with their property grids, including in full-screen mode. Every selected field must be explicitly true. A missing value supplies neither a badge nor a match.
+- The public field `has_shelter` can mean a private safe room, a shared protected space or a shelter. It cannot establish that a particular apartment has its own safe room.
+
 ### Neighborhood artwork (2026-12-17)
 
 The six neighborhood guide illustrations were generated from text descriptions without using the previous photographs as references. The home search uses the original MAVO skyline. The Lev HaIr illustration appears in the guide and on its neighborhood page. The guide cards load their small WebPs lazily. Five unused neighborhood JPEGs were removed from the published tree. Earlier revisions and backups retain them.

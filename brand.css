@@ -139,16 +139,64 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
 .leaflet-bar{border:1px solid #C9BCA8!important;box-shadow:0 2px 6px #2424241A!important}
 .leaflet-bar a{background:#F8F3E9!important;color:#242424!important}.leaflet-bar a:hover{background:#E8DDC7!important}
 
-/* Compact, uniform property markers leave the streets visible. */
+/* Property results use the same green deal key on the map, cards and legend. */
+:is(#mainMap,#hoodMap,.map-kind-legend){
+  --sale:#006347;--rent:#93f3ae;--pin-surface:#fff;--pin-ink:#172e2b;--pin-group:#153953;--pin-group-ink:#fff;
+}
+.map-sale{--deal:var(--sale);--deal-ink:#fff}
+.map-rent{--deal:var(--rent);--deal-ink:#063c27}
+.map-cluster{--deal:var(--pin-group);--deal-ink:var(--pin-group-ink)}
+.map-kind-legend i{background:var(--deal)}
+.map-kind-legend i.map-rent{box-shadow:inset 0 0 0 1px #23834e}
 .mavo-map-target{display:flex;align-items:center;justify-content:center;background:none;border:0}
-.mavo-map-dot{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#242424;color:#F8F3E9;border:2px solid #F8F3E9;box-shadow:0 2px 6px #24242438;font-size:19px;font-weight:700;line-height:1;transition:transform .16s ease}
-.mavo-map-tooltip{background:#F8F3E9;color:#242424;border:1px solid #C9BCA8;border-radius:8px;box-shadow:0 2px 6px #2424241A;font-family:Heebo,sans-serif;font-weight:700;direction:rtl}
-@media(prefers-reduced-motion:reduce){.mavo-map-dot{transition:none}}
-
+.mavo-map-dot{
+  display:flex;align-items:center;justify-content:center;width:auto;min-width:64px;max-width:110px;
+  height:30px;padding:0 9px;box-sizing:border-box;border:2px solid var(--pin-surface);border-radius:16px;
+  font:700 13px/1 Heebo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;direction:rtl;
+  background:var(--deal);color:var(--deal-ink);box-shadow:0 2px 6px #0c28153d
+}
+.mavo-map-dot.map-compact{min-width:26px;width:26px;height:26px;padding:0;line-height:1;font-size:16px}
+.mavo-map-dot.map-compact:empty::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.mavo-map-target:is(:hover,:focus-visible) .mavo-map-dot{outline:2px solid var(--pin-ink);outline-offset:1px}
+.mavo-map-dot.mavo-pin-card{
+  position:relative;flex:none;width:100%;height:100%;max-width:none;gap:4px;padding:4px;border:0;border-radius:14px;
+  background:var(--pin-surface);color:var(--pin-ink);box-shadow:0 2px 4px #0e263929,0 5px 14px #0e263930
+}
+.mavo-pin-line{stroke:var(--pin-ink)}
+.mavo-pin-anchor{stroke:var(--pin-surface);fill:var(--pin-ink)}
+.mavo-pin-photo{display:block;flex:0 0 64px;height:100%;border-radius:10px;overflow:hidden;background:#dfe9e5}
+.leaflet-container .mavo-map-target .mavo-pin-photo img{width:100%;height:100%;object-fit:cover;object-position:left top;display:block;pointer-events:none}
+.leaflet-container .mavo-map-target .single-image img{object-fit:contain;object-position:center;background:var(--pin-surface)}
+.mavo-pin-copy{display:grid;gap:4px;text-align:center;flex:1;min-width:0;font:600 12px/1.25 Heebo,sans-serif}
+.mavo-pin-copy strong{
+  background:var(--deal);color:var(--deal-ink);border-radius:8px;line-height:26px;font-size:14px;
+  font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em
+}
+.mavo-pin-copy>*{overflow:hidden;text-overflow:ellipsis}
+.mavo-pin-copy:has(.mavo-amenities){gap:1px;line-height:15px}
+.mavo-pin-copy:has(.mavo-amenities) strong{line-height:22px}
+.mavo-pin-copy .mavo-amenities{justify-content:center;height:15px;gap:6px;color:var(--pin-ink)}
+.mavo-pin-copy .mavo-amenities svg{width:14px;height:14px}
+:is(#mainMap,#hoodMap) .leaflet-control-zoom{
+  border:0!important;overflow:hidden;margin:12px 0 0 12px;border-radius:12px;
+  box-shadow:0 3px 10px #092c4840!important
+}
+:is(#mainMap,#hoodMap) .leaflet-control-zoom a{
+  display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:0;
+  background:var(--pin-surface)!important;color:var(--pin-ink)!important;font:600 20px/1 Heebo,sans-serif
+}
+:is(#mainMap,#hoodMap) .leaflet-control-zoom a+a{border-top:1px solid #84978f47}
+:is(#mainMap,#hoodMap) .leaflet-control-zoom a:is(:hover,:focus-visible){background:var(--rent)!important;color:#063c27!important}
+:is(#mainMap,#hoodMap) .leaflet-control-zoom .leaflet-disabled{opacity:.65}
+@media(pointer:coarse){:is(#mainMap,#hoodMap) .leaflet-control-zoom a{width:42px;height:42px}}
+@media(prefers-color-scheme:dark){
+  :is(#mainMap,#hoodMap){
+    --sale:#0c684f;--rent:#86eca8;--pin-surface:#111f2c;--pin-ink:#f3f7fa;--pin-group:#c8e9ff;--pin-group-ink:#0a2a44;
+    background-color:#14233c
+  }
+}
+.mavo-map-tooltip{background:#F8F3E9;color:#242424;border:1px solid #C9BCA8;border-radius:8px;box-shadow:0 2px 6px #2424241A;font-family:Heebo,sans-serif}
 .leaflet-tile-pane{filter:saturate(.65) contrast(.94) brightness(1.02)}
-.mavo-map-dot.map-residential,.map-kind-legend .map-residential{background:#242424}
-.mavo-map-dot.map-commercial,.map-kind-legend .map-commercial{background:#8C6B2F}
-.mavo-map-dot.map-mixed{background:#242424}
 .map-kind-legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px 12px;font-size:13px;color:#242424}
 .map-kind-legend span{display:inline-flex;gap:7px;align-items:center}.map-kind-legend i{display:inline-block;width:12px;height:12px;border-radius:50%}
 /* Popups now carry the details hidden from compact markers. */
@@ -156,9 +204,6 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
 .leaflet-popup-content{min-width:210px;max-width:260px;margin:18px 22px;line-height:1.6}
 .leaflet-popup-content a{color:#7C5C1C;font-weight:700}.leaflet-popup-tip{background:#F8F3E9}
 
-/* Keep prices visible, with compact category-colored labels. */
-.mavo-map-dot{width:auto;min-width:64px;max-width:110px;height:30px;padding:0 9px;border-radius:16px;font-size:12px;white-space:nowrap;direction:rtl;box-sizing:border-box}
-.mavo-map-target:hover .mavo-map-dot,.mavo-map-target:focus .mavo-map-dot{transform:scale(1.05)}
 /* Mobile navigation must use the same selected and pressed palette as desktop. */
 .mobile-menu a:hover,.mobile-menu a:active,.mobile-menu a:focus-visible{background:#E8DDC7!important;color:#242424!important}
 .mobile-menu .mobile-phone{background:#F8F3E9;color:#242424!important;border-color:#C9BCA8}
@@ -199,11 +244,26 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .mavo-map-credits[open] span{display:block;padding:4px 8px;direction:ltr}
 .leaflet-control-attribution:has(.mavo-map-credits){background:#F8F3E9ED;border-radius:14px;padding:0 3px;box-shadow:0 2px 8px #24242418}
 
-.map-amenities{display:flex;flex-wrap:wrap;gap:10px;border:0;padding:0;margin:0 0 18px;min-width:0}
-.map-amenities legend{font-size:13px;color:#625C50;margin-bottom:8px}
-.map-amenities label{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #D8CBB5;border-radius:24px;background:#F8F3E9;color:#242424;cursor:pointer;font-size:14px}
-.map-amenities label:has(input:checked){background:#E8DDC7;border-color:#C8A052}
-.map-amenities input{accent-color:#8C6B2F;width:16px;height:16px;cursor:pointer}
+.map-amenities{
+ display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:0;min-width:0;margin:0 0 14px;padding:0;
+ font:600 14px/1.3 Heebo,sans-serif;color:#153b32
+}
+:is(.map-wrapper,.mavo-map-view) .map-amenities{padding:12px 16px 4px;margin:0}
+.map-amenities legend,.map-amenities input{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.map-amenities label{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  padding:6px 14px;border:1px solid #b7cac2;border-radius:24px;background:#fff;cursor:pointer;white-space:nowrap
+}
+.map-amenities label:has(:checked){background:#006347;border-color:#006347;color:white}
+.map-amenities label:has(:focus-visible){outline:3px solid #2e7098;outline-offset:2px}
+.map-amenities label:has(:checked) svg{display:none}
+.map-amenities label:has(:checked)::before{content:'✓';width:16px;text-align:center}
+.map-amenities small{font-size:12px;font-weight:500}
+.mavo-amenities,.mavo-area-property-body>.mavo-amenities{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;color:#125844;font:600 13px/1.4 Heebo,sans-serif}
+.mavo-amenities>span{display:inline-flex;align-items:center;gap:4px}
+.mavo-card-body>.mavo-amenities{margin:0 0 12px}
+.modal-features span:has(svg){display:inline-flex;align-items:center;gap:5px}
+.mavo-amenities svg,.map-amenities svg{flex:none}
 
 .mavo-map-attribution{font:10px/1.5 Heebo,sans-serif;direction:ltr;text-align:left;color:#625C50;padding:5px 9px;background:#F8F3E9;clear:both}
 .mavo-map-attribution a{color:inherit;text-decoration:none}.mavo-map-attribution a:hover{text-decoration:underline}
@@ -248,9 +308,6 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .search-request-cta.no-results{border:2px solid #C8A052;background:#C8A05210;margin-top:18px}
 @media(max-width:900px){.search-request-cta{flex-direction:column;align-items:stretch;gap:20px;padding:25px 22px}.search-request-cta h2{font-size:22px}}
 
-/* Approximate locations stay compact; details appear only on hover or selection. */
-.mavo-map-dot.map-approximate{border:2px solid #fff}
-.mavo-map-target:is(:hover,:focus-visible) .mavo-map-dot{background:#242424;color:#fff;outline:3px solid #C8A052;outline-offset:1px}
 .mavo-area-popup-shell .leaflet-popup-content-wrapper{box-shadow:0 6px 28px #241e1533;border-radius:18px}
 .mavo-area-popup-shell .mavo-area-photo{width:96px;flex-basis:96px;height:78px}
 .mavo-area-popup-shell .mavo-area-property-body strong{font-size:16px}
@@ -276,7 +333,7 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .mavo-area-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#242424}
 .mavo-area-property-body{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;line-height:1.5}
 .mavo-area-property-body strong{font-size:15px;color:#242424}
-.mavo-area-property-body>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mavo-area-property-body>span:not(.mavo-amenities){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mavo-area-property-body small{color:#7C5C1C;font-size:11px}
 
 /* Count badges have a smaller hit target than prices, matching map clustering. */
@@ -309,7 +366,7 @@ html:has(#hoodMap:target){scroll-behavior:auto}
 .mavo-home-sections #neighborhoods{scroll-margin-top:52px}
 /* The neighborhood map's title and expand control sit above the fragment. */
 #hoodMap{scroll-margin-block:min(190px,30vh)}
-#mainMap.leaflet-container[data-catalog-note]::before{
+:is(#mainMap,#hoodMap).leaflet-container[data-catalog-note]::before{
   content:attr(data-catalog-note);position:absolute;z-index:750;inset:40% 12% auto;margin:auto;width:fit-content;
   color:#242424;background:#f8f3e9;border-radius:12px;padding:10px 15px;font:600 15px/1.5 Heebo,sans-serif;
   text-align:center;pointer-events:none;box-shadow:0 2px 12px #2424241f
@@ -343,8 +400,10 @@ html:has(#hoodMap:target){scroll-behavior:auto}
   .map-controls .map-filter-btn{grid-column:span 2;justify-content:center;font-size:14px;padding:6px 4px}
   .map-controls [data-filter^="commercial-"]{grid-column:span 3}
   .map-controls .map-rooms-select{flex:1;min-width:0}
-  .map-amenities{gap:6px}
-  .map-amenities label{font-size:13px;padding:6px 10px;gap:5px}
+  .map-amenities{gap:5px;font-size:13px}
+  .map-amenities label{padding:6px;gap:4px;flex:auto}
+  :is(.map-wrapper,.mavo-map-view) .map-amenities{padding:8px 8px 2px}
+  .map-amenities small{width:100%;text-align:center}
 }
 
 /* Property maps. Preserve page scrolling inline, give all gestures to the expanded map. */
@@ -355,13 +414,7 @@ html:has(#hoodMap:target){scroll-behavior:auto}
 }
 .mavo-expand-map{margin-inline-start:auto;padding:0 4px}
 .mavo-expand-map:active,.mavo-view-bar button:active,.map-results .sheet-close:active{background:#e8ddc7}
-/* Leave the bottom corners to the floating accessibility and contact buttons. */
-@media(max-width:768px){
-  .map-wrapper #mainMap .leaflet-bottom.leaflet-right{right:50%;transform:translateX(50%)}
-  .map-wrapper #mainMap .leaflet-control-zoom{display:flex;direction:ltr;margin-right:0;overflow:hidden;border-radius:12px}
-  .map-wrapper #mainMap .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;border:0;border-radius:0}
-  .map-wrapper #mainMap .leaflet-control-zoom a+a{border-left:1px solid #c9bca8}
-}
+@media(max-width:900px){body[data-city] .map-wrapper #hoodMap{height:340px!important}}
 @media(max-width:440px){
   .map-wrapper .map-kind-legend{gap:4px 9px;padding-inline:9px;font-size:12px}
   .map-wrapper .map-kind-legend span{gap:4px}
@@ -633,10 +686,6 @@ body[data-city] .area-intro .btn-primary{margin:0;background:#242424!important;c
 .mavo-home-sections #properties{padding-top:0}
 .mavo-home-sections #neighborhoods{padding-top:18px}
 #map-section .map-controls{margin-bottom:12px}
-#map-section .map-amenities legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#map-section .map-amenities label{border:0;padding:6px 0;border-radius:6px;min-height:44px;background:transparent}
-#map-section .map-amenities label:has(input:checked){font-weight:700}
-#map-section .map-amenities{gap:6px 24px;margin-bottom:12px}
 #map-section .map-region-control{min-width:0;flex:1 1 200px}
 .mavo-home-sections :is(#catalogRegions,#mapRegions){
   min-height:44px;max-width:100%;border-radius:10px;font:500 14px/1.5 Heebo,sans-serif;
@@ -652,9 +701,7 @@ body[data-city] .area-intro .btn-primary{margin:0;background:#242424!important;c
   .mavo-home-sections :is(#neighborhoods,#properties) .container{padding-top:32px}
   .mavo-home-sections :is(#neighborhoods,#properties){padding-block:0 26px}
   .mavo-home-sections #map-section .section-header{margin-bottom:14px}
-  #map-section .map-amenities{gap:4px 15px}
 }
-.mavo-map-dot.map-compact{min-width:38px;width:38px;padding:0 2px;font-size:11px;direction:ltr;font-variant-numeric:tabular-nums}
 /* Keep labels and notices legible against their actual section backgrounds. */
 body[data-city] #contact .contact-form :is(label,.consent-note,.consent-note a,.form-note){color:#d4cdbf}
 .footer .footer-bottom-inner>span,.footer .footer-col>span{color:#c9bca8}

@@ -15,10 +15,15 @@
   let regions=await MavoCatalog.loadMapRegions();
   const count=document.getElementById('hoodMapCount'),unknown=document.createElement('div');unknown.className='map-unlocated';el.after(unknown);let layers=[],initialView=true,type=window.mavoCatalogType||'all';
   function render(){
-   const filtered=session.current.properties.filter(p=>MavoCatalog.inScope(p,{city:opts.city,hood:opts.neighborhood})&&MavoCatalog.matchesType(p,type));const points=filtered.filter(MavoCatalog.hasCoordinates),placement=MavoCatalog.mapGroups(filtered,regions);
+   const amenities=MavoCatalog.selectedAmenities(document);
+   const filtered=session.current.properties.filter(p=>MavoCatalog.inScope(p,{city:opts.city,hood:opts.neighborhood})&&
+    MavoCatalog.matchesType(p,type)&&MavoCatalog.matchesAmenities(p,amenities));
+   const points=filtered.filter(MavoCatalog.hasCoordinates),placement=MavoCatalog.mapGroups(filtered,regions);
    const clusters=MavoCatalog.layoutForMap(map,placement,regions);
    const renderKey=MavoCatalog.mapRenderKey(map,clusters,placement.unlocated);
    const status=session.current.loading?'טוענים נכסים…':session.current.degraded?'לא ניתן לטעון את הנכסים כרגע':'';
+   if(!filtered.length)el.dataset.catalogNote=status||'אין נכסים שמתאימים לסינון';
+   else delete el.dataset.catalogNote;
    if(count)count.textContent=status||(filtered.length===0?'אין כרגע נכסים באזור שמתאימים לסינון':
     filtered.length+' נכסים · '+points.length+' במיקום מדויק · '+placement.area.reduce((n,g)=>n+g.rows.length,0)+' באזור כללי · '+placement.unlocated.length+' ללא מיקום במפה');
    if(map._mavoCatalogRenderKey===renderKey)return;
@@ -26,9 +31,10 @@
    layers=MavoCatalog.renderMapGroups(map,clusters,window.openPropertyModal);
    MavoCatalog.renderUnlocated(unknown,placement.unlocated,window.openPropertyModal);
    map._mavoCatalogRenderKey=renderKey;
-   if(initialView&&layers.length){initialView=false;map.fitBounds(layers.flatMap(m=>m._mavoPositions),{padding:[40,40],maxZoom:15});}
+   if(initialView&&layers.length){initialView=false;map.fitBounds(layers.flatMap(m=>m._mavoPositions),{padding:[points.length?60:40,40],maxZoom:15});}
   }
   map.on('zoomend',render);map.on('resize',render);
+  map.on('moveend',()=>{if(!layers.some(marker=>marker.isPopupOpen?.()))render();});
   if(!regions)window.addEventListener('online',async()=>{
    regions=await MavoCatalog.loadMapRegions();render();
   },{once:true});

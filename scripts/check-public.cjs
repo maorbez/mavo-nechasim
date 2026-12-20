@@ -8,8 +8,10 @@ const routes=['index.html','search.html','florentin.html','lev-hair.html','north
   'neve-tzedek.html','kerem-hateimanim.html','bat-yam.html','looking.html','index.html?prop=60'];
 async function exercise(browser,width,route){
   const noPhotos=route.endsWith('?prop=60');
-  const inventory=noPhotos?[{...rows[0],photos:[]}]:rows;
   const mapPage=route==='index.html'||route==='florentin.html';
+  const inventory=noPhotos?[{...rows[0],photos:[]}]:mapPage?rows.map((row,i)=>({
+    ...row,has_parking:i<3,has_elevator:i<2,has_shelter:i!==1
+  })):rows;
   const touch=mapPage&&width<600;
   const {page,requests,errors}=await openFixture(browser,route,{width,inventory,touch});
   page.setDefaultTimeout(4500);
@@ -94,6 +96,8 @@ async function exercise(browser,width,route){
       assert.equal(await photo(),listing.photos[1]);
       assert.deepEqual(requests.filter(r=>r.file.endsWith(second)).map(r=>r.file),['map-cover/'+second]);
       assert.equal(await find('.map-photo-controls span').textContent(),'2 / 12');
+      await page.evaluate(()=>window.getMavoCatalogSession().refresh());
+      assert.equal(await photo(),listing.photos[1]);
       // A failed still should be skipped in either direction for this preview.
       const broken=new URL(listing.photos[2]).pathname;
       const fourth=new URL(listing.photos[3]).pathname.slice(1);
@@ -108,6 +112,33 @@ async function exercise(browser,width,route){
       await activate(preview+' .mavo-area-property strong');
       await find('#propModalOverlay.open').waitFor();
       assert.equal(await find('#modalTitle').textContent(),listing.title);
+      await escape();
+      const expected=async ids=>{
+        assert.deepEqual(await page.locator('.prop-card:not(.hidden)').evaluateAll(cards=>cards.map(c=>+c.dataset.id).sort()),ids);
+        assert.deepEqual(await page.locator('.mavo-map-target').evaluateAll(pins=>pins.map(pin=>+pin.getAttribute('aria-label').match(/^נכס (\d+)/)[1]).sort()),ids);
+      };
+      // These three controls stay available with the advanced filters closed.
+      const parking=find('label:has(#mapParking)');
+      await parking.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      const y=(await parking.boundingBox()).y;
+      await activate('label:has(#mapParking)');await expected([60,61,62]);
+      assert.ok(Math.abs((await parking.boundingBox()).y-y)<4,'filtering moved the map out of view');
+      assert.ok(await find('#catalogParking').isChecked());
+      await activate('label:has(#catalogElevator)');await expected([60,61]);
+      assert.ok(await find('#mapElevator').isChecked());
+      await activate('.mavo-expand-map');
+      await activate('.mavo-map-view label:has(#mapShelter)');await expected([60]);
+      await find('.mavo-pin-card .mavo-pin-photo img[data-mavo-photo=ready]').waitFor();
+      assert.equal(await page.locator('.mavo-pin-copy .mavo-amenities svg').count(),3);
+      await activate('.mavo-view-bar button');
+      assert.ok(await find('#catalogShelter').isChecked());
+      await activate('.mavo-map-target');
+      const amenities=find(preview+' .mavo-amenities');
+      await amenities.waitFor();
+      assert.deepEqual(await amenities.locator('span').allTextContents(),['חניה','מעלית','מרחב מוגן']);
+      await activate(preview+' .mavo-area-property strong');
+      await find('#propModalOverlay.open').waitFor();
+      assert.match(await find('#modalFeatures').textContent(),/חניה.*מעלית.*מרחב מוגן/);
       await escape();
     }
   }catch(error){

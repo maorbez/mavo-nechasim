@@ -147,7 +147,7 @@
   <!-- Map styles wait without an href and the map libraries load from map-loader.js when a map is near the screen. -->
   <link rel="stylesheet" data-href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
   <link rel="stylesheet" data-href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
-<link rel="stylesheet" href="catalog.min.css?v=84e2e989058e">
+<link rel="stylesheet" href="catalog.min.css?v=8396858b0fdd">
 
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
@@ -308,15 +308,9 @@
           </select>
         </div>
       </div>
-      <fieldset class="map-amenities">
-        <legend>מאפייני הנכס</legend>
-        <label><input id="mapParking" type="checkbox" onchange="filterMapByState()"> חניה</label>
-        <label><input id="mapElevator" type="checkbox" onchange="filterMapByState()"> מעלית</label>
-        <label><input id="mapShelter" type="checkbox" onchange="filterMapByState()"> ממ״ד / ממ״ק / מקלט</label>
-      </fieldset>
     </div>
     <div class="map-wrapper">
-      <div class="map-kind-legend" role="group" aria-label="מקרא סוגי נכסים"><span><i class="map-residential"></i>מגורים</span><span><i class="map-commercial"></i>מסחרי</span><span>≈ מיקום משוער</span></div><div id="mainMap"></div>
+      <div class="map-kind-legend" role="group" aria-label="מקרא המפה"><span><i class="map-sale"></i>מכירה</span><span><i class="map-rent"></i>השכרה</span><span>≈ מיקום משוער</span></div><div id="mainMap"></div>
     </div>
     <div class="map-count"><span id="mapCount" role="status">טוענים נכסים…</span></div>
   </div>
@@ -818,9 +812,9 @@
   <div class="lb-counter" id="lbCounter" aria-live="polite"></div>
 </div>
 
-<script src="catalog-core.min.js?v=b6ea3aa3f00e"></script>
+<script src="catalog-core.min.js?v=4cc9170d63b5"></script>
 <script src="catalog-regions.min.js?v=52023160cd11"></script>
-<script src="catalog-site.min.js?v=7b0547e1c145"></script>
+<script src="catalog-site.min.js?v=4e13bce8ba92"></script>
 <script>
 function updateContactPlaceholder() {
   const subject = document.getElementById('contactSubject')?.value;

@@ -66,7 +66,10 @@
     const facts = document.createElement('div'); facts.className = 'mavo-map-preview-facts';
     facts.textContent = [property.rooms ? property.rooms + ' חדרים' : '', property.sqm ? property.sqm + ' מ״ר' : '', MavoCatalog.locationLabel(property)].filter(Boolean).join(' · ');
     const hint = document.createElement('small'); hint.textContent = count > 1 ? 'ועוד ' + (count - 1) + ' נכסים באותו מיקום · לחצו לצפייה' : 'לחצו לפרטי הנכס';
-    body.append(price, title, facts, hint); card.append(photo, body); return card;
+    const perks = MavoCatalog.amenityRow(property);
+    body.append(price, title, facts);
+    if (perks) body.append(perks);
+    body.append(hint); card.append(photo, body); return card;
   };
   // A modal viewport also works on phones without the browser fullscreen API.
   // Move the existing map and credits together, preserving its zoom and selection.
@@ -78,6 +81,7 @@
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>מסך מלא';
     const legend = container.parentElement.querySelector('.map-kind-legend');
+    const filters = container.parentElement.querySelector('.map-amenities');
     if (legend) legend.append(trigger);
     else container.before(trigger);
     const view = document.createElement('dialog');
@@ -91,6 +95,7 @@
       if (!spacer.isConnected) return;
       if (view.open) view.close();
       spacer.replaceWith(container);
+      if (filters) legend.before(filters);
       if (footer) container.after(footer);
       view.remove();
       resize();
@@ -98,9 +103,10 @@
     }
     trigger.onclick = () => {
       map.closePopup();
-      spacer.style.height = container.offsetHeight + (footer?.offsetHeight || 0) + 'px';
+      spacer.style.height = container.offsetHeight + (footer?.offsetHeight || 0) + (filters?.offsetHeight || 0) + 'px';
       container.before(spacer);
       document.body.append(view);
+      if (filters) view.append(filters);
       view.append(container);
       if (footer) view.append(footer);
       view.showModal();
@@ -120,7 +126,17 @@
     const attribution = '<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
     if (typeof L.maplibreGL === 'function') {
       try {
-        const layer = L.maplibreGL({style: 'assets/maps/mavo-light.json', attribution, interactive: false, updateInterval: 16}).addTo(map);
+        const listings = ['mainMap','hoodMap'].includes(map.getContainer().id);
+        const night = listings && window.matchMedia('(prefers-color-scheme: dark)');
+        const style = () => listings
+          ? 'assets/maps/mavo-listings-' + (night.matches ? 'night' : 'day') + '.json'
+          : 'assets/maps/mavo-light.json';
+        const layer = L.maplibreGL({style: style(), attribution, interactive: false, updateInterval: 16}).addTo(map);
+        if (night) {
+          const change = () => layer.getMaplibreMap().setStyle(style());
+          night.addEventListener?.('change', change);
+          map.on('unload', () => night.removeEventListener?.('change', change));
+        }
         map._mavoBasemap = layer;
         map.getContainer().classList.add('mavo-vector-map');
       } catch (error) {

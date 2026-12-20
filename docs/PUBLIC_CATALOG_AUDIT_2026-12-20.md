@@ -104,6 +104,14 @@ The following checks cover distinct failure modes. Some came from source inspect
 59. A delayed translation callback could overwrite a newer language selection.
 60. Animated counters ignored reduced-motion settings.
 
-## Boundaries
+## Listing map follow-up
+
+Repeating the five cold-entry checks with the new map and amenity controls gave 54 requests and 1,316,762 bytes across the five route medians. Relative to the same baseline, requests fell by 56.5% and transfer by 62.4%. Median LCP improved by 1.8% to 15.6% depending on the route. These entry measurements exclude subsequent interactive map use.
+
+The updated local suites passed 289 site checks, 80 Worker and preview checks and 30 browser scenarios. The map checks include synchronized grid and full-screen filters, keeping the neighborhood map in view after the grid shrinks, and preserving a selected photo on an unchanged catalog refresh. An actual inventory change still invalidates the old popup.
+
+Separate checks against a public catalog snapshot covered all 23 markers and 134 photo positions with test media. A read-only visual check used public thumbnails and live tiles for day, night and the combined amenity selection. Screen sizes and touch behavior were emulated.
+
+## Boundaries of the original audit
 
 The local suites passed 281 site and 80 Worker and preview checks. The browser regression run exercises ten scenarios at mobile width in Chromium and WebKit and desktop width in Chromium. It covers filters, saved items, comparison, keyboard navigation, map pins, the intake drawer and an empty gallery. Mutating requests fail the fixture. It does not contact translation services, download live tiles or confirm receipt in Office. Automated contrast checks on the initial off-screen home sections were repeated with the sections scrolled into view to verify their rendered backgrounds.

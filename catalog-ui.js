@@ -183,6 +183,8 @@
   const mediaLabel=[images===1?'תמונה אחת':images?images+' תמונות':'',videos===1?'סרטון':videos?videos+' סרטונים':''].filter(Boolean).join(' ו');
   card.innerHTML='<div class="mavo-card-media"><button class="mavo-card-photo" type="button" data-ui-photo="'+p.id+'" aria-label="פתיחת נכס '+p.id+'"></button><span class="mavo-card-type">'+typeLabel(p)+'</span><button class="mavo-card-save mavo-ui-icon-button" type="button" data-mavo-save="'+p.id+'">'+svg('heart')+'</button>'+(count?'<span class="mavo-card-photo-count">'+mediaLabel+'</span>':'<span class="mavo-card-no-photo">תמונות יתווספו בהמשך</span>')+'</div><div class="mavo-card-body"><p class="mavo-card-price">'+priceMarkup(p)+'</p><button class="mavo-card-title" type="button">'+esc(p.title)+'</button><p class="mavo-card-location">'+svg('pin')+esc(location(p))+'</p><div class="mavo-card-facts">'+facts.map(([v,label,ic])=>'<span>'+svg(ic)+esc(v)+label+'</span>').join('')+'</div><div class="mavo-card-footer"><label class="mavo-card-compare"><input type="checkbox" data-mavo-compare="'+p.id+'" aria-label="בחירת נכס '+p.id+' להשוואה"><span>להשוואה</span></label><button class="mavo-card-details" type="button">לפרטים</button></div></div>';
   card.querySelectorAll('.mavo-card-photo,.mavo-card-title,.mavo-card-details').forEach(button=>button.onclick=()=>{const fresh=state.get(p.id);if(fresh)options.open(fresh,button);});
+  const perks=root.MavoCatalog.amenityRow(p);
+  if(perks)card.querySelector('.mavo-card-facts').after(perks);
   cardGallery(card,selection);
   grid.append(card);
  });const eagerCount=options.search?(root.innerWidth<=600?1:3):0;mountPhotos(grid,eagerCount);if(!eagerCount)warmFirstRow(grid);sync();}

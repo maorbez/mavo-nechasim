@@ -101,11 +101,14 @@ function initMap(props) {
     scrollWheelZoom: true,
     attributionControl: true
   });
-  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.zoom({ position: 'topleft', zoomInTitle: 'התקרבות', zoomOutTitle: 'התרחקות' }).addTo(map);
   addMavoBasemap(map);
 
   map.on('zoomend',applyMapFilters);
   map.on('resize',applyMapFilters);
+  map.on('moveend', () => {
+    if (![...markers,...areaMarkers].some(marker=>marker.isPopupOpen?.())) applyMapFilters();
+  });
   map._mavoFirstFit = true;
   map.on('dragstart', () => { map._mavoFirstFit = false; });
   renderMapCatalog(props);
@@ -171,8 +174,7 @@ function applyMapFilters() {
   const roomsMin = minEl && minEl.value ? parseFloat(minEl.value) : null;
   const roomsMax = maxEl && maxEl.value ? parseFloat(maxEl.value) : null;
 
-  const requiredAmenities = [['mapParking','hasParking'],['mapElevator','hasElevator'],['mapShelter','hasShelter']]
-    .filter(([id]) => document.getElementById(id)?.checked).map(([,field]) => field);
+  const requiredAmenities = MavoCatalog.selectedAmenities(document);
   const [city,hood]=(document.getElementById('mapArea')?.value||'').split('|');
   const badge = document.getElementById('mapFilterCount');
   if (badge) {
@@ -183,7 +185,7 @@ function applyMapFilters() {
   }
   const matches=p=>{
     const r=parseFloat(p.rooms);
-    return (typeof window==='undefined'||!window.MavoRegionSearch||window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog))&&MavoCatalog.matchesType(p,activeType)&&MavoCatalog.inScope(p,{city,hood})&&requiredAmenities.every(field=>p[field]===true)&&
+    return (typeof window==='undefined'||!window.MavoRegionSearch||window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog))&&MavoCatalog.matchesType(p,activeType)&&MavoCatalog.inScope(p,{city,hood})&&MavoCatalog.matchesAmenities(p,requiredAmenities)&&
       (roomsMin===null&&roomsMax===null||Number.isFinite(r)&&(roomsMin===null||r>=roomsMin)&&(roomsMax===null||r<=roomsMax));
   };
   const filtered=properties.filter(matches);
@@ -241,10 +243,11 @@ function filterByCity(el, city) {
 const catalogFilters = { type: 'all', city: '', hood: '' };
 function applyCatalogFilters(options) {
   const keepPages = !!(options && options.keepPages === true);
+  const amenities = MavoCatalog.selectedAmenities(document);
   let count = 0;
   document.querySelectorAll('.prop-card').forEach(card => {
     const p = card._propData || {type:card.dataset.type, location:card.dataset.location, hood:card.dataset.hood};
-    const match = MavoCatalog.matchesType(p,catalogFilters.type) && MavoCatalog.inScope(p,catalogFilters) && (!window.MavoRegionSearch || window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog)) && (!window.MavoCatalogUI || window.MavoCatalogUI.matches(p));
+    const match = MavoCatalog.matchesAmenities(p,amenities) && MavoCatalog.matchesType(p,catalogFilters.type) && MavoCatalog.inScope(p,catalogFilters) && (!window.MavoRegionSearch || window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog)) && (!window.MavoCatalogUI || window.MavoCatalogUI.matches(p));
     card.classList.toggle('hidden', !match); if(match) count++;
   });
   const empty = document.getElementById('catalogEmpty');
@@ -375,6 +378,8 @@ function openPropertyModal(p,trigger) {
   if (hasDisplayValue(p.extra)) modalFeatures.push(`<span>✅ ${esc(p.extra)}</span>`);
   if (!p.rooms && p.type?.startsWith('commercial')) modalFeatures.push(`<span>${esc(p.emoji)} נדל"ן מסחרי</span>`);
   document.getElementById('modalFeatures').innerHTML = modalFeatures.join('');
+  const perks = MavoCatalog.amenityRow(p);
+  if (perks) document.getElementById('modalFeatures').append(...perks.children);
 
   document.getElementById('modalDesc').textContent = p.desc || '';
 
@@ -914,7 +919,8 @@ function setupHeroSearch(props) {
 let mainRegionDrawer=null,mainRegionDrawerPromise=null,mainRegionOpenValue='[]';
 function fitSelectedMapRegions(){
  if(!map)return;const visible=[...markers,...areaMarkers].filter(marker=>map.hasLayer(marker));
- if(visible.length)map.fitBounds(visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),{padding:[45,45],maxZoom:15,animate:!map._mavoFirstFit});
+ // An exact price has a 110px hit target. Leave room for both it and the cover stem.
+ if(visible.length)map.fitBounds(visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),{padding:[markers.length?60:45,102],maxZoom:15,animate:!map._mavoFirstFit});
 }
 function finishMainRegionSelection(value){
  const current=JSON.stringify(value.locations||[]);if(current===mainRegionOpenValue)return;
@@ -1198,6 +1204,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
   let propId = urlParams.get('prop');
   const toggle = document.getElementById('mapFilterToggle');
+  const legend = document.querySelector('.map-kind-legend');
+  if (legend) MavoCatalog.setupAmenityFilters(legend,document.querySelector('#catalogEmpty, #propertiesGrid'),()=>{
+    applyCatalogFilters();
+    applyMapFilters();
+    fitSelectedMapRegions();
+  });
   toggle?.addEventListener('click', () => {
     toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
   });

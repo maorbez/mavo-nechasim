@@ -261,7 +261,7 @@
       if (state.observer) state.observer.disconnect();
       try {
         // Cards, list photos and thumbnails are drawn at the size shown; the gallery stays full size.
-        const mapPhoto = options?.fit && element.closest?.('.mavo-area-photo,.mavo-map-preview-photo');
+        const mapPhoto = options?.fit && element.closest?.('.mavo-area-photo,.mavo-map-preview-photo,.mavo-pin-photo');
         const side = kind === 'background' || options?.fit ? fitted(element) : MAX_SIDE;
         const cover = mapCovers && (Boolean(mapPhoto) || (kind === 'background' && side <= 384)
           || (options?.fit && side <= 320));

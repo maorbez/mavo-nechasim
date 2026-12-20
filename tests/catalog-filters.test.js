@@ -1,6 +1,22 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const code=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
+test('map and grid require every requested amenity and never infer a private safe room',()=>{
+ const api=require('../catalog');
+ const boxes={mapParking:{checked:true},mapElevator:{checked:true},mapShelter:{checked:true}};
+ const doc={getElementById:key=>boxes[key]};
+ const fields=api.selectedAmenities(doc);
+ const all={hasParking:true,hasElevator:true,hasShelter:true};
+ assert.deepEqual(fields,Object.keys(all));
+ assert.equal(api.amenityText(all),'חניה · מעלית · מרחב מוגן');
+ assert.equal(api.amenityText({hasParking:1,hasElevator:'true',hasShelter:null}),'');
+ assert.ok(api.matchesAmenities(all,fields));
+ for(const field of fields)for(const value of [false,null,undefined,'true',1]){
+  assert.equal(api.matchesAmenities({...all,[field]:value},fields),false);
+ }
+ boxes.mapParking.checked=false;
+ assert.ok(api.matchesAmenities({...all,hasParking:null},api.selectedAmenities(doc)));
+});
 function classes(){const s=new Set();return {add:x=>s.add(x),remove:x=>s.delete(x),contains:x=>s.has(x),toggle(x,v){v??=!s.has(x);v?s.add(x):s.delete(x);return v}}}
 function catalog(){const cards=[['rent','תל אביב, פלורנטין'],['sale','תל אביב, פלורנטין'],['rent','בת ים, מרכז']].map(([type,location])=>({dataset:{type,location},classList:classes()})); const btn={classList:classes(),parentElement:{querySelectorAll:()=>[]}};
  const c=vm.createContext({window:{},MavoCatalog:require('../catalog.js'),document:{querySelectorAll:s=>s.includes('prop-card')?cards:[],querySelector:()=>null,getElementById:()=>null},syncPagination(){}});

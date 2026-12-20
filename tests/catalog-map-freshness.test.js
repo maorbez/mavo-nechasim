@@ -187,6 +187,18 @@ test('neighborhood map clusters all public locations and zoom rebuild preserves 
  shared.current=good([]);notify();assert.equal(f.map.layers.size,0);
 });
 
+test('popup auto-pan never turns an identical refresh into a new listing',()=>{
+ const map={getZoom:()=>14};
+ const group={kind:'precise',coordinates:[32,34.8],rows:[property(1)],card:{dx:0,dy:42}};
+ const before=map._mavoCatalogRenderKey=catalog.mapRenderKey(map,[group],[]);
+ map._mavoOpenMarker={isPopupOpen:()=>true};
+ const afterPan={...group,card:undefined,offset:[30,45]};
+ assert.equal(catalog.mapRenderKey(map,[afterPan],[]),before);
+ assert.notEqual(catalog.mapRenderKey(map,[{...group,rows:[property(1,{hasParking:true})]}],[]),before);
+ assert.notEqual(catalog.mapRenderKey(map,[],[]),before);
+ map._mavoOpenMarker=null;
+ assert.notEqual(catalog.mapRenderKey(map,[afterPan],[]),before);
+});
 test('identical successful main catalog refresh preserves the open group layer while changes and expiry clear it',()=>{
  const f=mapFixture(),source=fs.readFileSync(require.resolve('../app'),'utf8');f.map.latLngToContainerPoint=()=>({x:50,y:50});
  const rows=[property(1,{title:'בדיקה א',priceLabel:'₪ 7,500',photos:[]}),property(2,{title:'בדיקה ב'})];
