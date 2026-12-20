@@ -142,6 +142,8 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
 .leaflet-bar{border:1px solid #C9BCA8!important;box-shadow:0 2px 6px #2424241A!important}
 .leaflet-bar a{background:#F8F3E9!important;color:#242424!important}.leaflet-bar a:hover{background:#E8DDC7!important}
 
+:root{--amenity-ink:#087740}
+
 /* Keep the original residential and commercial key on pins and previews. */
 :is(#mainMap,#hoodMap){
   --pin-surface:#fff;--pin-ink:#242424;
@@ -177,7 +179,7 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
 .mavo-pin-copy>*{overflow:hidden;text-overflow:ellipsis}
 .mavo-pin-copy:has(.mavo-amenities){gap:1px;line-height:15px}
 .mavo-pin-copy:has(.mavo-amenities) strong{line-height:22px}
-.mavo-pin-copy .mavo-amenities{justify-content:center;height:15px;gap:6px;color:var(--pin-ink)}
+.mavo-pin-copy .mavo-amenities{justify-content:center;height:15px;gap:6px}
 .mavo-pin-copy .mavo-amenities svg{width:14px;height:14px}
 :is(#mainMap,#hoodMap) .leaflet-control-zoom{
   border:0!important;overflow:hidden;margin:12px 0 0 12px;border-radius:12px;
@@ -197,6 +199,7 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
     background-color:#14233c
   }
   .mavo-map-dot:not(.mavo-pin-card){border-color:#fffdf8}
+  .mavo-pin-copy{--amenity-ink:#6ee7a6}
   .mavo-pin-copy strong{box-shadow:inset 0 0 0 1px #ffffff45}
 }
 .mavo-map-tooltip{background:#F8F3E9;color:#242424;border:1px solid #C9BCA8;border-radius:8px;box-shadow:0 2px 6px #2424241A;font-family:Heebo,sans-serif}
@@ -274,10 +277,15 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .map-amenities label:has(:checked) svg{display:none}
 .map-amenities label:has(:checked)::before{content:'✓';width:16px;text-align:center}
 .map-amenities small{font-size:12px;font-weight:500}
-.mavo-amenities,.mavo-area-property-body>.mavo-amenities{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;color:#125844;font:600 13px/1.4 Heebo,sans-serif}
+.mavo-amenities,.mavo-area-property-body>.mavo-amenities{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;color:var(--amenity-ink);font:600 13px/1.4 Heebo,sans-serif}
 .mavo-amenities>span{display:inline-flex;align-items:center;gap:4px}
 .mavo-card-body>.mavo-amenities{margin:0 0 12px}
-.modal-features span:has(svg){display:inline-flex;align-items:center;gap:5px}
+.modal-features>.mavo-amenities{flex-basis:100%;gap:8px;padding:0;border:0;background:none}
+.modal-features>.mavo-amenities>span{color:var(--amenity-ink);background:#ecf9f0;border-color:#bde4c9}
+@media(max-width:360px){
+  .modal-features>.mavo-amenities{gap:5px}
+  .modal-features>.mavo-amenities>span{padding-inline:5px}
+}
 .mavo-amenities svg,.map-amenities svg{flex:none}
 
 .mavo-map-attribution{font:10px/1.5 Heebo,sans-serif;direction:ltr;text-align:left;color:#625C50;padding:5px 9px;background:#F8F3E9;clear:both}
@@ -513,7 +521,8 @@ dialog.map-results{inset:auto 0 0;margin:0 auto;width:min(100%,520px);border-rad
 .map-results .mavo-area-photo img[data-mavo-photo="loading"]{visibility:hidden}
 .map-results .mavo-area-property-body{display:flex;margin-top:7px;gap:1px;padding-inline:2px}
 .map-results .mavo-area-property-body strong{font-size:clamp(15px,4.2vw,19px);line-height:1.4}
-.map-results .mavo-area-property-body>span{font-size:14px;color:#3f3c36;-webkit-line-clamp:1}
+.map-results .mavo-area-property-body>span{font-size:14px}
+.map-results .mavo-area-property-body>span:not(.mavo-amenities){color:#3f3c36;-webkit-line-clamp:1}
 .map-results .mavo-area-property-body small{font-size:12px;color:#775819}
 .map-results .sheet-save{
   position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;

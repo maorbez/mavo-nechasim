@@ -384,7 +384,7 @@ function openPropertyModal(p,trigger,fromLink=false) {
   if (!p.rooms && p.type?.startsWith('commercial')) modalFeatures.push(`<span>${esc(p.emoji)} נדל"ן מסחרי</span>`);
   document.getElementById('modalFeatures').innerHTML = modalFeatures.join('');
   const perks = MavoCatalog.amenityRow(p);
-  if (perks) document.getElementById('modalFeatures').append(...perks.children);
+  if (perks) document.getElementById('modalFeatures').append(perks);
 
   document.getElementById('modalDesc').textContent = p.desc || '';
 
