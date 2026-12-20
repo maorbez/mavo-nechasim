@@ -123,8 +123,9 @@
         const clear = () => previews.delete(url);
         preview.then(clear, clear);
       }
-      try { return await preview; }
-      catch { mapCovers = false; } // A rollback or service error should not hide an active photo.
+      // Fall back for this file only. The catalog response controls whether
+      // other photos support thumbnails, including during a service rollback.
+      return preview.catch(() => source(url, priority));
     }
     return source(url, priority);
   }

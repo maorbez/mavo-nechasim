@@ -283,6 +283,20 @@ test('no preview probe before activation and a failed enabled preview recovers t
  }
 });
 
+test('a failed map preview does not turn off small images for the rest of the catalog',async()=>{
+ const f=fixture(),image=()=>({...f.element(),closest:()=>true,clientWidth:240});
+ const src=i=>'https://media.mavorealestate.com/property-1/revision-1/0'+i+'-'+'a'.repeat(64)+'.webp';
+ f.api.enableMapCovers(true);
+ f.api.setSource(image(),src(1),{fit:true});
+ f.pending[0].onerror();await f.flush();
+ f.resolve(src(1));f.resolve('/assets/brand/photo-badge-v5.png');await f.flush();
+ f.api.setSource(image(),src(2),{fit:true});
+ assert.equal(f.pending.at(-1).url,src(2).replace('/property-','/map-cover/property-'));
+ f.api.enableMapCovers(false);
+ f.api.setSource(image(),src(3),{fit:true});
+ assert.equal(f.pending.at(-1).url,src(3));
+});
+
 test('a warmed map marker reuses its branded cover and ignores detached markers',async()=>{
  const f=fixture('/',{devicePixelRatio:2});
  f.api.prepareCover('missing.jpg',{isConnected:false});

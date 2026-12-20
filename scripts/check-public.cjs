@@ -94,6 +94,15 @@ async function exercise(browser,width,route){
       assert.equal(await photo(),listing.photos[1]);
       assert.deepEqual(requests.filter(r=>r.file.endsWith(second)).map(r=>r.file),['map-cover/'+second]);
       assert.equal(await find('.map-photo-controls span').textContent(),'2 / 12');
+      // A failed still should be skipped in either direction for this preview.
+      const broken=new URL(listing.photos[2]).pathname;
+      const fourth=new URL(listing.photos[3]).pathname.slice(1);
+      await page.route(url=>url.pathname.endsWith(broken),route=>route.abort());
+      await activate('[data-map-photo-step="1"]');
+      assert.equal(await photo(),listing.photos[3]);
+      assert.equal(await find('.map-photo-controls span').textContent(),'3 / 11');
+      assert.deepEqual(requests.filter(r=>r.file.endsWith(fourth)).map(r=>r.file),['map-cover/'+fourth]);
+      await activate('[data-map-photo-step="-1"]');assert.equal(await photo(),listing.photos[1]);
       await activate('[data-map-photo-step="-1"]');assert.equal(await photo(),first);
       assert.equal(await page.locator('#propModalOverlay.open').count(),0);
       await activate(preview+' .mavo-area-property strong');

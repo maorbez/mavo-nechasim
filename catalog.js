@@ -262,27 +262,35 @@
   if(single)for(const item of [selection.cover,...selection.items]){
    const url=item?.type==='image'?item.url:item===selection.cover&&item?.poster_url;
    if(!url||seen.has(url))continue;
-   seen.add(url);slides.push({item,url});
+   seen.add(url);slides.push(item);
   }
   if(slides.length<2){media.mountStill(photo,selection,options);return;}
   const controls=root.document.createElement('div');controls.className='map-photo-controls';
   const count=root.document.createElement('span');count.dir='ltr';count.setAttribute('aria-live','polite');
   let index=0;
-  function show(){
+  function show(dir=1){
    photo.replaceChildren();
-   media.mountStill(photo,selection,{...options,item:slides[index].item,loading:photo.isConnected?'eager':'lazy',
-    onSource(url){
-     const actual=slides.findIndex(slide=>slide.url===url);
-     if(actual>=0)index=actual;
-     count.textContent=(index+1)+' / '+slides.length;
-    },
-    onUnavailable(){controls.remove();unavailable();}
+   count.textContent=(index+1)+' / '+slides.length;
+   // Try only this slide and its approved fallback. The general card fallback
+   // starts at the cover, which can trap Next in a loop on a missing photo.
+   const item=slides[index];
+   media.mountStill(photo,{...selection,cover:item,items:[item]},{
+    alt:options.alt,loading:photo.isConnected?'eager':'lazy',
+    onUnavailable(){
+     if(frame.isConnected===false)return;
+     slides.splice(index,1);
+     if(slides.length<2)controls.remove();
+     if(!slides.length){unavailable();return;}
+     // After removal the next slide is already at index. Back moves one left.
+     index=(index+(dir<0?-1:0)+slides.length)%slides.length;
+     show(dir);
+    }
    });
   }
   function step(dir){
-   if(frame.isConnected===false)return;
+   if(frame.isConnected===false||slides.length<2)return;
    index=(index+dir+slides.length)%slides.length;
-   show();
+   show(dir);
   }
   const move=root.MavoPhoto?.swipe?.(photo,step)||step;
   for(const dir of [-1,1]){
