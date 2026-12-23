@@ -1,0 +1,608 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T20:35:00Z",
+  "title": "Design System: MAVO Real Estate (מבוא נכסים)",
+  "extensions": {
+    "colorMeta": {
+      "architectural-gold": {
+        "role": "primary",
+        "displayName": "Architectural Gold",
+        "canonical": "#C8A052",
+        "tonalRamp": [
+          "#140B00",
+          "#342300",
+          "#5A4000",
+          "#845F00",
+          "#A88337",
+          "#CAA96C",
+          "#E7CEA0",
+          "#FEECCD"
+        ]
+      },
+      "gold-hover": {
+        "role": "primary",
+        "displayName": "Gold Hover",
+        "canonical": "#D7B46D",
+        "tonalRamp": [
+          "#140C00",
+          "#332400",
+          "#594000",
+          "#816011",
+          "#A48441",
+          "#C6AA72",
+          "#E4CEA4",
+          "#FCEDD0"
+        ]
+      },
+      "gold-soft": {
+        "role": "primary",
+        "displayName": "Gold Soft",
+        "canonical": "#F4E8CF",
+        "tonalRamp": [
+          "#110D05",
+          "#2C2617",
+          "#4D4431",
+          "#6F654F",
+          "#938872",
+          "#B6AD9A",
+          "#D7D0C1",
+          "#F3EEE4"
+        ]
+      },
+      "bronze-deep": {
+        "role": "primary",
+        "displayName": "Deep Bronze",
+        "canonical": "#7C5C1C",
+        "tonalRamp": [
+          "#150B00",
+          "#342300",
+          "#5B3F00",
+          "#806021",
+          "#A4844A",
+          "#C6AA79",
+          "#E4CEA9",
+          "#FCEDD3"
+        ]
+      },
+      "bronze-warm": {
+        "role": "primary",
+        "displayName": "Warm Bronze",
+        "canonical": "#8C6B2F",
+        "tonalRamp": [
+          "#150B00",
+          "#352300",
+          "#5B3F00",
+          "#806023",
+          "#A4834B",
+          "#C6A97A",
+          "#E4CEAA",
+          "#FCECD3"
+        ]
+      },
+      "bronze-ink": {
+        "role": "primary",
+        "displayName": "Bronze Ink",
+        "canonical": "#4F3910",
+        "tonalRamp": [
+          "#150B00",
+          "#332307",
+          "#56411D",
+          "#7A623A",
+          "#9D855F",
+          "#C0AB89",
+          "#DFCFB5",
+          "#F8EDDB"
+        ]
+      },
+      "atlas-night-canvas": {
+        "role": "secondary",
+        "displayName": "Atlas Night Canvas",
+        "canonical": "#151821",
+        "tonalRamp": [
+          "#0C0D12",
+          "#24262D",
+          "#41454E",
+          "#626671",
+          "#858994",
+          "#AAAEB8",
+          "#CED1D9",
+          "#ECEEF4"
+        ]
+      },
+      "atlas-night-surface": {
+        "role": "secondary",
+        "displayName": "Atlas Night Surface",
+        "canonical": "#1D2230",
+        "tonalRamp": [
+          "#0B0D14",
+          "#222631",
+          "#3F4553",
+          "#5F6676",
+          "#82899A",
+          "#A8AEBD",
+          "#CCD1DD",
+          "#EBEEF7"
+        ]
+      },
+      "atlas-night-sea": {
+        "role": "secondary",
+        "displayName": "Atlas Night Sea",
+        "canonical": "#0C1320",
+        "tonalRamp": [
+          "#0A0D14",
+          "#212731",
+          "#3D4554",
+          "#5D6677",
+          "#808A9A",
+          "#A6AEBD",
+          "#CBD1DD",
+          "#EAEFF7"
+        ]
+      },
+      "atlas-day-canvas": {
+        "role": "secondary",
+        "displayName": "Atlas Day Canvas",
+        "canonical": "#EFE7D8",
+        "tonalRamp": [
+          "#100D08",
+          "#2A261D",
+          "#4A4439",
+          "#6C6558",
+          "#8F887B",
+          "#B3ADA2",
+          "#D5D0C7",
+          "#F1EEE8"
+        ]
+      },
+      "atlas-day-sea": {
+        "role": "secondary",
+        "displayName": "Atlas Day Sea",
+        "canonical": "#D4E0E7",
+        "tonalRamp": [
+          "#0A0E10",
+          "#21282B",
+          "#3D474C",
+          "#5D686E",
+          "#808B91",
+          "#A6B0B5",
+          "#CBD2D6",
+          "#EAEFF2"
+        ]
+      },
+      "amenity-emerald": {
+        "role": "secondary",
+        "displayName": "Amenity Emerald",
+        "canonical": "#087740",
+        "tonalRamp": [
+          "#001205",
+          "#003016",
+          "#00542A",
+          "#107A43",
+          "#469E66",
+          "#79C190",
+          "#ABE0BA",
+          "#D5F9DF"
+        ]
+      },
+      "terracotta-danger": {
+        "role": "secondary",
+        "displayName": "Terracotta Danger",
+        "canonical": "#8E3623",
+        "tonalRamp": [
+          "#210200",
+          "#4A0D02",
+          "#762716",
+          "#A04733",
+          "#C66C58",
+          "#E79683",
+          "#FFC0B1",
+          "#FFE9E4"
+        ]
+      },
+      "terracotta-danger-bg": {
+        "role": "secondary",
+        "displayName": "Terracotta Danger Tint",
+        "canonical": "#FDF2EE",
+        "tonalRamp": [
+          "#100C0B",
+          "#2B2523",
+          "#4B4340",
+          "#6D6460",
+          "#908783",
+          "#B4ACA9",
+          "#D6CFCD",
+          "#F2EDEC"
+        ]
+      },
+      "limestone-cream": {
+        "role": "neutral",
+        "displayName": "Limestone Cream",
+        "canonical": "#F8F3E9",
+        "tonalRamp": [
+          "#0F0D0A",
+          "#292621",
+          "#48453D",
+          "#6A665D",
+          "#8D8980",
+          "#B1ADA6",
+          "#D4D1CB",
+          "#F0EEEA"
+        ]
+      },
+      "warm-ivory": {
+        "role": "neutral",
+        "displayName": "Warm Ivory",
+        "canonical": "#FFFDF8",
+        "tonalRamp": [
+          "#0E0D0B",
+          "#272624",
+          "#464541",
+          "#686662",
+          "#8B8985",
+          "#AFAEAA",
+          "#D2D1CE",
+          "#EFEEEC"
+        ]
+      },
+      "woven-sand": {
+        "role": "neutral",
+        "displayName": "Woven Sand",
+        "canonical": "#EDE5D7",
+        "tonalRamp": [
+          "#100D08",
+          "#2A261E",
+          "#4A443A",
+          "#6C6559",
+          "#8F887C",
+          "#B3ADA2",
+          "#D5D0C8",
+          "#F1EEE8"
+        ]
+      },
+      "hairline-parchment": {
+        "role": "neutral",
+        "displayName": "Hairline Parchment",
+        "canonical": "#DFD5C3",
+        "tonalRamp": [
+          "#100D07",
+          "#2B261B",
+          "#4C4436",
+          "#6E6555",
+          "#918878",
+          "#B5AD9F",
+          "#D6D0C5",
+          "#F2EEE6"
+        ]
+      },
+      "warm-stone": {
+        "role": "neutral",
+        "displayName": "Warm Stone",
+        "canonical": "#C8BBA5",
+        "tonalRamp": [
+          "#110C05",
+          "#2D2518",
+          "#4E4332",
+          "#706450",
+          "#938873",
+          "#B7AD9B",
+          "#D8D0C2",
+          "#F3EEE4"
+        ]
+      },
+      "muted-stone": {
+        "role": "neutral",
+        "displayName": "Muted Stone",
+        "canonical": "#645E54",
+        "tonalRamp": [
+          "#0F0D09",
+          "#2A261F",
+          "#4A443B",
+          "#6B655B",
+          "#8E887E",
+          "#B3ADA4",
+          "#D5D0C9",
+          "#F1EEE9"
+        ]
+      },
+      "charcoal-ink": {
+        "role": "neutral",
+        "displayName": "Charcoal Ink",
+        "canonical": "#242424",
+        "tonalRamp": [
+          "#0D0D0D",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#AEAEAE",
+          "#D1D1D1",
+          "#EEEEEE"
+        ]
+      },
+      "charcoal-hover": {
+        "role": "neutral",
+        "displayName": "Charcoal Hover",
+        "canonical": "#38332B",
+        "tonalRamp": [
+          "#0F0D09",
+          "#292620",
+          "#49443D",
+          "#6B655C",
+          "#8E887F",
+          "#B2ADA5",
+          "#D4D0CA",
+          "#F1EEEA"
+        ]
+      },
+      "obsidian-footer": {
+        "role": "neutral",
+        "displayName": "Obsidian Footer",
+        "canonical": "#1D1D1B",
+        "tonalRamp": [
+          "#0D0D0C",
+          "#262625",
+          "#454543",
+          "#666664",
+          "#898987",
+          "#AEAEAC",
+          "#D1D1CF",
+          "#EEEEED"
+        ]
+      },
+      "parchment-on-dark": {
+        "role": "neutral",
+        "displayName": "Parchment on Dark",
+        "canonical": "#D4CDBF",
+        "tonalRamp": [
+          "#0F0D08",
+          "#2A261E",
+          "#4A443A",
+          "#6C6559",
+          "#8F887C",
+          "#B3ADA2",
+          "#D5D0C8",
+          "#F1EEE8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Homepage hero headline above the property search console."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Primary intake page title (looking.html) and major catalog section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Region drawer headings, step-2 titles, brand wordmark, and listing card titles."
+      },
+      "figure": {
+        "displayName": "Tabular Figure",
+        "purpose": "Shekel budget inputs and tabular property price figures."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Primary Hebrew RTL body copy, drawer content, and iOS-safe 16px form inputs."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form band titles, CTA labels, segmented switches, and interactive filter buttons."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Optional-field annotations, privacy notes, map status lines, and removable chips."
+      }
+    },
+    "shadows": [
+      {
+        "name": "drawer-side-sheet",
+        "value": "-16px 0 56px rgba(24, 22, 18, 0.24)",
+        "purpose": "Desktop inline-end separation for the MapLibre region drawer over its flat dark scrim."
+      },
+      {
+        "name": "drawer-bottom-sheet",
+        "value": "0 -10px 44px rgba(20, 24, 28, 0.28)",
+        "purpose": "Mobile bottom-sheet elevation for the region drawer below 640px."
+      },
+      {
+        "name": "map-control-float",
+        "value": "0 2px 8px rgba(24, 22, 18, 0.18)",
+        "purpose": "Crisp lift for floating day/night, zoom, and fit controls over the MapLibre canvas."
+      },
+      {
+        "name": "map-hover-pill",
+        "value": "0 4px 14px rgba(20, 20, 20, 0.24)",
+        "purpose": "Floating charcoal neighborhood label tooltip centered at the top of the MapLibre map."
+      },
+      {
+        "name": "map-pin-stack",
+        "value": "0 1px 2px #19140738, 0 3px 6px -1px #23170630, 0 7px 13px -6px #21150942",
+        "purpose": "Multi-layer warm shadow for catalog map price markers (--pin-shadow)."
+      },
+      {
+        "name": "map-cover-stack",
+        "value": "0 1px 2px #23170629, 0 4px 9px -2px #20160835, 0 11px 22px -7px #22160347",
+        "purpose": "Multi-layer warm shadow for catalog map preview cards, clusters, and map controls (--cover-shadow)."
+      },
+      {
+        "name": "catalog-card-hover",
+        "value": "0 5px 18px #22222208",
+        "purpose": "Restrained hover lift on catalog property cards paired with border contrast."
+      },
+      {
+        "name": "comparison-tray",
+        "value": "0 8px 36px #22222222",
+        "purpose": "Floating fixed-bottom comparison tray on catalog search pages."
+      },
+      {
+        "name": "comparison-dialog",
+        "value": "0 20px 70px #0003",
+        "purpose": "Elevated modal shadow for the side-by-side property comparison dialog."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-fast",
+        "value": "0.14s ease",
+        "purpose": "Tactile state changes on room/amenity tiles, peripheral city buttons, floating map buttons, and SVG atlas polygons."
+      },
+      {
+        "name": "transition-standard",
+        "value": "0.15s ease",
+        "purpose": "Color and border transitions on primary/secondary CTAs, segmented switches, theme buttons, inputs, and drawer close buttons."
+      },
+      {
+        "name": "transition-disclosure",
+        "value": "0.16s ease",
+        "purpose": "Chevron rotation on optional details disclosure and region-picker trigger hover."
+      },
+      {
+        "name": "ease-sheet-enter",
+        "value": "0.19s cubic-bezier(0.22, 0.68, 0.24, 1)",
+        "purpose": "Upward arrival easing for catalog bottom-sheet map results (mavo-sheet-in)."
+      },
+      {
+        "name": "transition-brand-mark",
+        "value": "0.24s ease",
+        "purpose": "Catalog header brand mark gold hover swap and subtle scale."
+      },
+      {
+        "name": "ease-editorial-zoom",
+        "value": "0.6s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Gentle hover scale (1.035) on neighborhood guide editorial prints."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce -> transition: none; animation: none; scroll-behavior: auto",
+        "purpose": "System-wide accessibility guard disabling transitions, skeleton shimmers, and smooth scroll."
+      }
+    ],
+    "breakpoints": [
+      { "name": "mobile-xs", "value": "360px" },
+      { "name": "mobile", "value": "600px" },
+      { "name": "drawer-sheet", "value": "640px" },
+      { "name": "tablet-sm", "value": "768px" },
+      { "name": "tablet", "value": "900px" },
+      { "name": "split-collapse", "value": "980px" },
+      { "name": "catalog-two-col", "value": "1000px" },
+      { "name": "desktop-nav-compact", "value": "1200px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Charcoal Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary intake submission and region drawer confirmation button in high-contrast charcoal on limestone cream.",
+      "html": "<div dir=\"rtl\" class=\"ds-wrap\"><button type=\"button\" class=\"ds-btn-primary\"><span>ממשיכים לפרטי קשר</span><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 12H5M12 19l-7-7 7-7\"/></svg></button></div>",
+      "css": ".ds-wrap { direction: rtl; font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; } .ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 12px 24px; border: 0; border-radius: 12px; background: var(--ink, #242424); color: var(--cream, #F8F3E9); font: 700 0.98rem/1.35 Heebo, sans-serif; cursor: pointer; transition: background-color 0.15s ease, transform 0.14s ease; } .ds-btn-primary:hover { background: #38332B; } .ds-btn-primary:active { transform: scale(0.985); } .ds-btn-primary:focus-visible { outline: 2px solid var(--bronze, #7C5C1C); outline-offset: 3px; }"
+    },
+    {
+      "name": "Architectural Gold CTA Button",
+      "kind": "button",
+      "refersTo": "button-catalog-primary",
+      "description": "Catalog search action and map studio expand button in architectural gold with charcoal ink.",
+      "html": "<div dir=\"rtl\" class=\"ds-wrap-gold\"><button type=\"button\" class=\"ds-btn-gold\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/></svg><span>זום וכל 150 האזורים</span></button></div>",
+      "css": ".ds-wrap-gold { direction: rtl; font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; } .ds-btn-gold { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px; border: 1px solid var(--gold, #C8A052); border-radius: 10px; background: var(--gold, #C8A052); color: var(--ink, #242424); font: 800 0.88rem/1.35 Heebo, sans-serif; cursor: pointer; transition: background-color 0.15s ease, transform 0.14s ease; } .ds-btn-gold:hover { background: #D7B46D; } .ds-btn-gold:active { transform: scale(0.985); } .ds-btn-gold:focus-visible { outline: 2px solid var(--bronze, #7C5C1C); outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Outlined Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet warm-stone outlined action for backward navigation and non-primary controls.",
+      "html": "<div dir=\"rtl\" class=\"ds-wrap-sec\"><button type=\"button\" class=\"ds-btn-secondary\">חזרה</button></div>",
+      "css": ".ds-wrap-sec { direction: rtl; font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; } .ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 12px 22px; border: 1px solid var(--stone, #C8BBA5); border-radius: 12px; background: transparent; color: var(--ink, #242424); font: 700 0.98rem/1.35 Heebo, sans-serif; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; } .ds-btn-secondary:hover { background: var(--sand, #EDE5D7); border-color: var(--bronze, #7C5C1C); } .ds-btn-secondary:active { background: #E3D8C4; } .ds-btn-secondary:focus-visible { outline: 2px solid var(--bronze, #7C5C1C); outline-offset: 3px; }"
+    },
+    {
+      "name": "Tabular Shekel Budget Input",
+      "kind": "input",
+      "refersTo": "input-budget",
+      "description": "iOS-safe 16px+ warm-ivory budget field with bold tabular numerals and an inline bronze shekel symbol.",
+      "html": "<div dir=\"rtl\" class=\"ds-budget-field\"><label class=\"ds-budget-label\" for=\"ds-budget-demo\">תקציב מרבי <span class=\"ds-required\">*</span></label><div class=\"ds-money-input\"><input id=\"ds-budget-demo\" type=\"text\" inputmode=\"numeric\" value=\"8,500\" placeholder=\"לדוגמה: 6,500 או 2,800,000…\" /><span class=\"ds-currency\" aria-hidden=\"true\">₪</span></div></div>",
+      "css": ".ds-budget-field { direction: rtl; max-width: 320px; font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--ink, #242424); } .ds-budget-label { display: block; font-size: 0.9rem; font-weight: 700; margin-bottom: 7px; } .ds-required { color: var(--bronze, #7C5C1C); } .ds-money-input { position: relative; display: flex; align-items: center; } .ds-money-input input { width: 100%; min-height: 54px; padding: 10px 14px; padding-inline-end: 42px; border: 1px solid var(--stone, #C8BBA5); border-radius: 11px; background: var(--ivory, #FFFDF8); color: var(--ink, #242424); font: 800 1.35rem/1.2 Heebo, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; caret-color: var(--bronze, #7C5C1C); transition: border-color 0.15s ease, box-shadow 0.15s ease; box-sizing: border-box; } .ds-money-input input:hover { border-color: var(--gold, #C8A052); } .ds-money-input input:active { border-color: var(--bronze, #7C5C1C); } .ds-money-input input:focus, .ds-money-input input:focus-visible { border-color: var(--bronze, #7C5C1C); outline: none; box-shadow: 0 0 0 3px rgba(200, 160, 82, 0.22); } .ds-currency { position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); font-size: 1.2rem; font-weight: 800; color: var(--bronze, #7C5C1C); pointer-events: none; }"
+    },
+    {
+      "name": "Segmented Deal Switcher",
+      "kind": "custom",
+      "refersTo": "segmented-switcher",
+      "description": "Two-option woven-sand segmented tray for Rent vs. Buy or Residential vs. Commercial choices.",
+      "html": "<div dir=\"rtl\" class=\"ds-segmented\" role=\"radiogroup\" aria-label=\"סוג עסקה\"><button type=\"button\" class=\"ds-seg-btn ds-seg-active\" role=\"radio\" aria-checked=\"true\">שכירות</button><button type=\"button\" class=\"ds-seg-btn\" role=\"radio\" aria-checked=\"false\">קנייה</button></div>",
+      "css": ".ds-segmented { direction: rtl; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 260px; padding: 4px; border-radius: 12px; background: var(--sand, #EDE5D7); border: 1px solid var(--line, #DFD5C3); font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; } .ds-seg-btn { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: #2E2A24; font: 700 0.95rem/1.2 Heebo, sans-serif; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; } .ds-seg-btn:hover:not(.ds-seg-active) { background: rgba(255, 253, 248, 0.65); color: var(--ink, #242424); } .ds-seg-btn:active { opacity: 0.88; } .ds-seg-btn:focus-visible { outline: 2px solid var(--bronze, #7C5C1C); outline-offset: 2px; } .ds-seg-active { background: var(--ink, #242424); color: var(--cream, #F8F3E9); }"
+    },
+    {
+      "name": "Quick Region Pills & Removable Chips",
+      "kind": "chip",
+      "refersTo": "region-chip",
+      "description": "Interactive neighborhood quick-pick pills paired with removable Gold Soft selection chips.",
+      "html": "<div dir=\"rtl\" class=\"ds-chip-group\"><button type=\"button\" class=\"ds-pill ds-pill-active\" aria-pressed=\"true\"><svg viewBox=\"0 0 16 16\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#C8A052\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5 6.5 11.5 12.5 5\"/></svg><span>לב תל אביב</span></button><button type=\"button\" class=\"ds-pill\" aria-pressed=\"false\">פלורנטין</button><button type=\"button\" class=\"ds-pill ds-pill-city\" aria-pressed=\"false\">בת ים</button><button type=\"button\" class=\"ds-chip\"><span>לב תל אביב · תל אביב-יפו</span><svg viewBox=\"0 0 16 16\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\"/></svg></button></div>",
+      "css": ".ds-chip-group { direction: rtl; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; } .ds-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line, #DFD5C3); border-radius: 999px; background: var(--ivory, #FFFDF8); color: var(--ink, #242424); font: 600 0.83rem/1.2 Heebo, sans-serif; cursor: pointer; transition: background-color 0.14s ease, border-color 0.14s ease; } .ds-pill:hover:not(.ds-pill-active) { border-color: var(--gold, #C8A052); background: #FCF7EC; } .ds-pill-city { background: var(--sand, #EDE5D7); border-color: var(--stone, #C8BBA5); color: #4A350E; } .ds-pill-active { background: var(--ink, #242424); border-color: var(--ink, #242424); color: var(--cream, #F8F3E9); } .ds-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 11px; border: 1px solid #D4B473; border-radius: 999px; background: var(--gold-soft, #F4E8CF); color: #4F3910; font: 600 0.78rem/1.3 Heebo, sans-serif; cursor: pointer; transition: background-color 0.14s ease; } .ds-chip:hover { background: #ECD8B1; } .ds-pill:active, .ds-chip:active { transform: scale(0.97); } .ds-pill:focus-visible, .ds-chip:focus-visible { outline: 2px solid var(--bronze, #7C5C1C); outline-offset: 2px; }"
+    },
+    {
+      "name": "Architectural Intake Topbar",
+      "kind": "nav",
+      "refersTo": "topbar-intake",
+      "description": "Sticky 64px limestone-cream navigation header with transparent geometric brand mark and pill back-link.",
+      "html": "<header dir=\"rtl\" class=\"ds-topbar\"><a href=\"#\" class=\"ds-brand\" aria-label=\"מבוא נכסים\"><svg viewBox=\"0 0 48 38\" width=\"40\" height=\"32\" fill=\"none\" stroke=\"#242424\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 31V16l10-9 10 9v15\"/><path d=\"M26 20h10v11\"/><path d=\"M4 31h40\" stroke=\"#C8A052\"/><circle cx=\"16\" cy=\"21\" r=\"2.5\" fill=\"#C8A052\" stroke=\"none\"/></svg><strong>מבוא נכסים</strong></a><a href=\"#\" class=\"ds-back-link\"><span>לכל הנכסים</span><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 12H5M12 19l-7-7 7-7\"/></svg></a></header>",
+      "css": ".ds-topbar { direction: rtl; height: 64px; padding: 0 24px; background: var(--cream, #F8F3E9); border-bottom: 1px solid var(--line, #DFD5C3); display: flex; align-items: center; justify-content: space-between; gap: 16px; font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--ink, #242424); } .ds-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; } .ds-brand strong { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.025em; white-space: nowrap; } .ds-back-link { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: 1px solid var(--line, #DFD5C3); border-radius: 999px; background: var(--ivory, #FFFDF8); color: var(--ink, #242424); font: 700 0.88rem/1.2 Heebo, sans-serif; text-decoration: none; transition: border-color 0.15s ease, background-color 0.15s ease; } .ds-back-link:hover { border-color: var(--gold, #C8A052); background: var(--gold-soft, #F4E8CF); } .ds-back-link:active { transform: scale(0.98); } .ds-brand:focus-visible, .ds-back-link:focus-visible { outline: 2px solid var(--bronze, #7C5C1C); outline-offset: 3px; border-radius: 999px; }"
+    },
+    {
+      "name": "Regional Atlas Studio Panel",
+      "kind": "custom",
+      "refersTo": "atlas-studio",
+      "description": "Signature night-register municipal atlas studio with Morning/Night switcher, highlighted Tel Aviv polygons, 5-city rail, and selection HUD.",
+      "html": "<aside dir=\"rtl\" class=\"ds-studio\"><div class=\"ds-studio-bar\"><div class=\"ds-studio-meta\"><strong>אטלס תל אביב והמרכז</strong><span>לחצו על שכונה לבחירה ישירה</span></div><div class=\"ds-theme-switch\" role=\"group\" aria-label=\"מצב תצוגת המפה\"><button type=\"button\" class=\"ds-theme-btn\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2\"/></svg><span>בוקר</span></button><button type=\"button\" class=\"ds-theme-btn ds-theme-active\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z\"/></svg><span>לילה</span></button></div></div><div class=\"ds-studio-canvas\"><svg viewBox=\"0 0 320 150\" width=\"320\" height=\"150\" class=\"ds-atlas-svg\" role=\"img\" aria-label=\"מפת אזורי תל אביב\"><path d=\"M0 0h118l-20 150H0z\" fill=\"#0C1320\"/><path d=\"M122 14l64 8-8 44-62-6z\" class=\"ds-zone\"/><path d=\"M114 62l64 6-10 42-60-8z\" class=\"ds-zone ds-zone-selected\"/><path d=\"M104 104l62 8-10 30-56-6z\" class=\"ds-zone\"/><text x=\"46\" y=\"80\" class=\"ds-sea-label\">הים התיכון</text><text x=\"144\" y=\"88\" class=\"ds-zone-label\">לב תל אביב</text></svg></div><div class=\"ds-studio-cities\"><button type=\"button\" class=\"ds-city-btn ds-city-active\" aria-pressed=\"true\">כל תל אביב</button><button type=\"button\" class=\"ds-city-btn\" aria-pressed=\"false\">בת ים</button><button type=\"button\" class=\"ds-city-btn\" aria-pressed=\"false\">רמת גן</button><button type=\"button\" class=\"ds-city-btn\" aria-pressed=\"false\">גבעתיים</button><button type=\"button\" class=\"ds-city-btn\" aria-pressed=\"false\">חולון</button></div><div class=\"ds-studio-hud\"><div class=\"ds-hud-status\"><strong>2 אזורים נבחרו</strong><span>תל אביב · בת ים · רמת גן · גבעתיים · חולון</span></div><button type=\"button\" class=\"ds-hud-expand\"><svg viewBox=\"0 0 24 24\" width=\"15\" height=\"15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7\"/></svg><span>זום וכל 150 האזורים</span></button></div></aside>",
+      "css": ".ds-studio { direction: rtl; max-width: 440px; border-radius: 14px; overflow: hidden; background: #151821; color: #F8F3E9; border: 1px solid rgba(232, 199, 122, 0.24); font-family: Heebo, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; } .ds-studio-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; background: #1D2230; border-bottom: 1px solid rgba(232, 199, 122, 0.22); } .ds-studio-meta { display: flex; flex-direction: column; } .ds-studio-meta strong { font-size: 0.92rem; font-weight: 800; } .ds-studio-meta span { font-size: 0.75rem; color: #C2BBAE; } .ds-theme-switch { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid rgba(232, 199, 122, 0.22); border-radius: 999px; background: #151821; } .ds-theme-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 999px; background: transparent; color: #C2BBAE; padding: 4px 10px; font: 700 0.74rem/1.2 Heebo, sans-serif; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; } .ds-theme-btn:hover:not(.ds-theme-active) { color: #F8F3E9; } .ds-theme-active { background: #C8A052; color: #242424; } .ds-studio-canvas { display: grid; place-items: center; background: #151821; } .ds-atlas-svg { width: 100%; height: auto; display: block; } .ds-zone { fill: rgba(200, 160, 82, 0.12); stroke: rgba(232, 199, 122, 0.46); stroke-width: 1.3; transition: fill 0.14s ease, stroke 0.14s ease; } .ds-zone:hover { fill: rgba(200, 160, 82, 0.28); stroke: #F6DE9B; } .ds-zone-selected { fill: rgba(200, 160, 82, 0.52); stroke: #F6DE9B; stroke-width: 2.2; } .ds-sea-label { font: 700 11px Heebo, sans-serif; fill: #C8C1B4; text-anchor: middle; } .ds-zone-label { font: 700 12px Heebo, sans-serif; fill: #FCE29B; text-anchor: middle; paint-order: stroke fill; stroke: rgba(16, 20, 30, 0.94); stroke-width: 4px; stroke-linejoin: round; } .ds-studio-cities { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px 14px; background: #1D2230; border-top: 1px solid rgba(232, 199, 122, 0.22); } .ds-city-btn { border: 1px solid rgba(232, 199, 122, 0.22); border-radius: 999px; background: transparent; color: #F8F3E9; padding: 5px 11px; min-height: 34px; font: 700 0.78rem/1.2 Heebo, sans-serif; cursor: pointer; transition: background-color 0.14s ease, border-color 0.14s ease; } .ds-city-btn:hover:not(.ds-city-active) { border-color: #C8A052; background: rgba(200, 160, 82, 0.15); } .ds-city-active { background: #C8A052; border-color: #C8A052; color: #242424; } .ds-studio-hud { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid rgba(232, 199, 122, 0.22); background: #151821; } .ds-hud-status { display: flex; flex-direction: column; min-width: 0; } .ds-hud-status strong { font-size: 0.88rem; font-weight: 800; font-variant-numeric: tabular-nums; } .ds-hud-status span { font-size: 0.72rem; color: #C2BBAE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-hud-expand { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #C8A052; border-radius: 10px; background: #C8A052; color: #242424; padding: 8px 13px; min-height: 40px; font: 800 0.8rem/1.2 Heebo, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color 0.15s ease; } .ds-hud-expand:hover { background: #D9B56A; } .ds-theme-btn:active, .ds-city-btn:active, .ds-hud-expand:active { transform: scale(0.97); } .ds-theme-btn:focus-visible, .ds-city-btn:focus-visible, .ds-hud-expand:focus-visible { outline: 2px solid #C8A052; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Tel Aviv Architectural Atlas",
+    "overview": "MAVO Real Estate pairs the warmth of Tel Aviv limestone and parchment ledgers with the precision of an architectural city atlas. Across the public property catalog and the asymmetric search-intake split, surfaces remain calm, hairline-ruled, and scannable in Hebrew RTL—letting real neighborhood boundaries, property photography, and tabular shekel figures carry visual authority instead of decorative chrome.\n\nThe system operates in two complementary registers: a sunlit Limestone Cream (`#F8F3E9`) and Warm Ivory (`#FFFDF8`) workspace anchored by Charcoal Ink (`#242424`) and Deep Bronze (`#7C5C1C`), contrasted against a dark-navy and charcoal cartographic register (`#151821` / `#242424`) accented in Architectural Gold (`#C8A052`). On the search-intake page (`looking.html`), the shipped desktop layout lands as a 45% right-hand cream intake ledger beside a sticky 55% left-hand projected SVG municipal atlas with a Morning/Night switcher, handing off to the lazy-loaded GPU MapLibre GL region drawer for full 5-city, 150-zone pan and zoom—balancing immediate first paint with full vector cartography.\n\nConfirmed visual rejections are enforced across shipped surfaces: no legacy bright blue (`#1565C0`) or emerald (`#10b981`) portal styling, no stacked drop-shadow card boxes around form bands, no `backdrop-filter` blur over WebGL map canvases, no enclosing tiles or animated glows behind brand marks, and no fabricated listing counts or decorative eyebrow tags.",
+    "keyCharacteristics": [
+      "Limestone-cream (`#F8F3E9`) ground with warm ivory (`#FFFDF8`) interactive surfaces and `1px` hairline parchment (`#DFD5C3`) dividers.",
+      "High-contrast charcoal (`#242424`) primary intake actions paired with architectural gold (`#C8A052`) catalog CTAs and cartographic selection fills.",
+      "Self-hosted Hebrew RTL Heebo typography with strict tabular numerals (`tabular-nums`) and a `16px` input floor for iOS keyboard safety.",
+      "Dual Night (`#151821`) and Day (`#EFE7D8`) cartographic registers with synchronized quick-pick pills, polygon highlights, and removable chips.",
+      "Flat, low-noise elevation by default, reserving warm charcoal shadows strictly for floating map controls, tooltips, and overlay dialogs."
+    ],
+    "rules": [
+      {
+        "name": "The Warm Ground, Ink Accent Rule",
+        "body": "Architectural Gold (`#C8A052`) fills interactive controls with Charcoal Ink (`#242424`) text, highlights dark surfaces, and tints map polygons; Deep Bronze (`#7C5C1C`) and Bronze Ink (`#4F3910`) carry accessible text, required markers, borders, and focus outlines on cream and ivory surfaces. Never set body text or links in light gold (`#C8A052`) on cream (`#F8F3E9`).",
+        "section": "colors"
+      },
+      {
+        "name": "The Dual-Register Cartography Rule",
+        "body": "Every interactive map panel supports explicit Night (`#151821` canvas, `#0C1320` sea) and Day (`#EFE7D8` canvas, `#D4E0E7` sea) registers while keeping selected municipal zones unified in translucent gold fill with high-contrast perimeter strokes—pale gold (`#F6DE9B` / `#F7DF9F`) at night and deep bronze (`#6E4F16` / `#6F511A`) by day.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Shekel & iOS Floor Rule",
+        "body": "All prices, budget inputs, room selectors, and region selection tallies enforce `font-variant-numeric: tabular-nums` so numeric columns remain steady while typing or filtering. Every interactive `<input>` and `<select>` maintains a `16px` (`1rem`) minimum font size to prevent iOS Safari viewport zoom.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Blur Over WebGL Rule",
+        "body": "Map dialogs and regional overlays dim the background with solid translucent scrims such as `rgba(20, 21, 24, 0.56)` and never layer `backdrop-filter: blur()` over WebGL or MapLibre canvases, protecting touch-pan responsiveness on mobile Safari.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do anchor light pages on Limestone Cream (`#F8F3E9`), reserve Warm Ivory (`#FFFDF8`) for interactive controls and cards, and divide intake bands with `1px` Hairline Parchment (`#DFD5C3`) rules.",
+      "Do use Deep Bronze (`#7C5C1C`) or Bronze Ink (`#4F3910`) for accessible accent text, required indicators, active step underlines, and `2px`–`3px` `:focus-visible` outlines on cream and ivory grounds.",
+      "Do maintain a `16px` (`1rem`) minimum font size on all `<input>` and `<select>` fields, at least `44px` touch height on interactive targets (`48px`–`54px` on primary inputs and CTAs), and `font-variant-numeric: tabular-nums` on every price, budget, and count.",
+      "Do support both Night (`#151821` / `#0C1320`) and Day (`#EFE7D8` / `#D4E0E7`) registers on interactive map panels while keeping selected neighborhoods highlighted in Architectural Gold (`#C8A052`) synchronized with removable chips.",
+      "Do write RTL-safe logical CSS properties (`inset-inline-start`, `padding-inline-end`, `border-inline-start`, `margin-inline-start`) and disable transitions and animations under `@media (prefers-reduced-motion: reduce)`.",
+      "Do inline crisp `1.8px`–`2.4px` stroke SVG icons and SVG checkmarks directly in HTML/CSS without external icon fonts or third-party CDNs."
+    ],
+    "donts": [
+      "Don't set body text, hints, or inline links in Architectural Gold (`#C8A052`) on Limestone Cream (`#F8F3E9`) or Warm Ivory (`#FFFDF8`) backgrounds; pair `#C8A052` fills with Charcoal Ink (`#242424`) text or use `#7C5C1C` / `#4F3910` for ink.",
+      "Don't revive legacy pre-rebrand blue (`#1565C0`), bright yellow (`#F5B731`), emerald tab fills (`#10b981`), or uppercase eyebrow pill tags (`.section-tag`) from `style.css` defaults.",
+      "Don't apply `backdrop-filter: blur()` over WebGL or MapLibre canvases or region drawer backdrops; use solid translucent scrims (`rgba(20, 21, 24, 0.56)`).",
+      "Don't wrap individual intake form sections in stacked drop-shadow cards or enclose the transparent MAVO symbol in a background tile, border box, or animated glow.",
+      "Don't use Unicode checkmark glyphs (`✓`) or cool-blue focus rings (`#2E7098`) in new controls; stay on inline SVG checkmarks and Deep Bronze (`#7C5C1C`) / Warm Bronze (`#8C6B2F`) focus outlines.",
+      "Don't fabricate listing counts, testimonials, or unverified market statistics in static intake or catalog copy."
+    ]
+  }
+}
