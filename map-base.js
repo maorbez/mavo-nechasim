@@ -130,6 +130,7 @@
       view.append(container);
       if (footer) view.append(footer);
       view.showModal();
+      map._mavoSetMapUnlocked?.(false);
       map.dragging.enable();
       container.classList.remove('mavo-map-touch-hint');
       resize();
@@ -184,22 +185,75 @@
     if (container.id === 'mainMap' || container.id === 'hoodMap') {
       installMapView(map, container, footer);
     }
-    // Leaflet TouchZoom supports two-finger translation as well as pinching.
-    // On embedded mobile maps, one finger scrolls the page freely while two fingers
-    // take over for smooth pan/zoom without iOS Safari cancelling the gesture.
+    // Mobile lock/unlock control: locked by default so one-finger scroll never traps the page,
+    // unlocked on tap for full single-finger pan + two-finger zoom strictly inside the map.
+    let lockControl, lockButton;
+    const lockIcons = {
+      locked: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>',
+      unlocked: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    };
+    const setMapUnlocked = function (unlocked) {
+      container.classList.toggle('mavo-map-unlocked', unlocked);
+      if (unlocked) {
+        container.classList.remove('mavo-map-touch-hint');
+        map.dragging.enable();
+      }
+      if (lockButton) {
+        lockButton.setAttribute('aria-pressed', String(unlocked));
+        lockButton.innerHTML = (unlocked ? lockIcons.unlocked : lockIcons.locked) + (unlocked ? 'נעל מפה' : 'הזזת מפה');
+      }
+    };
+    map._mavoSetMapUnlocked = setMapUnlocked;
+    if (listings && typeof L.control === 'function') {
+      lockControl = L.control({position: 'bottomright'});
+      lockControl.onAdd = function () {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mavo-map-lock';
+        btn.dir = 'rtl';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML = lockIcons.locked + 'הזזת מפה';
+        if (L.DomEvent?.disableClickPropagation) L.DomEvent.disableClickPropagation(btn);
+        btn.onclick = () => setMapUnlocked(!container.classList.contains('mavo-map-unlocked'));
+        lockButton = btn;
+        return btn;
+      };
+      lockControl.addTo(map);
+    }
+    const isInteractive = () => Boolean(container.closest('.mavo-map-view') || container.classList.contains('mavo-map-unlocked'));
+    const relockOutside = function (event) {
+      if (!container.classList.contains('mavo-map-unlocked')) return;
+      if (event.target && container.contains?.(event.target)) return;
+      setMapUnlocked(false);
+    };
+    document.addEventListener?.('touchstart', relockOutside, {passive:true, capture:true});
+    document.addEventListener?.('pointerdown', relockOutside, {passive:true, capture:true});
+
+    // Block iOS Safari native page pinch-zoom over the map so pinch always stays inside the map.
+    const preventPageZoom = function (event) {
+      if (event.cancelable) event.preventDefault();
+    };
+    container.addEventListener('gesturestart', preventPageZoom, {passive:false});
+    container.addEventListener('gesturechange', preventPageZoom, {passive:false});
+
     const onTouchStart = function (event) {
-      if (container.closest('.mavo-map-view')) return;
+      if (isInteractive()) {
+        if (event.touches.length >= 2 && event.cancelable) event.preventDefault();
+        return;
+      }
       map.dragging.disable();
       if (event.touches.length >= 2) {
         container.classList.remove('mavo-map-touch-hint');
-        container.classList.add('mavo-map-pinching');
         if (event.cancelable) event.preventDefault();
       } else {
         container.classList.toggle('mavo-map-touch-hint', event.touches.length === 1);
       }
     };
     const onTouchMove = function (event) {
-      if (container.closest('.mavo-map-view')) return;
+      if (isInteractive()) {
+        if (event.touches.length >= 2 && event.cancelable) event.preventDefault();
+        return;
+      }
       if (event.touches.length >= 2 && event.cancelable) {
         event.preventDefault();
       }
@@ -207,17 +261,15 @@
     const finish = function (event) {
       const remaining = event.touches ? event.touches.length : 0;
       if (!remaining) {
-        container.classList.remove('mavo-map-touch-hint', 'mavo-map-pinching');
+        container.classList.remove('mavo-map-touch-hint');
         map.dragging.enable();
-      } else if (remaining < 2) {
-        container.classList.remove('mavo-map-pinching');
       }
     };
     container.addEventListener('touchstart', onTouchStart, {passive:false, capture:true});
     container.addEventListener('touchmove', onTouchMove, {passive:false, capture:true});
     window.addEventListener('touchend', finish, {passive:true});
     window.addEventListener('touchcancel', finish, {passive:true});
-    container.dataset.touchHint = 'הזיזו את המפה בשתי אצבעות';
+    container.dataset.touchHint = 'לחצו ״הזזת מפה״ להזזה וזום';
     // Interpolate wheel input each animation frame rather than whole zoom jumps.
     map.options.zoomSnap = 0;
     map.options.zoomDelta = 1;
@@ -231,7 +283,7 @@
     container.addEventListener('wheel', function (event) {
       if (event.defaultPrevented || !event.deltaY) return;
       // Leave normal page scrolling uninterrupted over embedded maps; zoom on pinch, Ctrl/Cmd+wheel, or fullscreen.
-      if (!shouldHandleWheelZoom(event, container.closest('.mavo-map-view'))) return;
+      if (!shouldHandleWheelZoom(event, isInteractive())) return;
       event.preventDefault();
       if (!frame) targetZoom = map.getZoom();
       targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), targetZoom - wheelZoomDelta(event, container.clientHeight)));
@@ -251,6 +303,11 @@
     }, {passive:false});
     map.on('unload', () => {
       cancelWheel();
+      lockControl?.remove?.();
+      document.removeEventListener?.('touchstart', relockOutside, true);
+      document.removeEventListener?.('pointerdown', relockOutside, true);
+      container.removeEventListener('gesturestart', preventPageZoom);
+      container.removeEventListener('gesturechange', preventPageZoom);
       container.removeEventListener('touchstart', onTouchStart, true);
       container.removeEventListener('touchmove', onTouchMove, true);
       window.removeEventListener('touchend', finish);

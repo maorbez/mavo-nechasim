@@ -242,9 +242,18 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 
 .mavo-vector-map .leaflet-tile-pane{filter:none}
 @media(pointer:coarse){
-  .leaflet-container,.leaflet-container .maplibregl-canvas-container,.leaflet-container canvas{touch-action:pan-y pinch-zoom!important}
-  .leaflet-container.mavo-map-pinching,.leaflet-container.mavo-map-pinching .maplibregl-canvas-container,.leaflet-container.mavo-map-pinching canvas{touch-action:none!important}
+  .leaflet-container,.leaflet-container .maplibregl-canvas-container,.leaflet-container canvas{touch-action:pan-y!important}
+  .leaflet-container.mavo-map-unlocked,.leaflet-container.mavo-map-unlocked .maplibregl-canvas-container,.leaflet-container.mavo-map-unlocked canvas{touch-action:none!important}
 }
+.leaflet-container button.mavo-map-lock{
+  display:none;align-items:center;gap:6px;margin:12px;padding:0 14px;height:42px;cursor:pointer;
+  border:0;border-radius:12px;background:var(--pin-surface);color:var(--pin-ink);
+  font:650 14px/1 Heebo,sans-serif;box-shadow:var(--cover-shadow);touch-action:manipulation
+}
+.leaflet-container button.mavo-map-lock[aria-pressed="true"]{background:#C8A052;color:#242424}
+@media(pointer:coarse){.leaflet-container button.mavo-map-lock{display:inline-flex}}
+dialog.mavo-map-view .leaflet-container button.mavo-map-lock{display:none!important}
+:is(#mainMap,#hoodMap).mavo-map-night .mavo-map-lock:not([aria-pressed="true"]){outline:1px solid #fffdf8a6}
 
 .mavo-map-credits{font:11px Heebo,sans-serif;display:flex;align-items:center;max-width:280px}
 .mavo-map-credits summary{cursor:pointer;list-style:none;font-size:21px;line-height:28px;width:28px;text-align:center;color:#464137}

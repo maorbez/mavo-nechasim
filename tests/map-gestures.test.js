@@ -34,20 +34,22 @@ test('embedded map leaves regular wheel scrolling to the page and zooms on pinch
   assert.equal(shouldHandleWheelZoom({ctrlKey:false,metaKey:true},false),true);
   assert.equal(shouldHandleWheelZoom({ctrlKey:false,metaKey:false},true),true);
 });
-test('mobile touch CSS permits pinch-zoom and app.js does not hijack vertical scroll on properties grids',()=>{
+test('mobile touch CSS avoids browser page pinch-zoom and unlocks cleanly with touch-action none',()=>{
   const css=fs.readFileSync(path.join(root,'brand.css'),'utf8');
-  assert.match(css,/touch-action:pan-y pinch-zoom!important/);
-  assert.match(css,/\.mavo-map-pinching[^}]*touch-action:none!important/);
+  assert.match(css,/touch-action:pan-y!important/);
+  assert.doesNotMatch(css,/touch-action:pan-y pinch-zoom!important/);
+  assert.match(css,/\.mavo-map-unlocked[^}]*touch-action:none!important/);
   const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
   assert.doesNotMatch(app,/window\.scrollBy\(/);
 });
-test('addMavoBasemap wires time-of-day theme, iOS-safe touch cleanup and non-hijacking wheel zoom',()=>{
+test('addMavoBasemap wires time-of-day theme, iOS page-zoom block, lock toggle and non-hijacking wheel zoom',()=>{
   function runAtHour(hour){
-    const classes=new Set(), listeners=new Map(), winListeners=new Map();
+    const classes=new Set(), listeners=new Map(), winListeners=new Map(), docListeners=new Map();
     const styles=[];
-    let draggingEnabled=true, inFullView=false, zoomCalls=0;
+    let draggingEnabled=true, inFullView=false, zoomCalls=0, lockBtn=null;
     const container={
       id:'mainMap', clientHeight:400, dataset:{},
+      contains:el=>el===container||el===lockBtn,
       classList:{
         add(...cs){cs.forEach(c=>classes.add(c));},
         remove(...cs){cs.forEach(c=>classes.delete(c));},
@@ -78,18 +80,35 @@ test('addMavoBasemap wires time-of-day theme, iOS-safe touch cleanup and non-hij
       removeEventListener(){},
       setInterval:()=>1, clearInterval(){},
       matchMedia:()=>({matches:true}),
-      L:{maplibreGL(opts){styles.push(opts.style);return {addTo(){return this;},getMaplibreMap(){return {setStyle(s){styles.push(s);}};}};}}
+      L:{
+        control(){
+          const ctrl={addTo(){lockBtn=this.onAdd();return this;}, remove(){}};
+          return ctrl;
+        },
+        DomEvent:{disableClickPropagation(){}},
+        maplibreGL(opts){styles.push(opts.style);return {addTo(){return this;},getMaplibreMap(){return {setStyle(s){styles.push(s);}};}};}
+      }
+    };
+    const docObj={
+      baseURI:'https://mavorealestate.com/',
+      createElement(){
+        const attrs={};
+        return {attrs, setAttribute(k,v){attrs[k]=v;}, getAttribute(k){return attrs[k];}};
+      },
+      addEventListener(type,fn){(docListeners.get(type)||docListeners.set(type,[]).get(type)).push(fn);},
+      removeEventListener(){},
     };
     const frames=[];
     const ctx=vm.createContext({
-      window:windowObj, document:{baseURI:'https://mavorealestate.com/'},
+      window:windowObj, document:docObj,
       L:windowObj.L, Date:FakeDate, matchMedia:()=>({matches:true}),
       requestAnimationFrame:fn=>{frames.push(fn);return frames.length;}, cancelAnimationFrame(){frames.length=0;},
       performance, URL,
     });
     vm.runInContext(source,ctx);
     windowObj.addMavoBasemap(map);
-    return {classes,styles,listeners,winListeners,
+    return {classes,styles,listeners,winListeners,docListeners,
+      get lockBtn(){return lockBtn;},
       flush(){while(frames.length)frames.shift()(performance.now()+16);},
       get draggingEnabled(){return draggingEnabled;},
       setFullView(v){inFullView=v;},
@@ -124,7 +143,13 @@ test('addMavoBasemap wires time-of-day theme, iOS-safe touch cleanup and non-hij
   assert.equal(prevented,true);
   assert.equal(day.zoomCalls,2);
 
-  // Touch: 1 finger shows hint without preventing native vertical scroll; 2 fingers enables pinching & prevents Safari scroll; window touchend restores dragging
+  // Safari gesturestart/gesturechange are prevented so pinch never zooms the page
+  let gesturePrevented=0;
+  day.listeners.get('gesturestart').forEach(fn=>fn({cancelable:true,preventDefault(){gesturePrevented++;}}));
+  day.listeners.get('gesturechange').forEach(fn=>fn({cancelable:true,preventDefault(){gesturePrevented++;}}));
+  assert.equal(gesturePrevented,2);
+
+  // Touch when locked: 1 finger shows hint without preventing native vertical scroll; 2 fingers prevents browser zoom
   day.setFullView(false);
   let touchPrevented=false;
   day.listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){touchPrevented=true;}}));
@@ -135,9 +160,19 @@ test('addMavoBasemap wires time-of-day theme, iOS-safe touch cleanup and non-hij
   day.listeners.get('touchstart').forEach(fn=>fn({touches:[{},{}],cancelable:true,preventDefault(){touchPrevented=true;}}));
   assert.equal(touchPrevented,true);
   assert.equal(day.classes.has('mavo-map-touch-hint'),false);
-  assert.equal(day.classes.has('mavo-map-pinching'),true);
 
   day.winListeners.get('touchend').forEach(fn=>fn({touches:[]}));
-  assert.equal(day.classes.has('mavo-map-pinching'),false);
   assert.equal(day.draggingEnabled,true);
+
+  // Unlock button enables 1-finger pan + pinch inside map; tapping outside re-locks it
+  assert.ok(day.lockBtn);
+  day.lockBtn.onclick();
+  assert.equal(day.classes.has('mavo-map-unlocked'),true);
+  assert.equal(day.lockBtn.getAttribute('aria-pressed'),'true');
+  day.listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){}}));
+  assert.equal(day.draggingEnabled,true);
+  assert.equal(day.classes.has('mavo-map-touch-hint'),false);
+  day.docListeners.get('touchstart').forEach(fn=>fn({target:{}}));
+  assert.equal(day.classes.has('mavo-map-unlocked'),false);
+  assert.equal(day.lockBtn.getAttribute('aria-pressed'),'false');
 });
