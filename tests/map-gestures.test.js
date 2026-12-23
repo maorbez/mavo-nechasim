@@ -176,3 +176,67 @@ test('addMavoBasemap wires time-of-day theme, iOS page-zoom block, lock toggle a
   assert.equal(day.classes.has('mavo-map-unlocked'),false);
   assert.equal(day.lockBtn.getAttribute('aria-pressed'),'false');
 });
+
+test('region drawer map uses MAVO day/night vector style and stays directly interactive inside the modal',()=>{
+  const classes=new Set(['mavo-region-map']), listeners=new Map(), styles=[];
+  let draggingEnabled=true, zoomCalls=0, controlAdded=0;
+  const container={
+    id:'', clientHeight:420, dataset:{},
+    contains:el=>el===container,
+    classList:{
+      add(...cs){cs.forEach(c=>classes.add(c));},
+      remove(...cs){cs.forEach(c=>classes.delete(c));},
+      toggle(c,on){if(on===undefined)classes.has(c)?classes.delete(c):classes.add(c);else if(on)classes.add(c);else classes.delete(c);},
+      contains:c=>classes.has(c),
+    },
+    closest:sel=>sel==='.mavo-region-drawer'?{}:null,
+    addEventListener(type,fn){(listeners.get(type)||listeners.set(type,[]).get(type)).push(fn);},
+    removeEventListener(){},
+    insertAdjacentElement(){},
+  };
+  const map={
+    options:{},
+    setMinZoom(){}, setMaxZoom(){}, getMinZoom:()=>2, getMaxZoom:()=>19, getZoom:()=>12,
+    getContainer:()=>container,
+    dragging:{disable(){draggingEnabled=false;}, enable(){draggingEnabled=true;}},
+    scrollWheelZoom:{disable(){}},
+    mouseEventToContainerPoint:()=>({x:100,y:100}),
+    setZoomAround(){zoomCalls++;},
+    on(){},
+  };
+  const RealDate=Date;
+  class DayDate extends RealDate{constructor(...args){super(...(args.length?args:[2026,11,23,14,0]));}}
+  const frames=[];
+  const windowObj={
+    addEventListener(){}, removeEventListener(){},
+    setInterval:()=>1, clearInterval(){},
+    matchMedia:()=>({matches:true}),
+    L:{
+      control(){return {addTo(){controlAdded++;return this;},remove(){}};},
+      DomEvent:{disableClickPropagation(){}},
+      maplibreGL(opts){styles.push(opts.style);return {addTo(){return this;},getMaplibreMap(){return {setStyle(s){styles.push(s);}};}};}
+    }
+  };
+  const docObj={baseURI:'https://mavorealestate.com/',createElement:()=>({setAttribute(){}}),addEventListener(){},removeEventListener(){}};
+  const ctx=vm.createContext({
+    window:windowObj, document:docObj, L:windowObj.L, Date:DayDate,
+    matchMedia:()=>({matches:true}),
+    requestAnimationFrame:fn=>{frames.push(fn);return frames.length;}, cancelAnimationFrame(){frames.length=0;},
+    performance, URL,
+  });
+  vm.runInContext(source,ctx);
+  windowObj.addMavoBasemap(map);
+
+  assert.deepEqual(styles,['assets/maps/mavo-listings-day.json']);
+  assert.equal(controlAdded,0);
+  // Single-finger drag stays enabled inside the modal drawer
+  listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){}}));
+  assert.equal(draggingEnabled,true);
+  assert.equal(classes.has('mavo-map-touch-hint'),false);
+  // Regular mouse wheel zooms directly inside the modal drawer
+  let prevented=false;
+  listeners.get('wheel').forEach(fn=>fn({deltaY:-120,deltaMode:0,ctrlKey:false,metaKey:false,defaultPrevented:false,preventDefault(){prevented=true;}}));
+  while(frames.length)frames.shift()(performance.now()+16);
+  assert.equal(prevented,true);
+  assert.equal(zoomCalls,1);
+});

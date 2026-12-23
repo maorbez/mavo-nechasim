@@ -5,7 +5,7 @@ test('group rendering only accepts bounded WhatsApp invites',()=>{assert.equal(s
 const {updatesLink}=require('../looking');
 test('updates handoff uses verified bot number and fixed command without applicant details',()=>{
  const url=new URL(updatesLink({requested:true,routing:'active_search'}));
- assert.equal(url.origin,'https://wa.me');assert.equal(url.pathname,'/972535487714');
+ assert.equal(url.origin,'https://wa.me');assert.equal(url.pathname,'/972535542002');
  assert.deepEqual([...url.searchParams],[['text','עדכוני נכסים']]);
  assert.equal(updatesLink({requested:false,routing:'active_search'}),'');
  assert.equal(updatesLink({requested:true,routing:'lead_only'}),'');
@@ -19,13 +19,29 @@ test('public form sends only to the branded write-only intake, without an Office
  assert.equal(source.includes('up.railway.app'),false);
  assert.ok(source.includes("credentials:'omit'"));
 });
-const {buildSearch}=require('../looking');
-test('compact criteria preserve exact budget, canonical regions and mandatory amenity wording',()=>{
+const {buildSearch,QUICK_PICKS,QUICK_CATALOG}=require('../looking');
+test('compact criteria preserve exact budget, canonical regions, optional rooms/move-in and mandatory amenity wording',()=>{
  const geography={catalog_version:'2026-10-08',locations:[{city_id:'5000',whole_city:false,area_ids:['tlv:52']}],cities:['תל אביב-יפו'],areas:['פלורנטין']};
  const s=buildSearch({deal:'rent',category:'residential',budget:'6,500',cities:[],areas:[],geography,requirements:['parking','protected_space']});
  assert.equal(s.budget_max,6500);assert.deepEqual(s.cities,['תל אביב-יפו']);assert.deepEqual(s.areas,['פלורנטין']);assert.equal(s.property_type,'');assert.equal(s.rooms_min,null);assert.equal(s.move_in,'');
  assert.deepEqual(s.locations,[{city_id:'5000',whole_city:false,area_ids:['tlv:52']}]);assert.equal(s.catalog_version,'2026-10-08');
  assert.deepEqual(s.requirements,['parking','protected_space']);assert.equal(s.notes,'דרישות חובה: חניה, ממ״ד בדירה.');
+ const withExtras=buildSearch({deal:'rent',category:'residential',budget:'7,500',geography,requirements:['balcony'],rooms_min:'3',move_in:'2027-02-01',extra_notes:'חיות מחמד'});
+ assert.equal(withExtras.rooms_min,3);assert.equal(withExtras.move_in,'2027-02-01');assert.equal(withExtras.notes,'דרישות חובה: מרפסת. חיות מחמד');
+ const comm=buildSearch({deal:'buy',category:'commercial',budget:'2000000',geography,requirements:[],rooms_min:'3'});
+ assert.equal(comm.rooms_min,null);
+});
+test('quick-pick regions match canonical catalog IDs',()=>{
+ const full=require('../assets/regions/neighborhood-catalog-2026-10-08.json');
+ const cityIds=new Set(full.cities.map(c=>c.id)), areaById=new Map(full.areas.map(a=>[a.id,a]));
+ assert.equal(QUICK_CATALOG.version,full.version);
+ for(const pick of QUICK_PICKS){
+  assert.ok(cityIds.has(pick.city_id),pick.label);
+  for(const id of pick.area_ids||[]){
+   assert.ok(areaById.has(id),id);
+   assert.equal(areaById.get(id).city_id,pick.city_id);
+  }
+ }
 });
 test('removing a mapped neighborhood does not retain its inferred city or previous mandatory preferences',()=>{
  const s=buildSearch({deal:'buy',category:'commercial',budget:'1000000',cities:[],areas:[],geography:{catalog_version:'2026-10-08',locations:[{city_id:'6200',whole_city:true,area_ids:[]}],cities:['בת ים'],areas:[]},requirements:[]});

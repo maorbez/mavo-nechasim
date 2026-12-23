@@ -26,7 +26,8 @@ test('Leaflet and map assets are self-hosted with zero unpkg.com dependencies', 
     assert.doesNotMatch(content, /unpkg\.com/, `${file} must not depend on unpkg.com`);
   }
   assert.match(fs.readFileSync(path.join(ROOT, 'map-loader.js'), 'utf8'), /assets\/maps\/leaflet\.js/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'region-drawer.js'), 'utf8'), /assets\/maps\/leaflet\.css/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'region-drawer.js'), 'utf8'), /assets\/maps\/maplibre-gl\.css/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'region-drawer.js'), 'utf8'), /assets\/maps\/maplibre-gl\.js/);
 });
 
 test('style.min.css stays deterministic and in sync with style.css', async () => {

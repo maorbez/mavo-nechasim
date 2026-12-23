@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F8F3E9">
 <title>מה אתם מחפשים? | מבוא נכסים</title>
 <meta name="description" content="ספרו למבוא נכסים איזה נכס אתם מחפשים — להשכרה או לקנייה, למגורים או למסחר.">
 <link rel="canonical" href="https://mavorealestate.com/looking.html">
@@ -16,53 +17,147 @@
 <link rel="icon" href="assets/brand/favicon-v37.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
 <link rel="preload" href="assets/brand/Heebo-core.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="intake.min.css?v=7c814233ebd7">
-<style>.region-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbbb9f;border-radius:13px;background:#f8f3e9;color:#242424;font:inherit;text-align:right;cursor:pointer;box-sizing:border-box}.region-picker-summary{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.5;font-size:.9rem;color:inherit}</style>
-<script src="intake.min.js?v=c02709855611" defer></script>
+<link rel="stylesheet" href="intake.min.css?v=cf38b00a200e">
+<script src="intake.min.js?v=c242adc29cbc" defer></script>
 </head>
 <body>
-<header class="page-header"><a class="brand" href="index.html" aria-label="מבוא נכסים — לדף הבית"><img src="assets/brand/symbol-transparent.svg" alt="" width="60" height="48"><strong>מבוא נכסים</strong></a><a href="search.html" class="back-link">לכל הנכסים ←</a></header>
-<main>
-<section class="intro" aria-labelledby="page-title"><span class="eyebrow">החיפוש שלכם, אצלנו</span><h1 id="page-title">מה המקום הבא<br><span>שלכם?</span></h1><p>תקציב, אזור ומה שחייב להיות. <br>אנחנו כבר נמשיך מכאן.</p><span class="intro-caption">חיפוש קצר · אפשר להוסיף כמה חיפושים</span></section>
-<section class="form-shell" aria-label="פרטי החיפוש">
-<div id="connection-status" class="connection-status" role="status"><strong>הטופס עדיין לא פתוח לשליחה.</strong> אנחנו משלימים את החיבור למשרד. אפשר לעיין בשדות; בינתיים ניתן לפנות בטלפון <a href="tel:0548026123" dir="ltr">054-802-6123</a>.</div>
-<ol class="steps" aria-label="שלבי הטופס"><li aria-current="step"><span>1</span> החיפוש</li><li><span>2</span> פרטי קשר</li></ol>
-<form id="search-form" data-region-version="2026-10-08" novalidate>
-<div id="form-error" class="error" role="alert" hidden></div>
-<div class="step-panel" data-step="0">
-<h2 tabindex="-1">מה מחפשים?</h2><p class="hint">רק מה שחשוב באמת.</p>
-<fieldset><legend class="sr-only">קנייה או שכירות</legend><div class="choices two"><label><input type="radio" name="deal_type" value="rent" required><span>שכירות</span></label><label><input type="radio" name="deal_type" value="buy" required><span>קנייה</span></label></div></fieldset>
-<label class="field budget-field"><span id="budget-label">תקציב מרבי</span> <span class="required">*</span><div class="money-input"><input id="budget" name="budget_max" inputmode="numeric" placeholder="לדוגמה, 6,500" maxlength="12" required><span aria-hidden="true">₪</span></div></label>
-<fieldset><legend>בלי זה לא מסתדרים <span class="optional">סמנו רק דרישות חובה</span></legend><div class="choices amenities"><label><input type="checkbox" name="requirements" value="parking"><span>חניה</span></label><label><input type="checkbox" name="requirements" value="balcony"><span>מרפסת</span></label><label><input type="checkbox" name="requirements" value="elevator"><span>מעלית</span></label><label><input type="checkbox" name="requirements" value="protected_space"><span>ממ״ד בדירה</span></label></div></fieldset>
-<div class="location-heading"><strong>איפה לחפש?</strong></div>
-<div class="region-picker" id="region-picker" aria-busy="false">
-<p id="region-loading" hidden class="hint" role="status">טוענים שכונות ואזורים…</p><button type="button" id="retry-regions" class="secondary" hidden>ניסיון נוסף</button>
-<button type="button" id="open-map" class="region-picker-trigger" aria-haspopup="dialog"><span>בחירת עיר ושכונות</span><span aria-hidden="true">↗</span></button>
-<p class="region-picker-summary">בחרו במפה או ברשימה. אפשר לשלב שכונות מכמה ערים.</p>
-</div>
-<div class="selection-heading"><strong id="selection-count" role="status" tabindex="-1">ללא הגבלת אזור</strong><button id="clear-regions" type="button" class="map-toggle" hidden>ניקוי הבחירות</button></div>
-<ul id="selected-regions" class="chips selected-regions" aria-label="האזורים שבחרתם — לחצו להסרה"></ul>
-<details class="more-options"><summary>חיפוש מגורים או מסחרי</summary>
-<fieldset><legend>ייעוד החיפוש</legend><div class="choices two"><label><input type="radio" name="category" value="residential" checked><span>מגורים</span></label><label><input type="radio" name="category" value="commercial"><span>מסחרי</span></label></div></fieldset>
-</details>
-<div class="form-actions"><button type="button" class="primary next">ממשיכים לפרטי קשר ←</button></div>
-</div>
-<div class="step-panel" data-step="1" hidden>
-<h2 tabindex="-1">איך אפשר ליצור איתכם קשר?</h2><p class="hint">למי חוזרים כשיש משהו מתאים?</p><p id="search-summary" class="summary"></p>
-<div class="field-grid"><label class="field">שם מלא <span class="required">*</span><input id="name" name="name" autocomplete="name" maxlength="100" required></label><label class="field">טלפון נייד <span class="required">*</span><input id="phone" name="phone" type="tel" aria-label="טלפון (חובה)" aria-required="true" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-000-0000" maxlength="24" required></label></div>
+<a class="skip-link" href="#search-form">דלגו ישר לטופס החיפוש</a>
+<header class="page-header">
+  <a class="brand" href="index.html" aria-label="מבוא נכסים — לדף הבית"><img src="assets/brand/symbol-transparent.svg" alt="" width="48" height="38"><strong translate="no">מבוא נכסים</strong></a>
+  <a href="search.html" class="back-link"><span>לכל הנכסים</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></a>
+</header>
+<main class="looking-stage">
+  <section class="form-shell" aria-label="פרטי החיפוש">
+    <div class="ledger-head">
+      <h1 id="page-title">מה המקום הבא <span>שלכם?</span></h1>
+      <p class="ledger-lead">סמנו אזורים על המפה או בבחירה המהירה, הגדירו תקציב — והבוט שלנו יחזור אליכם בוואטסאפ עם דירות שמתאימות בדיוק.</p>
+    </div>
+    <div id="connection-status" class="connection-status" role="status"><strong>הטופס עדיין לא פתוח לשליחה.</strong> אנחנו משלימים את החיבור למשרד. בינתיים ניתן לפנות בטלפון <a href="tel:0548026123" dir="ltr">054-802-6123</a>.</div>
+    <ol class="steps" aria-label="שלבי הטופס"><li aria-current="step">הגדרת החיפוש</li><li>פרטי קשר ואישור</li></ol>
+    <form id="search-form" data-region-version="2026-10-08" novalidate>
+      <div id="form-error" class="error" role="alert" hidden></div>
+      <div class="step-panel" data-step="0">
+        <h2 class="sr-only" tabindex="-1">מה מחפשים?</h2>
+        <div class="ledger-band ledger-band-top">
+          <div class="top-inputs-row">
+            <fieldset class="deal-fieldset"><legend class="band-label"><span>סוג עסקה <span class="required">*</span></span></legend><div class="choices segmented two"><label><input type="radio" name="deal_type" value="rent" required><span>שכירות</span></label><label><input type="radio" name="deal_type" value="buy" required><span>קנייה</span></label></div></fieldset>
+            <label class="field budget-field"><span id="budget-label">תקציב מרבי</span> <span class="required">*</span><div class="money-input"><input id="budget" name="budget_max" inputmode="numeric" autocomplete="off" placeholder="לדוגמה: 6,500 או 2,800,000…" maxlength="12" required><span aria-hidden="true">₪</span></div></label>
+          </div>
+        </div>
 
-<div class="honeypot" aria-hidden="true"><label>אתר אישי<input name="website" id="website" autocomplete="off" tabindex="-1"></label></div>
-<p class="privacy-note">בשליחת הטופס, הפרטים והעדפות החיפוש יישמרו במערכת המשרד של מבוא נכסים לצורך טיפול בפנייה ויצירת קשר לגביה, בהתאם ל<a href="privacy.html#search-requests" target="_blank" rel="noopener">מדיניות הפרטיות</a>. אין צורך בתעודת זהות או במסמכים.</p>
-<label class="consent"><input type="checkbox" id="privacy-accepted" name="privacy_accepted" required><span>קראתי את <a href="privacy.html#search-requests" target="_blank" rel="noopener">מדיניות הפרטיות</a> ואני מסכים/ה לשמירת פרטי הפנייה והחיפוש לצורך טיפול בבקשה. <span class="required">*</span></span></label>
-<label class="consent"><input type="checkbox" id="updates" name="updates"><span>אני רוצה לקבל גם עדכונים על נכסים שעשויים להתאים לי. ההסכמה אינה חובה, ואפשר לבקש להפסיק בכל עת.</span></label>
-<label class="consent"><input type="checkbox" id="marketing" name="marketing"><span>אני מסכים/ה לקבל ממבוא נכסים גם חומר שיווקי והצעות של המשרד בוואטסאפ, SMS או מייל. הבחירה אינה חובה ואינה תנאי לטיפול בחיפוש; אפשר לבטל בכל עת בכתיבת ״הסר״ או בפנייה למשרד.</span></label>
+        <div class="ledger-band" id="region-picker" aria-busy="false">
+          <div class="band-row"><strong>איפה לחפש?</strong><span class="optional">לחצו במפה או בחרו כאן</span></div>
+          <div class="quick-regions" id="quick-regions" aria-label="אזורים פופולריים לבחירה מהירה"></div>
+          <p id="region-loading" hidden class="hint" role="status">טוענים מפה ושכונות…</p>
+          <button type="button" id="retry-regions" class="secondary" hidden>ניסיון נוסף</button>
+          <button type="button" id="open-map" class="region-picker-trigger" aria-haspopup="dialog">
+            <span class="region-picker-trigger-label">
+              <svg class="region-picker-trigger-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+              <span>פתיחת המפה המלאה · 5 ערים ו־150 אזורים</span>
+            </span>
+            <span class="region-picker-trigger-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+          </button>
+          <div class="selection-heading"><strong id="selection-count" role="status" tabindex="-1">ללא הגבלת אזור</strong><button id="clear-regions" type="button" class="map-toggle" hidden>ניקוי הבחירות</button></div>
+          <ul id="selected-regions" class="chips selected-regions" aria-label="האזורים שבחרתם — לחצו להסרה"></ul>
+        </div>
 
-<div class="form-actions"><button type="button" class="secondary previous">חזרה</button><button type="submit" class="primary" id="submit-button" disabled>שליחת הבקשה ←</button></div>
-</div>
-</form>
-<section id="success" hidden aria-labelledby="success-title"><span class="success-mark" aria-hidden="true">✓</span><h2 id="success-title" tabindex="-1">הבקשה שלכם התקבלה</h2><p>הפרטים נשמרו במערכת המשרד של מבוא נכסים.</p><p id="success-routing"></p><section id="groups-section" hidden><h3>אפשר להצטרף גם לקבוצות האלה</h3><p class="hint">ההצטרפות לבחירתכם. הפרטים שמילאתם אינם נשלחים לקבוצות.</p><ul id="groups" class="group-links"></ul></section><p id="no-groups" class="hint" hidden>כרגע אין קישור לקבוצה מאומתת שמתאימה לפרטי החיפוש שלכם.</p><section id="updates-handoff" hidden><h3>אישור עדכונים בוואטסאפ</h3><p class="hint">כדי לאשר עדכונים, המשיכו לוואטסאפ ושלחו את ההודעה המוכנה מהמספר שהזנתם בטופס. הבוט יבקש את אישורכם בנפרד. שליחת עדכונים תלויה בזמינות השירות; אפשר להפסיק בכל עת בכתיבת הסר.</p><a id="updates-link" class="primary" target="_blank" rel="noopener noreferrer">בחירת עדכונים בוואטסאפ ↗</a></section><button class="primary" type="button" id="another-search">הוספת חיפוש נוסף</button><a class="return-link" href="search.html">בינתיים, אפשר לראות את הנכסים באתר ←</a></section>
-<noscript><p class="error">כדי לשלוח את הטופס יש להפעיל JavaScript בדפדפן. אפשר גם לפנות למשרד בטלפון <a href="tel:0548026123">054-802-6123</a>.</p></noscript>
-</section>
+        <details class="more-options ledger-band" id="optional-details">
+          <summary>
+            <span>חדרים, דרישות חובה, תאריך כניסה או מסחרי</span>
+            <span class="summary-meta"><span class="optional">לא חובה</span><svg class="chevron-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
+          <div class="more-options-body">
+            <fieldset id="rooms-fieldset"><legend class="band-row"><span>מינימום חדרים</span><span class="optional">לא חובה</span></legend><div class="choices rooms-choices"><label><input type="radio" name="rooms_min" value="" checked><span>לא משנה</span></label><label><input type="radio" name="rooms_min" value="1"><span>1+</span></label><label><input type="radio" name="rooms_min" value="2"><span>2+</span></label><label><input type="radio" name="rooms_min" value="2.5"><span>2.5+</span></label><label><input type="radio" name="rooms_min" value="3"><span>3+</span></label><label><input type="radio" name="rooms_min" value="3.5"><span>3.5+</span></label><label><input type="radio" name="rooms_min" value="4"><span>4+</span></label><label><input type="radio" name="rooms_min" value="5"><span>5+</span></label></div></fieldset>
+            <fieldset class="amenities-fieldset"><legend class="band-row"><span>בלי זה לא מסתדרים</span><span class="optional">דרישות חובה בלבד</span></legend><div class="choices amenities"><label><input type="checkbox" name="requirements" value="parking"><span>חניה</span></label><label><input type="checkbox" name="requirements" value="balcony"><span>מרפסת</span></label><label><input type="checkbox" name="requirements" value="elevator"><span>מעלית</span></label><label><input type="checkbox" name="requirements" value="protected_space"><span>ממ״ד בדירה</span></label></div></fieldset>
+            <div class="field-grid optional-grid">
+              <label class="field">תאריך כניסה רצוי <span class="optional">לא חובה</span><input id="move-in" name="move_in" type="date" autocomplete="off"></label>
+              <label class="field">הערה נוספת <span class="optional">לא חובה</span><input id="extra-notes" name="extra_notes" type="text" autocomplete="off" maxlength="400" placeholder="לדוגמה: חיות מחמד, קומה גבוהה…"></label>
+            </div>
+            <fieldset class="category-fieldset"><legend class="band-row"><span>ייעוד החיפוש</span><span class="optional">ברירת מחדל: מגורים</span></legend><div class="choices segmented two"><label><input type="radio" name="category" value="residential" checked><span>מגורים</span></label><label><input type="radio" name="category" value="commercial"><span>מסחרי</span></label></div></fieldset>
+          </div>
+        </details>
+
+        <div class="form-actions"><button type="button" class="primary next"><span>ממשיכים לפרטי קשר</span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button></div>
+      </div>
+
+      <div class="step-panel" data-step="1" hidden>
+        <h2 tabindex="-1">לאן לשלוח דירות מתאימות?</h2>
+        <p class="hint">פרטי יצירת קשר קצרים כדי שהבוט והמשרד יוכלו לחזור אליכם בוואטסאפ.</p>
+        <p id="search-summary" class="summary"></p>
+        <div class="field-grid">
+          <label class="field">שם מלא <span class="required">*</span><input id="name" name="name" autocomplete="name" maxlength="100" placeholder="שם פרטי ושם משפחה…" required></label>
+          <label class="field">טלפון נייד <span class="required">*</span><input id="phone" name="phone" type="tel" aria-label="טלפון (חובה)" aria-required="true" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-000-0000…" maxlength="24" required></label>
+        </div>
+        <div class="honeypot" aria-hidden="true"><label>אתר אישי<input name="website" id="website" autocomplete="off" tabindex="-1"></label></div>
+        <p class="privacy-note">בשליחת הטופס, הפרטים והעדפות החיפוש יישמרו במערכת המשרד של מבוא נכסים לצורך טיפול בפנייה ויצירת קשר לגביה, בהתאם ל<a href="privacy.html#search-requests" target="_blank" rel="noopener">מדיניות הפרטיות</a>. אין צורך בתעודת זהות או במסמכים.</p>
+        <label class="consent"><input type="checkbox" id="privacy-accepted" name="privacy_accepted" required><span>קראתי את <a href="privacy.html#search-requests" target="_blank" rel="noopener">מדיניות הפרטיות</a> ואני מסכים/ה לשמירת פרטי הפנייה והחיפוש לצורך טיפול בבקשה. <span class="required">*</span></span></label>
+        <label class="consent"><input type="checkbox" id="updates" name="updates"><span>אני רוצה לקבל גם עדכונים על נכסים שעשויים להתאים לי. ההסכמה אינה חובה, ואפשר לבקש להפסיק בכל עת.</span></label>
+        <label class="consent"><input type="checkbox" id="marketing" name="marketing"><span>אני מסכים/ה לקבל ממבוא נכסים גם חומר שיווקי והצעות של המשרד בוואטסאפ, SMS או מייל. הבחירה אינה חובה ואינה תנאי לטיפול בחיפוש; אפשר לבטל בכל עת בכתיבת ״הסר״ או בפנייה למשרד.</span></label>
+        <div class="form-actions"><button type="button" class="secondary previous">חזרה</button><button type="submit" class="primary" id="submit-button" disabled>שליחת הבקשה</button></div>
+      </div>
+    </form>
+
+    <section id="success" hidden aria-labelledby="success-title">
+      <span class="success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <h2 id="success-title" tabindex="-1">הבקשה שלכם התקבלה</h2>
+      <p>הפרטים נשמרו במערכת המשרד של מבוא נכסים, והבוט שלנו יחזור אליכם בוואטסאפ עם דירות מתאימות.</p>
+      <p id="success-routing"></p>
+      <section id="groups-section" hidden><h3>אפשר להצטרף גם לקבוצות האלה</h3><p class="hint">ההצטרפות לבחירתכם. הפרטים שמילאתם אינם נשלחים לקבוצות.</p><ul id="groups" class="group-links"></ul></section>
+      <p id="no-groups" class="hint" hidden>כרגע אין קישור לקבוצה מאומתת שמתאימה לפרטי החיפוש שלכם.</p>
+      <section id="updates-handoff" hidden><h3>להתחיל ישר בוואטסאפ עם הבוט</h3><p class="hint">אפשר לפתוח עכשיו את השיחה עם הבוט שלנו בוואטסאפ ולאשר קבלת עדכונים אוטומטיים על דירות חדשות. אפשר להפסיק בכל עת בכתיבת ״הסר״.</p><a id="updates-link" class="primary" target="_blank" rel="noopener noreferrer">מעבר לבוט בוואטסאפ</a></section>
+      <button class="primary" type="button" id="another-search">הוספת חיפוש נוסף</button>
+      <a class="return-link" href="search.html">בינתיים, אפשר לראות את הנכסים באתר</a>
+    </section>
+    <noscript><p class="error">כדי לשלוח את הטופס יש להפעיל JavaScript בדפדפן. אפשר גם לפנות למשרד בטלפון <a href="tel:0548026123">054-802-6123</a>.</p></noscript>
+  </section>
+
+  <aside class="map-studio" id="map-studio" data-theme="night" aria-label="מפת אזורים אינטראקטיבית">
+    <div class="studio-bar">
+      <div class="studio-meta">
+        <span class="studio-title">אטלס תל אביב והמרכז</span>
+        <span class="studio-sub" id="studio-hover-label">לחצו על שכונה לבחירה ישירה</span>
+      </div>
+      <div class="studio-theme-switch" role="group" aria-label="מצב תצוגת המפה">
+        <button type="button" class="studio-theme-btn" data-studio-theme="day" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span>בוקר</span>
+        </button>
+        <button type="button" class="studio-theme-btn" data-studio-theme="night" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <span>לילה</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="studio-canvas-wrap" id="studio-atlas-host">
+      <!-- Real projected municipal polygons populated synchronously from studio-atlas-data.js -->
+    </div>
+
+    <div class="studio-cities" id="studio-cities" aria-label="ערים נוספות לבחירה">
+      <button type="button" class="studio-city-btn" data-studio-city="5000" aria-pressed="false">כל תל אביב</button>
+      <button type="button" class="studio-city-btn" data-studio-city="6200" aria-pressed="false">בת ים</button>
+      <button type="button" class="studio-city-btn" data-studio-city="8600" aria-pressed="false">רמת גן</button>
+      <button type="button" class="studio-city-btn" data-studio-city="6300" aria-pressed="false">גבעתיים</button>
+      <button type="button" class="studio-city-btn" data-studio-city="6600" aria-pressed="false">חולון</button>
+    </div>
+
+    <div class="studio-hud">
+      <div class="studio-hud-status">
+        <strong id="studio-count">ללא הגבלת אזור</strong>
+        <span>תל אביב · בת ים · רמת גן · גבעתיים · חולון</span>
+      </div>
+      <button type="button" class="studio-expand-btn" id="studio-open-map">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        <span>זום וכל 150 האזורים</span>
+      </button>
+    </div>
+  </aside>
 </main>
-<footer><img src="assets/brand/symbol-transparent.svg" alt="" width="48" height="36"><span>מבוא נכסים · מוצאים מקום להרגיש בבית</span><a href="privacy.html">פרטיות</a><a href="accessibility.html">נגישות</a><a href="tel:0548026123" dir="ltr">054-802-6123</a></footer>
+<footer>
+  <img src="assets/brand/symbol-transparent.svg" alt="" width="40" height="32">
+  <span>מבוא נכסים · מוצאים מקום להרגיש בבית</span>
+  <a href="privacy.html">פרטיות</a>
+  <a href="accessibility.html">נגישות</a>
+  <a href="tel:0548026123" dir="ltr">054-802-6123</a>
+</footer>
 </body></html>

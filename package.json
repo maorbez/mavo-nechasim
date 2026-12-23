@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.js && node --check db.js && node --check app.js && node --check hood-map.js",
-    "build": "node scripts/minify-css.mjs && node scripts/build-catalog.mjs",
-    "check": "node scripts/build-catalog.mjs --check && npm test"
+    "build": "node scripts/build-region-map-catalog.mjs && node scripts/minify-css.mjs && node scripts/build-catalog.mjs",
+    "check": "node scripts/build-region-map-catalog.mjs --check && node scripts/build-catalog.mjs --check && npm test"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

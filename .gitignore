@@ -1,5 +1,6 @@
 # scratch & build scripts (contain secrets — never commit)
 s*.js
+!studio-atlas-data.js
 build_dashboard.js
 a1.js
 b.js

@@ -147,21 +147,26 @@
     const container = map.getContainer();
     const attribution = '<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
     const listings = ['mainMap','hoodMap'].includes(container.id);
-    let currentNight = listings && isMapNightTime();
-    if (listings) container.classList.toggle('mavo-map-night', currentNight);
+    const regionMap = Boolean(container.classList?.contains?.('mavo-region-map'));
+    const styledMap = listings || regionMap;
+    let currentNight = styledMap && isMapNightTime();
+    if (styledMap) container.classList.toggle('mavo-map-night', currentNight);
     if (typeof L.maplibreGL === 'function') {
       try {
-        const style = () => listings
+        const style = () => styledMap
           ? 'assets/maps/mavo-listings-' + (currentNight ? 'night' : 'day') + '.json'
           : 'assets/maps/mavo-light.json';
         const layer = L.maplibreGL({style: style(), attribution, interactive: false, updateInterval: 16}).addTo(map);
-        if (listings) {
+        if (styledMap) {
           const syncTheme = () => {
             const nextNight = isMapNightTime();
             if (nextNight === currentNight) return;
             currentNight = nextNight;
             container.classList.toggle('mavo-map-night', currentNight);
             layer.getMaplibreMap()?.setStyle(style());
+            if (typeof CustomEvent === 'function' && container.dispatchEvent) {
+              container.dispatchEvent(new CustomEvent('mavo-theme-change', {detail: {night: currentNight}}));
+            }
           };
           const timer = window.setInterval(syncTheme, 60000);
           map.on('unload', () => window.clearInterval(timer));
@@ -220,7 +225,7 @@
       };
       lockControl.addTo(map);
     }
-    const isInteractive = () => Boolean(container.closest('.mavo-map-view') || container.classList.contains('mavo-map-unlocked'));
+    const isInteractive = () => Boolean(container.closest?.('.mavo-map-view') || container.closest?.('.mavo-region-drawer') || container.classList.contains('mavo-map-unlocked'));
     const relockOutside = function (event) {
       if (!container.classList.contains('mavo-map-unlocked')) return;
       if (event.target && container.contains?.(event.target)) return;

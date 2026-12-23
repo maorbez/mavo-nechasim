@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {createSelection} = require('../looking-regions.js');
-let restoreSelection;
-try { ({restoreSelection} = require('../region-drawer.js')); } catch {}
+let restoreSelection, mapAreaLabel, areaPriority, areaStyle;
+try { ({restoreSelection, mapAreaLabel, areaPriority, areaStyle} = require('../region-drawer.js')); } catch {}
 const catalog = JSON.parse(fs.readFileSync(path.join(__dirname,'../assets/regions/neighborhood-catalog-2026-10-08.json'),'utf8'));
 const fresh = () => createSelection(catalog);
 const valueFor = locations => ({catalog_version:catalog.version,locations});
@@ -50,4 +50,28 @@ test('restoring an empty search clears choices but preserves the city being view
   restoreSelection(selection,valueFor([]));
   assert.deepEqual(selection.serialize().locations,[]);
   assert.equal(selection.activeCity,city.id);
+});
+
+test('map labels stay concise and prioritize core neighborhoods over industrial zones without altering canonical serialization',()=>{
+  const florentin=catalog.areas.find(a=>a.id==='tlv:52');
+  const levHair=catalog.areas.find(a=>a.id==='tlv:37');
+  const oldJaffa=catalog.areas.find(a=>a.id==='tlv:44');
+  const industrial=catalog.areas.find(a=>a.id==='tlv:51');
+  const orot=catalog.areas.find(a=>a.id==='tlv:61');
+  assert.equal(mapAreaLabel(oldJaffa),'יפו העתיקה');
+  assert.equal(mapAreaLabel(levHair),'לב תל אביב');
+  assert.ok(areaPriority(florentin,false)>areaPriority(industrial,false));
+  assert.ok(areaPriority(levHair,false)>areaPriority(orot,false));
+  assert.ok(areaPriority(industrial,true)>areaPriority(levHair,false));
+  const selection=fresh();
+  selection.toggleArea(oldJaffa.id);
+  assert.deepEqual(selection.serialize().areas,[oldJaffa.name]);
+});
+
+test('region polygon styles use cohesive MAVO gold palette in day and night modes',()=>{
+  const daySel=areaStyle(true,{night:false}), nightSel=areaStyle(true,{night:true});
+  assert.equal(daySel.fillColor,'#C8A052');
+  assert.equal(nightSel.fillColor,'#C8A052');
+  assert.notEqual(daySel.color,'#28574D');
+  assert.ok(areaStyle(false,{hovered:true}).fillOpacity>areaStyle(false,{hovered:false}).fillOpacity);
 });

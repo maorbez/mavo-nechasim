@@ -1,5 +1,5 @@
 export const bundles={
- 'intake.min.js':['looking-regions.js','region-drawer.js','looking.js','language-bridge.js'],
+ 'intake.min.js':['looking-regions.js','studio-atlas-data.js','region-drawer.js','looking.js','language-bridge.js'],
  'intake.min.css':['looking.css','region-drawer.css'],
  'catalog-core.min.js':['catalog.js','public-photo.js','public-media.js','db.js','catalog-ui.js','language-bridge.js'],
  'catalog-regions.min.js':['looking-regions.js','region-drawer.js','region-search.js'],
