@@ -7,12 +7,29 @@
     const divisor = event.ctrlKey ? 30 : event.deltaMode === 0 && Math.abs(event.deltaY) < 40 ? 120 : 550;
     return Math.max(-0.55, Math.min(0.55, pixels / divisor));
   }
-  if (window.maplibregl) maplibregl.setRTLTextPlugin(new URL('assets/maps/rtl-text.js', document.baseURI).href, true);
+  function isMapNightTime(date = new Date()) {
+    const hour = date.getHours();
+    return hour < 6 || hour >= 19;
+  }
+  function shouldHandleWheelZoom(event, inFullView) {
+    return Boolean(inFullView || event.ctrlKey || event.metaKey);
+  }
+  if (window.maplibregl) {
+    const rtl = maplibregl.setRTLTextPlugin(new URL('assets/maps/rtl-text.js', document.baseURI).href, true);
+    rtl?.catch?.(() => {});
+  }
   // MapLibre 5 exposes a transform snapshot; use its public camera API.
   if (L.MaplibreGL) L.MaplibreGL.include({
     _transformGL: function (gl) {
       const center = this._map.getCenter();
       gl.jumpTo({center:[center.lng, center.lat], zoom:this._map.getZoom()-1, animate:false});
+    },
+    _pinchZoom: function () {
+      if (!this._map || !this._glMap) return;
+      this._offset = this._map.containerPointToLayerPoint([0, 0]);
+      const offset = this._map.getSize().multiplyBy(this.options.padding);
+      L.DomUtil.setPosition(this._container, this._roundPoint(this._offset.subtract(offset)));
+      this._transformGL(this._glMap);
     }
   });
   window.createMavoMapPreview = function (property, count = 1) {
@@ -126,22 +143,30 @@
   window.addMavoBasemap = function (map) {
     map.setMinZoom(2);
     map.setMaxZoom(19);
+    const container = map.getContainer();
     const attribution = '<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+    const listings = ['mainMap','hoodMap'].includes(container.id);
+    let currentNight = listings && isMapNightTime();
+    if (listings) container.classList.toggle('mavo-map-night', currentNight);
     if (typeof L.maplibreGL === 'function') {
       try {
-        const listings = ['mainMap','hoodMap'].includes(map.getContainer().id);
-        const night = listings && window.matchMedia('(prefers-color-scheme: dark)');
         const style = () => listings
-          ? 'assets/maps/mavo-listings-' + (night.matches ? 'night' : 'day') + '.json'
+          ? 'assets/maps/mavo-listings-' + (currentNight ? 'night' : 'day') + '.json'
           : 'assets/maps/mavo-light.json';
         const layer = L.maplibreGL({style: style(), attribution, interactive: false, updateInterval: 16}).addTo(map);
-        if (night) {
-          const change = () => layer.getMaplibreMap().setStyle(style());
-          night.addEventListener?.('change', change);
-          map.on('unload', () => night.removeEventListener?.('change', change));
+        if (listings) {
+          const syncTheme = () => {
+            const nextNight = isMapNightTime();
+            if (nextNight === currentNight) return;
+            currentNight = nextNight;
+            container.classList.toggle('mavo-map-night', currentNight);
+            layer.getMaplibreMap()?.setStyle(style());
+          };
+          const timer = window.setInterval(syncTheme, 60000);
+          map.on('unload', () => window.clearInterval(timer));
         }
         map._mavoBasemap = layer;
-        map.getContainer().classList.add('mavo-vector-map');
+        container.classList.add('mavo-vector-map');
       } catch (error) {
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap contributors', maxZoom:19}).addTo(map);
       }
@@ -153,26 +178,45 @@
       footer = document.createElement('div');
       footer.className = 'mavo-map-attribution';
       footer.innerHTML = credits.innerHTML;
-      map.getContainer().insertAdjacentElement('afterend', footer);
+      container.insertAdjacentElement('afterend', footer);
       map.removeControl(map.attributionControl);
     }
-    const container = map.getContainer();
     if (container.id === 'mainMap' || container.id === 'hoodMap') {
       installMapView(map, container, footer);
     }
     // Leaflet TouchZoom supports two-finger translation as well as pinching.
-    // Disable only its single-pointer drag handler while a touch is active.
-    container.addEventListener('touchstart', function (event) {
+    // On embedded mobile maps, one finger scrolls the page freely while two fingers
+    // take over for smooth pan/zoom without iOS Safari cancelling the gesture.
+    const onTouchStart = function (event) {
       if (container.closest('.mavo-map-view')) return;
       map.dragging.disable();
-      container.classList.toggle('mavo-map-touch-hint', event.touches.length === 1);
-    }, {passive:true, capture:true});
-    const finish = function (event) {
-      container.classList.remove('mavo-map-touch-hint');
-      if (!event.touches.length) map.dragging.enable();
+      if (event.touches.length >= 2) {
+        container.classList.remove('mavo-map-touch-hint');
+        container.classList.add('mavo-map-pinching');
+        if (event.cancelable) event.preventDefault();
+      } else {
+        container.classList.toggle('mavo-map-touch-hint', event.touches.length === 1);
+      }
     };
-    container.addEventListener('touchend', finish, {passive:true});
-    container.addEventListener('touchcancel', finish, {passive:true});
+    const onTouchMove = function (event) {
+      if (container.closest('.mavo-map-view')) return;
+      if (event.touches.length >= 2 && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+    const finish = function (event) {
+      const remaining = event.touches ? event.touches.length : 0;
+      if (!remaining) {
+        container.classList.remove('mavo-map-touch-hint', 'mavo-map-pinching');
+        map.dragging.enable();
+      } else if (remaining < 2) {
+        container.classList.remove('mavo-map-pinching');
+      }
+    };
+    container.addEventListener('touchstart', onTouchStart, {passive:false, capture:true});
+    container.addEventListener('touchmove', onTouchMove, {passive:false, capture:true});
+    window.addEventListener('touchend', finish, {passive:true});
+    window.addEventListener('touchcancel', finish, {passive:true});
     container.dataset.touchHint = 'הזיזו את המפה בשתי אצבעות';
     // Interpolate wheel input each animation frame rather than whole zoom jumps.
     map.options.zoomSnap = 0;
@@ -185,6 +229,9 @@
     map.on('dragstart', cancelWheel);
     container.addEventListener('touchstart', cancelWheel, {passive:true});
     container.addEventListener('wheel', function (event) {
+      if (event.defaultPrevented || !event.deltaY) return;
+      // Leave normal page scrolling uninterrupted over embedded maps; zoom on pinch, Ctrl/Cmd+wheel, or fullscreen.
+      if (!shouldHandleWheelZoom(event, container.closest('.mavo-map-view'))) return;
       event.preventDefault();
       if (!frame) targetZoom = map.getZoom();
       targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), targetZoom - wheelZoomDelta(event, container.clientHeight)));
@@ -202,7 +249,13 @@
       };
       frame = requestAnimationFrame(step);
     }, {passive:false});
-    map.on('unload', cancelWheel);
+    map.on('unload', () => {
+      cancelWheel();
+      container.removeEventListener('touchstart', onTouchStart, true);
+      container.removeEventListener('touchmove', onTouchMove, true);
+      window.removeEventListener('touchend', finish);
+      window.removeEventListener('touchcancel', finish);
+    });
 
   };
 })();

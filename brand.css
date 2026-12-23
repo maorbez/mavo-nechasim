@@ -193,15 +193,13 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
 :is(#mainMap,#hoodMap) .leaflet-control-zoom a:is(:hover,:focus-visible){background:#f3e6ce!important;color:#242424!important}
 :is(#mainMap,#hoodMap) .leaflet-control-zoom .leaflet-disabled{opacity:.65}
 @media(pointer:coarse){:is(#mainMap,#hoodMap) .leaflet-control-zoom a{width:42px;height:42px}}
-@media(prefers-color-scheme:dark){
-  :is(#mainMap,#hoodMap){
-    --pin-surface:#192635;--pin-ink:#fffdf8;
-    background-color:#14233c
-  }
-  .mavo-map-dot:not(.mavo-pin-card){border-color:#fffdf8}
-  .mavo-pin-copy{--amenity-ink:#6ee7a6}
-  .mavo-pin-copy strong{box-shadow:inset 0 0 0 1px #ffffff45}
+:is(#mainMap,#hoodMap).mavo-map-night{
+  --pin-surface:#192635;--pin-ink:#fffdf8;
+  background-color:#14233c
 }
+:is(#mainMap,#hoodMap).mavo-map-night .mavo-map-dot:not(.mavo-pin-card){border-color:#fffdf8}
+:is(#mainMap,#hoodMap).mavo-map-night .mavo-pin-copy{--amenity-ink:#6ee7a6}
+:is(#mainMap,#hoodMap).mavo-map-night .mavo-pin-copy strong{box-shadow:inset 0 0 0 1px #ffffff45}
 .mavo-map-tooltip{background:#F8F3E9;color:#242424;border:1px solid #C9BCA8;border-radius:8px;box-shadow:0 2px 6px #2424241A;font-family:Heebo,sans-serif}
 .leaflet-tile-pane{filter:saturate(.65) contrast(.94) brightness(1.02)}
 .map-kind-legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px 12px;font-size:13px;color:#242424}
@@ -243,7 +241,10 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 .leaflet-container.mavo-map-touch-hint::after{content:attr(data-touch-hint);position:absolute;z-index:800;left:50%;top:20px;transform:translateX(-50%);padding:9px 15px;border-radius:20px;background:#F8F3E9ED;color:#242424;font:600 13px Heebo,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 14px #24242420}
 
 .mavo-vector-map .leaflet-tile-pane{filter:none}
-@media(pointer:coarse){.leaflet-container,.leaflet-container .maplibregl-canvas-container,.leaflet-container canvas{touch-action:pan-y!important}}
+@media(pointer:coarse){
+  .leaflet-container,.leaflet-container .maplibregl-canvas-container,.leaflet-container canvas{touch-action:pan-y pinch-zoom!important}
+  .leaflet-container.mavo-map-pinching,.leaflet-container.mavo-map-pinching .maplibregl-canvas-container,.leaflet-container.mavo-map-pinching canvas{touch-action:none!important}
+}
 
 .mavo-map-credits{font:11px Heebo,sans-serif;display:flex;align-items:center;max-width:280px}
 .mavo-map-credits summary{cursor:pointer;list-style:none;font-size:21px;line-height:28px;width:28px;text-align:center;color:#464137}
@@ -374,10 +375,8 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
   font:650 14px/1 Heebo,sans-serif;box-shadow:var(--cover-shadow)
 }
 .mavo-map-back:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
-@media(prefers-color-scheme:dark){
-  .mavo-map-dot.map-cluster{background:#fffdf8;color:#242424}
-  .mavo-map-back,.mavo-map-dot.mavo-pin-card{outline:1px solid #fffdf8a6}
-}
+:is(#mainMap,#hoodMap).mavo-map-night .mavo-map-dot.map-cluster{background:#fffdf8;color:#242424}
+:is(#mainMap,#hoodMap).mavo-map-night .mavo-map-back,:is(#mainMap,#hoodMap).mavo-map-night .mavo-map-dot.mavo-pin-card{outline:1px solid #fffdf8a6}
 /* Audit 2026-10-31: one neutral frame behind every uncropped property photo,
    matching the map preview and area photos; and no empty filter bar. */
 .prop-img:has(img[data-mavo-photo=ready]),.res-img:has(img[data-mavo-photo=ready]){background:#242424!important}

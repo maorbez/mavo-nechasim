@@ -1133,31 +1133,6 @@ document.head.appendChild(style);
 
 const isMobile = window.innerWidth <= 768;
 
-// Fix: prevent carousels from capturing vertical page scroll on mobile
-if (isMobile) {
-  document.querySelectorAll('.properties-grid, .services-grid, .agents-grid, .team-grid').forEach(carousel => {
-    let startX = 0, startY = 0, lastY = 0, gestureDir = null;
-    carousel.addEventListener('touchstart', e => {
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-      lastY = startY;
-      gestureDir = null;
-    }, { passive: true });
-    carousel.addEventListener('touchmove', e => {
-      const dx = Math.abs(e.touches[0].clientX - startX);
-      const dy = Math.abs(e.touches[0].clientY - startY);
-      if (!gestureDir && (dx > 5 || dy > 5)) {
-        gestureDir = dy > dx ? 'vertical' : 'horizontal';
-      }
-      if (gestureDir === 'vertical') {
-        e.preventDefault();
-        window.scrollBy(0, lastY - e.touches[0].clientY);
-        lastY = e.touches[0].clientY;
-      }
-    }, { passive: false });
-  });
-}
-
 document.querySelectorAll('.prop-card, .service-card, .agent-card, .testi-card, .why-item').forEach((el, i) => {
   if (!observer) return;
   el.style.opacity = '0';
