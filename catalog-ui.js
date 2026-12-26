@@ -72,9 +72,7 @@
   button.innerHTML=svg('heart');syncSave(button);return button;
  }
  const waIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5 5 16.2a8.5 8.5 0 1 1 3 2.9z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.8-2.2-1-1 1a6 6 0 0 1-2.5-2.5l1-1-1-2.2z"/></svg>';
- // Off until the bot that answers several numbers is live; the current one reads only the first.
- const MULTI_SEND=false;
- const sendLinks=rows=>!MULTI_SEND?'':whatsappGroups(rows).map(g=>'<a class="mavo-wa-send" target="_blank" rel="noopener" href="'+esc(g.href)+'" aria-label="'+g.description+'">'+waIcon+g.label+'</a>').join('');
+ const sendLinks=rows=>whatsappGroups(rows).map(g=>'<a class="mavo-wa-send" target="_blank" rel="noopener" href="'+esc(g.href)+'" aria-label="'+g.description+'">'+waIcon+g.label+'</a>').join('');
  function sync(){
   const rows=state.selectedRows();tray.hidden=!rows.length;doc.body.classList.toggle('has-mavo-comparison',!!rows.length);
   const signature=JSON.stringify(rows);
