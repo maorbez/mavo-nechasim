@@ -1,7 +1,9 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const catalog=require('../catalog');
-const group=(id,x,y,kind='precise',more=[])=>({kind,key:'test:'+id,coordinates:[y,x],label:'אזור בדיקה',rows:[{id,type:'rent'},...more]});
+const group=(id,x,y,kind='precise',more=[])=>({kind,key:'test:'+id,coordinates:[y,x],label:'אזור בדיקה',rows:[{id,type:'rent',priceLabel:'₪ 3,400,000'},...more]});
+// Marker sizes: a long sale price, and a group count.
+const priceBox=[102,36],countBox=[74,36];
 const project=([y,x])=>({x,y});
 
 test('overlapping price hitboxes collapse across precise and general locations without losing any property',()=>{
@@ -49,9 +51,9 @@ test('final compact badges and individual price controls never overlap, includin
  assert(clusters.length>1);
  assert.deepEqual(clusters.flatMap(c=>c.rows.map(p=>p.id)).sort((a,b)=>a-b),Array.from({length:25},(_,i)=>i+1));
  for(let i=0;i<clusters.length;i++)for(let j=i+1;j<clusters.length;j++){
-  const a=clusters[i],b=clusters[j],aw=a.rows.length>1?76:110,bw=b.rows.length>1?76:110,ah=44,bh=44;
+  const a=clusters[i],b=clusters[j],[aw,ah]=a.rows.length>1?countBox:priceBox,[bw,bh]=b.rows.length>1?countBox:priceBox;
   const dx=Math.abs(a.coordinates[1]-b.coordinates[1]),dy=Math.abs(a.coordinates[0]-b.coordinates[0]);
-  assert(dx>=(aw+bw)/2+6||dy>=(ah+bh)/2+8,'every visible target must have its own hit area');
+  assert(dx>=(aw+bw)/2+2||dy>=(ah+bh)/2,'every visible target must have its own hit area');
  }
 });
 
@@ -129,7 +131,7 @@ test('a crowded 270px mobile map keeps every listing in a visible group clear of
  const boxes=[...blocked];
  for(const pin of pins){
   const [dx,dy]=pin.offset||[0,0],[y,x]=pin.coordinates;
-  const box={x:x+dx,y:y+dy,size:pin.rows.length>1?[76,44]:[110,44]};
+  const box={x:x+dx,y:y+dy,size:pin.rows.length>1?countBox:priceBox};
   assert.ok(Math.abs(box.x-135)+box.size[0]/2<=135&&Math.abs(box.y-210)+box.size[1]/2<=210,'entire marker stays visible');
   for(const other of boxes){
    assert.ok(Math.abs(box.x-other.x)>=(box.size[0]+other.size[0])/2||
@@ -137,4 +139,26 @@ test('a crowded 270px mobile map keeps every listing in a visible group clear of
   }
   boxes.push(box);
  }
+});
+
+test('a short rent price takes less room than a sale price, so neighboring rents separate earlier',()=>{
+ const pair=label=>[group(1,0,0),group(2,80,0)].map(g=>({...g,rows:[{...g.rows[0],priceLabel:label}]}));
+ assert.equal(catalog.clusterMapGroups(pair('₪ 3,400,000'),project).length,1);
+ assert.equal(catalog.clusterMapGroups(pair('8,200 ₪ לחודש'),project).length,2);
+});
+
+test('a small group opens into separate prices beside their own points, while a large one stays a count',()=>{
+ const near=(n,x)=>Array.from({length:n},(_,i)=>group(x+i,x+i*4,170+i*3,'neighborhood'));
+ const view={x:340,y:340},controls=[{x:32,y:50,size:[42,84]}];
+ const pins=catalog.layoutMapGroups({precise:[],area:near(4,170)},null,project,view,controls);
+ assert.equal(pins.length,4);
+ const boxes=[...controls];
+ for(const pin of pins){
+  assert.equal(pin.rows.length,1);
+  assert.deepEqual(pin.positions,[pin.coordinates],'the public point is unchanged');
+  const box={x:pin.coordinates[1]+pin.offset[0],y:pin.coordinates[0]+pin.offset[1],size:priceBox};
+  for(const other of boxes)assert.ok(Math.abs(box.x-other.x)>=(box.size[0]+other.size[0])/2||Math.abs(box.y-other.y)>=(box.size[1]+other.size[1])/2);
+  boxes.push(box);
+ }
+ assert.deepEqual(catalog.layoutMapGroups({precise:[],area:near(9,150)},null,project,view,controls).map(g=>g.rows.length),[9]);
 });

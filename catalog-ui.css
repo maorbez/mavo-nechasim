@@ -59,7 +59,6 @@ html.site-ltr .mavo-card-title{text-align:left}html.site-ltr .mavo-card-location
 .mavo-card-body .mavo-card-compare{font-size:13px;color:#504d48;min-height:44px}
 .mavo-card-body .mavo-card-location{font-size:13px;color:#58544e}
 .mavo-card-body .mavo-card-title{font-weight:600;line-height:1.4}
-.mavo-card-body .mavo-card-price strong{letter-spacing:normal;font-variant-numeric:tabular-nums}
 .mavo-catalog-tools .card-layout{display:none}
 .mavo-catalog-page .sort-select{
  appearance:none;min-height:44px;font:500 14px Heebo,sans-serif;border-radius:10px;border:1px solid #d8cbb5;cursor:pointer;
@@ -93,9 +92,9 @@ html.site-ltr .mavo-card-title{text-align:left}html.site-ltr .mavo-card-location
  .compact-gallery .mavo-property-card{border-radius:12px}
  .compact-gallery .mavo-card-media{aspect-ratio:1.24}
  .compact-gallery .mavo-card-body{padding:10px;gap:4px}
- .compact-gallery .mavo-card-body .mavo-card-price strong{font-size:18px}
- .compact-gallery .mavo-card-price{display:block;line-height:1.15;overflow-wrap:anywhere}
- .compact-gallery .mavo-card-price small{font-size:10px}
+ .mavo-catalog-page.compact-gallery .mavo-card-price{padding:26px 6px 6px}
+ .mavo-catalog-page.compact-gallery .mavo-card-price strong{font-size:18px}
+ .compact-gallery .mavo-card-body>.mavo-amenities>span{padding:1px 6px;font-size:11px}
  .compact-gallery .mavo-card-body .mavo-card-title{font-size:14px}
  .compact-gallery .mavo-card-body .mavo-card-location{font-size:11px;line-height:1.35;margin:2px 0 6px}
  .compact-gallery .mavo-card-facts{font-size:11px;gap:4px 8px;margin:0 0 6px}
@@ -103,8 +102,8 @@ html.site-ltr .mavo-card-title{text-align:left}html.site-ltr .mavo-card-location
  .compact-gallery .mavo-card-footer{padding:2px 0 0;gap:3px;flex-wrap:wrap}
  .compact-gallery .mavo-card-footer :is(button,label){padding:0;gap:3px;font-size:11px}
  .compact-gallery .mavo-card-save{bottom:auto;top:3px;right:3px;width:38px!important;height:38px!important;min-height:38px}
- .compact-gallery .mavo-card-type{top:auto;bottom:4px;right:4px;padding:3px 5px;font-size:10px}
- .compact-gallery .mavo-card-photo-count{bottom:4px;left:4px;font-size:10px;min-width:0;padding:3px 5px}
+ .compact-gallery .mavo-card-type{top:10px;right:45px;padding:3px 5px;font-size:10px}
+ .compact-gallery .mavo-card-photo-count{display:none}
  .compact-gallery .mavo-card-media:not(:focus-within) .card-photo-step{opacity:0;pointer-events:none}
  .compact-gallery .card-photo-step{height:32px;width:32px}
  .compact-gallery .mavo-card-media .card-photo-step:focus-visible{opacity:1;pointer-events:auto}
@@ -144,7 +143,6 @@ html.site-ltr .mavo-card-title{text-align:left}html.site-ltr .mavo-card-location
 }
 .mavo-catalog-page .mavo-property-card{border-radius:15px;background:#fffdf9;border-color:#e1dacd}
 .mavo-property-card .mavo-card-title{font-weight:650;font-size:19px;letter-spacing:-.015em}
-.mavo-property-card .mavo-card-price small{font-size:13px;color:#625c50}
 .mavo-property-card .mavo-card-location{line-height:1.45;min-height:0;margin-bottom:16px}
 .mavo-property-card .mavo-card-facts{font-size:14px;color:#3d3a34}
 .mavo-property-card .mavo-card-facts .mavo-ui-icon{color:#7c5c1c}
@@ -155,6 +153,15 @@ html.site-ltr .mavo-card-title{text-align:left}html.site-ltr .mavo-card-location
 }
 html.site-ltr .mavo-card-details::after{transform:rotate(180deg)}
 .mavo-card-details:hover{text-decoration:underline;text-underline-offset:4px}
+/* The same preview as the map: price over a fade at the foot of the photo. */
+.mavo-catalog-page .mavo-card-price{
+  position:absolute;inset:auto 0 0;display:block;margin:0;padding:44px 12px 10px;pointer-events:none;text-align:center;
+  background:linear-gradient(to top,#14100ae0,#14100a99 45%,#14100a00)
+}
+.mavo-catalog-page .mavo-card-price strong{color:#fff;font-size:25px;font-weight:750;line-height:1.3;letter-spacing:normal;font-variant-numeric:tabular-nums}
+.mavo-property-card :is(.mavo-card-save,.mavo-card-photo-count){z-index:1}
+.mavo-card-body>.mavo-amenities{gap:5px}
+.mavo-card-body>.mavo-amenities>span{padding:3px 9px;border-radius:16px;background:#e3efe4}
 .mavo-card-body .mavo-card-footer{padding-top:6px;border-color:#e1dacd}
 .mavo-card-body .mavo-card-compare{padding-inline:1px}
 .mavo-property-card .mavo-card-type{font-size:12px;color:#242424;font-weight:600}
@@ -163,5 +170,5 @@ html.site-ltr .mavo-card-details::after{transform:rotate(180deg)}
   .mavo-catalog-page.compact-gallery .mavo-card-media{aspect-ratio:1.24}
   .compact-gallery .mavo-card-details::after{display:none}
   .compact-gallery .mavo-card-body .mavo-card-facts{font-size:12px}
-  .compact-gallery .mavo-property-card .mavo-card-type,.compact-gallery .mavo-card-body .mavo-card-price small{font-size:10px}
+  .compact-gallery .mavo-property-card .mavo-card-type{font-size:10px}
 }

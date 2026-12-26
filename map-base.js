@@ -78,7 +78,8 @@
     }
     }
     const body = document.createElement('div'); body.className = 'mavo-map-preview-body';
-    const price = document.createElement('strong'); price.textContent = property.priceLabel || (property.price ? '₪ ' + property.price : 'מחיר בתיאום');
+    const price = document.createElement('strong'); price.textContent = property.priceLabel || property.price ? MavoCatalog.mapPriceLabel(property) : 'מחיר בתיאום';
+    price.dir = MavoCatalog.priceDirection(price.textContent);
     const title = document.createElement('div'); title.className = 'mavo-map-preview-title'; title.textContent = property.title || property.location || 'נכס';
     const facts = document.createElement('div'); facts.className = 'mavo-map-preview-facts';
     facts.textContent = [property.rooms ? property.rooms + ' חדרים' : '', property.sqm ? property.sqm + ' מ״ר' : '', MavoCatalog.locationLabel(property)].filter(Boolean).join(' · ');

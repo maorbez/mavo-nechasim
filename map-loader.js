@@ -6,7 +6,7 @@
     'assets/maps/leaflet.js',
     'assets/maps/maplibre-gl.js',
     'assets/maps/leaflet-maplibre-gl.js',
-    'map-base.js?v=20261224-region'
+    'map-base.js?v=20261226-price'
   ];
   let pending;
 

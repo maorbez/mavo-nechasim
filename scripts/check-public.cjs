@@ -87,7 +87,7 @@ async function exercise(browser,width,route){
       const ids=inventory.slice(0,total).map(p=>p.id);
       assert.deepEqual(await allIds(),ids);
       assert.ok(await page.evaluate(()=>[...document.querySelectorAll('[data-mavo-map-style]')].every(link=>link.sheet?.cssRules.length)));
-      assert.deepEqual(await page.locator('.map-kind-legend span').allTextContents(),['מגורים','מסחרי','≈ מיקום משוער']);
+      assert.deepEqual(await page.locator('.map-kind-legend span').allTextContents(),['מגורים','מסחרי']);
       const activate=selector=>touch?find(selector).tap():click(selector);
       const verifyLabels=async()=>assert.ok(await page.locator('.mavo-map-target').evaluateAll(pins=>pins.every(pin=>{
         const label=pin.querySelector('.mavo-map-dot');
@@ -162,10 +162,17 @@ async function exercise(browser,width,route){
       assert.ok(await find('#catalogParking').isChecked());
       await activate('label:has(#catalogElevator)');await expected([60,61]);
       assert.ok(await find('#mapElevator').isChecked());
+      // WebKit lays out off-screen cards after a jump, which moves the button under the tap.
+      await find('.mavo-expand-map').evaluate(async el=>{
+        for(let still=0,last;still<5;){
+          el.scrollIntoView({block:'center',behavior:'instant'});
+          await new Promise(requestAnimationFrame);
+          const top=el.getBoundingClientRect().top;still=top===last?still+1:0;last=top;
+        }
+      });
       await activate('.mavo-expand-map');
       await activate('.mavo-map-view label:has(#mapShelter)');await expected([60]);
-      await find('.mavo-pin-card .mavo-pin-photo img[data-mavo-photo=ready]').waitFor();
-      assert.equal(await page.locator('.mavo-pin-copy .mavo-amenities svg').count(),3);
+      assert.match(await find('.mavo-map-dot').textContent(),/^₪ [\d,]+$/);
       await activate('.mavo-view-bar button');
       assert.ok(await find('#catalogShelter').isChecked());
       await page.waitForFunction(()=>{
@@ -242,7 +249,9 @@ async function checkSearchJourney(browser,width){
   }finally{await page.close();}
 }
 (async()=>{
-  for(const [engine,width] of [[chromium,390],[webkit,390],[chromium,1366]]){
+  // AUDIT_RUN=0, 1 or 2 runs one browser, so the three can run side by side.
+  const runs=[[chromium,390],[webkit,390],[chromium,1366]];
+  for(const [engine,width] of process.env.AUDIT_RUN?[runs[process.env.AUDIT_RUN]]:runs){
     const browser=await engine.launch();
     try{
       console.log(engine.name(),width,'search journey');

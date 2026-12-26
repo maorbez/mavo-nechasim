@@ -136,7 +136,7 @@ test('approximate pins show a price or count without permanent boxes and open ev
  const [marker]=f.window.MavoCatalog.renderGeneralAreas(f.map,[group],p=>opened.push(p.id));
  assert.notEqual(marker.tooltipOptions?.permanent,true,'area captions must be hover-only');
  assert.match(marker.opts.icon.className,/mavo-map-area-target/);
- assert.equal(marker.opts.icon.html.children.map(n=>n.textContent).join(' '),'2 נכסים');assert.deepEqual(Array.from(marker.opts.icon.iconSize),[76,44]);
+ assert.equal(marker.opts.icon.html.children.map(n=>n.textContent).join(' '),'2 נכסים');assert.deepEqual(Array.from(marker.opts.icon.iconSize),[74,36]);
  assert.match(marker.opts.title,/משוער/);assert.match(marker.opts.title,/ללא כתובת מדויקת/);
  assert.deepEqual(marker.coords,[32.055,34.77]);
  const popup=typeof marker.popup==='function'?marker.popup():marker.popup;
@@ -147,7 +147,7 @@ test('approximate pins show a price or count without permanent boxes and open ev
  assert.equal(f.nodes.filter(n=>n.tagName==='VIDEO'||n.tagName==='IFRAME').length,0);
  list.children[1].onclick({preventDefault(){}});assert.deepEqual(opened,[72]);
  const [single]=f.window.MavoCatalog.renderGeneralAreas(f.map,[{...group,rows:[rows[0]]}]);
- assert.equal(single.opts.icon.html.textContent,'≈ ₪ 7,500');assert.deepEqual(Array.from(single.opts.icon.iconSize),[110,44]);
+ assert.equal(single.opts.icon.html.textContent,'₪ 7,500');assert.deepEqual(Array.from(single.opts.icon.iconSize),[72,36]);
  assert.equal(typeof single.tooltip,'function');
  const preview=single.tooltip();assert.match(preview.children[0].textContent,/משוער/);
 });
@@ -279,7 +279,8 @@ test('one exact pin opens a still preview first and cycles only distinct photos 
  assert.equal(f.nodes.filter(n=>n.tagName==='IMG').length,0);
  assert.equal(marker.handlers.click,undefined);
  const list=marker.popup().children.find(n=>n.className==='mavo-area-list');
- const [link,controls]=list.children,[prev,next,count]=controls.children,photo=link.children[0];
+ const [link,controls]=list.children,[prev,next,count]=controls.children,cover=link.children[0],photo=cover.children[0];
+ assert.equal(cover.children[1].tagName,'STRONG','the price sits over the cover');
  const check=(url,caption)=>{
   assert.equal(photo.children.length,1);assert.equal(photo.children[0].src,url);
   assert.equal(count.textContent,caption);assert.deepEqual(opened,[]);
@@ -300,7 +301,7 @@ test('single markers show prices without office numbers and distinguish housing 
  const pins=window.MavoCatalog.renderMapGroups(map,groups);
  for(const [i,marker] of pins.entries()){
   const label=marker.opts.icon.html;
-  assert.equal(label.textContent,'≈ ₪ 6,500');
+  assert.equal(label.textContent,'₪ 6,500');
   assert.match(label.className,i<2?/map-residential/:/map-commercial/);
  }
 });
