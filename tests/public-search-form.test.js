@@ -8,8 +8,8 @@ test('updates handoff uses verified bot number and fixed command without applica
  assert.equal(url.origin,'https://wa.me');assert.equal(url.pathname,'/972535542002');
  assert.deepEqual([...url.searchParams],[['text','עדכוני נכסים']]);
  assert.equal(updatesLink({requested:false,routing:'active_search'}),'');
- for(const notes of ['מחפש סאבלט','מחפש בניין שלם'])assert.match(updatesLink({requested:true,routing:'active_search',category:'residential',notes}),/972548026123/);
- assert.match(updatesLink({requested:true,routing:'active_search',category:'residential',notes:'דירה בבניין לשימור'}),/972535542002/);
+ for(const notes of ['מחפש סאבלט','מחפש בניין שלם','מחפש לקנות בניין בתל אביב','מחפש משרד להשכרה','לא משנה איפה, מחפש סאבלט'])assert.match(updatesLink({requested:true,routing:'active_search',category:'residential',notes}),/972548026123/);
+ for(const notes of ['דירה בבניין לשימור','מחפש דירה לא סאבלט','לא מחפש סאבלט','דירה עם חדר משרד','קרוב לחנות',''])assert.match(updatesLink({requested:true,routing:'active_search',category:'residential',notes}),/972535542002/);
  for(const requested of [true,false])assert.match(updatesLink({requested,routing:'lead_only',category:'commercial'}),/^https:\/\/wa\.me\/972548026123\?/);
  assert.equal(updatesLink({requested:true,routing:'lead_only'}),'');
  assert.equal(updatesLink({requested:'true',routing:'active_search'}),'');

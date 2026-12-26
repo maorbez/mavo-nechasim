@@ -85,7 +85,15 @@
   }
   // Commercial searches, and notes that ask for a whole building or a sublet, are handled by Maor in person.
   const OFFICE_DIRECT_RE=/(?:^|[^\u0590-\u05ff])(?:בניינים|בניי?ן\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|[בלה]?(?:צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה))(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס|apartment|flat|studio|room)).*(?:בניי?ן\s+(?:מגורים|לשימור)|כל\s+הבניי?ן|residential\s+building)|\b(?:(?:whole|entire|office)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i;
-  function officeDirect({category,notes}) { return category==='commercial'||OFFICE_DIRECT_RE.test(String(notes||'')); }
+  // A note is a request in the visitor's words, so it also covers "looking for an office", unless it describes a home.
+  const NOTE_REQUEST_RE=/(?:^|[^\u0590-\u05ff])(?:מחפש(?:ת|ים|ות)?|לקנות|לרכוש|לשכור|צריך|צריכה)\s+(?:את\s+)?(?:גם\s+)?ה?(?:בניי?ן|משרד|משרדים|חנות|חנויות|קליניקה|שטח\s+מסחרי|נכס\s+מסחרי)(?:$|[^\u0590-\u05ff])|(?:^|[^\u0590-\u05ff])(?:משרד|חנות|קליניקה)\s+(?:להשכרה|למכירה)/;
+  const NOTE_HOME_RE=/(?:^|[^\u0590-\u05ff])[הבלו]?(?:דירה|דירת)(?:$|[^\u0590-\u05ff])|חדרים|סטודיו|פנטהאוז/;
+  const NOTE_REFUSED_RE=/(?:^|[^\u0590-\u05ff])(?:לא|בלי|ללא)(?:\s+(?:רוצה|מחפש(?:ת|ים|ות)?|צריך|צריכה))?\s+(?:ל|ב)?(?:סאבלט|סבלט|צד\s+ג['׳]?|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה|בניי?ן(?:\s+(?:שלם|משרדים|מגורים|מסחרי))?|משרד(?:ים)?|חנות|קליניקה)(?=$|[^\u0590-\u05ff])/g;
+  function officeDirect({category,notes}) {
+    if (category==='commercial') return true;
+    const text=String(notes||'').replace(NOTE_REFUSED_RE,' ');
+    return OFFICE_DIRECT_RE.test(text)||(NOTE_REQUEST_RE.test(text)&&!NOTE_HOME_RE.test(text));
+  }
   function updatesLink({requested,routing,category,notes}) {
     if (officeDirect({category,notes})) return 'https://wa.me/'+OFFICE_WA_NUMBER+'?text='+encodeURIComponent(category==='commercial'?'היי, השארתי באתר בקשה לנכס מסחרי':'היי, השארתי באתר בקשה ואשמח לדבר עליה');
     // Active Mavo WhatsApp bot number (9j84l8, +972-53-554-2002). No applicant data in URL.
