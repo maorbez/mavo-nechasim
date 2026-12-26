@@ -25,13 +25,23 @@ test('the page works without inline script and never asks to be indexed',()=>{
   assert.match(html,/id="go" href="https:\/\/wa\.me\/972535542002"/);
 });
 
-const rows=[{id:50,type:'rent'},{id:51,type:'sale'},{id:79,type:'commercial-rent'}];
+const rows=[
+  {id:50,type:'rent',title:'דירת 2 חדרים בבניין חדש'},
+  {id:51,type:'sale',title:'דירה בבניין לשימור'},
+  {id:79,type:'commercial-rent',title:'בניין משרדים שלם בקרבת רוטשילד'},
+  {id:80,type:'sale',title:'בניין שלם למכירה בפלורנטין'},
+  {id:81,type:'rent',title:'סאבלט בלב העיר'},
+  {id:82,type:'rent',title:'פלורנטין · 3 חדרים · בניין לשימור'},
+];
 const reply=body=>async()=>({ok:true,json:async()=>body});
-test('homes open the bot; commercial, unknown and unverified listings open the office line',async()=>{
+test('homes open the bot; commercial, building, unknown and unverified listings open the office line',async()=>{
   const open=async(search,fetch)=>{const link={},opened=[];await start({location:{search,replace:url=>opened.push(url)},document:{getElementById:()=>link},fetch});assert.equal(link.href,opened[0]);return new URL(opened[0]).pathname;};
   assert.equal(await open('?prop=50',reply(rows)),'/972535542002');
   assert.equal(await open('?prop=51',reply(rows)),'/972535542002');
   assert.equal(await open('?prop=79',reply(rows)),'/972548026123');
+  assert.equal(await open('?prop=80',reply(rows)),'/972548026123');
+  assert.equal(await open('?prop=81',reply(rows)),'/972548026123');
+  assert.equal(await open('?prop=82',reply(rows)),'/972535542002');
   assert.equal(await open('?prop=999',reply(rows)),'/972548026123');
   assert.equal(await open('?prop=50',async()=>{throw new Error('offline')}),'/972548026123');
   assert.equal(await open('',async()=>assert.fail('no lookup without a property')),'/972535542002');
@@ -46,4 +56,9 @@ test('every public WhatsApp entry point uses the bot number',()=>{
     const html=fs.readFileSync(path.join(root,page+'.html'),'utf8');
     assert.match(html,/wa\.me\/972535542002/,page);assert.doesNotMatch(html,/wa\.me\/972548026123/,page);
   }
+});
+
+test('the three places that route a listing use the same title rule',()=>{
+  const rule=file=>require('node:fs').readFileSync(require.resolve('../'+file),'utf8').match(/\/\(\?:\^\|\[\^\\u0590.*?\/i(?=[;.])/)[0];
+  assert.equal(rule('app.js'),rule('wa.js'));assert.equal(rule('catalog-ui.js'),rule('wa.js'));
 });

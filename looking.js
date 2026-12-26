@@ -5,6 +5,7 @@
   const INTAKE_READY = true;
   const ENDPOINT = 'https://forms.mavorealestate.com/public/search-requests';
   const BOT_WA_NUMBER = '972535542002';
+  const OFFICE_WA_NUMBER = '972548026123';
   const REQUIREMENTS={parking:'חניה',balcony:'מרפסת',elevator:'מעלית',protected_space:'ממ״ד בדירה'};
   // Minimal inline catalog for zero-wait quick picks and Studio Atlas; exact canonical IDs matching 2026-10-08.
   const QUICK_CATALOG={
@@ -82,7 +83,9 @@
     if (!Array.isArray(groups)) return [];
     return groups.filter(g=>g && typeof g.name==='string' && g.name.length<=200 && typeof g.url==='string' && /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{15,40}$/.test(g.url)).slice(0,12);
   }
-  function updatesLink({requested,routing}) {
+  function updatesLink({requested,routing,category}) {
+    // Commercial searches go straight to the office line, whatever the updates choice.
+    if (category==='commercial') return 'https://wa.me/'+OFFICE_WA_NUMBER+'?text='+encodeURIComponent('היי, השארתי באתר בקשה לנכס מסחרי');
     // Active Mavo WhatsApp bot number (9j84l8, +972-53-554-2002). No applicant data in URL.
     return requested===true && routing==='active_search'
       ? 'https://wa.me/'+BOT_WA_NUMBER+'?text='+encodeURIComponent('עדכוני נכסים') : '';
@@ -205,7 +208,12 @@
     const groups=safeGroups(data.groups);$('groups').replaceChildren();
     groups.forEach(g=>{const li=doc.createElement('li'),a=doc.createElement('a');a.href=g.url;a.textContent=g.name;a.target='_blank';a.rel='noopener noreferrer';li.append(a);$('groups').append(li);});
     $('groups-section').hidden=!groups.length;$('no-groups').hidden=!!groups.length;
-    const handoff=updatesLink({requested:$('updates').checked,routing:data.routing});
+    const category=selected('category'),office=category==='commercial';
+    $('success-next').textContent=office?'הפרטים נשמרו במערכת המשרד של מבוא נכסים, ומאור יחזור אליכם אישית.':'הפרטים נשמרו במערכת המשרד של מבוא נכסים, והבוט שלנו יחזור אליכם בוואטסאפ עם דירות מתאימות.';
+    $('handoff-title').textContent=office?'לדבר ישירות עם מאור':'להתחיל ישר בוואטסאפ עם הבוט';
+    $('handoff-hint').textContent=office?'בנכסים מסחריים מאור מטפל אישית. אפשר לכתוב לו עכשיו בוואטסאפ.':'אפשר לפתוח עכשיו את השיחה עם הבוט שלנו בוואטסאפ ולאשר קבלת עדכונים אוטומטיים על דירות חדשות. אפשר להפסיק בכל עת בכתיבת ״הסר״.';
+    $('updates-link').textContent=office?'וואטסאפ למאור':'מעבר לבוט בוואטסאפ';
+    const handoff=updatesLink({requested:$('updates').checked,routing:data.routing,category});
     $('updates-handoff').hidden=!handoff;
     if(handoff)$('updates-link').href=handoff;else $('updates-link').removeAttribute('href');
     $('success-title').focus();$('success').scrollIntoView({block:'center',behavior:'auto'});

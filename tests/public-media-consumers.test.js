@@ -42,8 +42,10 @@ test('the real property WhatsApp action uses the public preview only for explici
  const legacy=new URL(context.waLink({...property,media_manifest:null})).searchParams.get('text');assert.ok(legacy.includes('https://mavorealestate.com/?prop=64'));assert.ok(!legacy.includes('property-preview'));
  // The bot reads the property from "נכס #N"; the preview URL alone does not identify it.
  assert.match(text,/נכס #64 /);assert.doesNotMatch(text,/[\u{1F000}-\u{1FFFF}]/u);
- for(const [type,number] of [['rent','972535542002'],['sale','972535542002'],['commercial-rent','972548026123'],['commercial-sale','972548026123']])
+ for(const [type,number] of [['rent','972535542002'],['sale','972535542002'],['commercial-rent','972548026123'],['commercial-sale','972548026123'],['building','972548026123']])
   assert.equal(new URL(context.waLink({...property,type})).pathname,'/'+number,type);
+ assert.equal(new URL(context.waLink({...property,type:'sale',title:'בניין שלם למכירה בפלורנטין'})).pathname,'/972548026123');
+ assert.equal(new URL(context.waLink({...property,type:'rent',title:'דירת 2 חדרים בבניין חדש'})).pathname,'/972535542002');
 });
 test('closing the property modal stops playing native media',()=>{
  let paused=0;const code=fs.readFileSync(require.resolve('../app.js'),'utf8'),context=vm.createContext({document:{getElementById:()=>({replaceChildren(){},removeAttribute(){},classList:{remove(){}}}),body:{style:{}},querySelectorAll:()=>[{pause(){paused++;}}]}});

@@ -25,12 +25,13 @@
   const monthly=String(p.type).endsWith('rent')&&!/(?:ליום|ללילה|לשבוע|לשנה)/.test(text)&&/\d/.test(text)&&!/(?:\s+(?:לחודש|בחודש)|\s*\/\s*חודש)\s*$/.test(text);
   return '<strong>'+esc(text)+'</strong>'+(monthly?' <small>לחודש</small>':'');
  }
- // Homes go to the bot, commercial listings to the office. The bot reads every "נכס #N" in one message.
+ // Homes go to the bot; commercial and building listings go straight to the office. The bot reads every "נכס #N" in one message.
  const BOT_WA='972535542002',OFFICE_WA='972548026123';
+ const OFFICE_DIRECT_TITLE_RE=/(?:^|[^\u0590-\u05ff])(?:בניינים|בניין\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה)(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס)).*בניין\s+(?:מגורים|לשימור)|\b(?:(?:whole|office|residential)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i;
+ const isOfficeDirect=p=>{const t=String(p?.type||'');return t.startsWith('commercial')||t.startsWith('building')||OFFICE_DIRECT_TITLE_RE.test(String(p?.title||''));};
  function whatsappGroups(rows){
-  const commercial=p=>String(p.type).startsWith('commercial');
-  const homes=rows.filter(p=>!commercial(p)),business=rows.filter(commercial),mixed=homes.length&&business.length;
-  return [[BOT_WA,homes,'מגורים'],[OFFICE_WA,business,'מסחרי']].filter(([,list])=>list.length).map(([number,list,name])=>{
+  const homes=rows.filter(p=>!isOfficeDirect(p)),business=rows.filter(isOfficeDirect),mixed=homes.length&&business.length;
+  return [[BOT_WA,homes,'מגורים'],[OFFICE_WA,business,'מסחרי / בניין']].filter(([,list])=>list.length).map(([number,list,name])=>{
    const intro=list.length===1?'היי, ראיתי באתר נכס ואשמח לפרטים ולתאם ביקור:':'היי, ראיתי באתר כמה נכסים ואשמח לפרטים ולתאם ביקור:';
    const text=intro+'\n'+list.map(p=>'נכס #'+p.id).join('\n');
    return {ids:list.map(p=>p.id),label:mixed?name+' ('+list.length+')':'וואטסאפ ('+list.length+')',

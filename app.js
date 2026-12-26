@@ -2,7 +2,7 @@
 // Mavo Nechasim — App Logic
 // ============================
 
-// Residential enquiries open the office bot; commercial ones stay with the office line.
+// Residential enquiries open the office bot; commercial and building enquiries go straight to the office line.
 const WA_NUMBER = '972535542002';
 const OFFICE_WA_NUMBER = '972548026123';
 const SITE_URL = window.MAVO_PUBLIC_SITE_URL || 'https://mavorealestate.com/';
@@ -39,7 +39,11 @@ const CITY_HOODS = {
 
 // ---- WhatsApp enquiry ----
 function waLink(p) {
-  const number = String(p.type).startsWith('commercial') ? OFFICE_WA_NUMBER : WA_NUMBER;
+  const type = String(p && p.type || '');
+  const title = String(p && p.title || '');
+  const officeDirect = type.startsWith('commercial') || type.startsWith('building') ||
+    /(?:^|[^\u0590-\u05ff])(?:בניינים|בניין\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה)(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס)).*בניין\s+(?:מגורים|לשימור)|\b(?:(?:whole|office|residential)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i.test(title);
+  const number = officeDirect ? OFFICE_WA_NUMBER : WA_NUMBER;
   // The bot recognises the property by "נכס #N"; the preview URL alone is not enough.
   // No emoji: WhatsApp's own redirect turns it into a broken character.
   const msg = `היי, ראיתי את נכס #${p.id} באתר ואשמח לפרטים:\n${MavoMedia.shareUrl(p)}`;
