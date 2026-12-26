@@ -1,0 +1,37 @@
+/* One button system. Main action: 50px, bold. Secondary: 44px. Both 12px corners; short choices stay pills. */
+:is(.btn-primary,.btn-primary.large,.btn-primary.full,.btn-outline-primary,.search-btn,.load-more-btn,.map-filter-toggle,.mavo-catalog-page .filter-toggle){
+  min-height:50px;box-sizing:border-box;padding:12px 26px;border-radius:12px;font:700 16px/1.4 Heebo,sans-serif
+}
+:is(.btn-primary,.btn-outline-primary,.search-btn,.load-more-btn){justify-content:center;box-shadow:none}
+:is(.btn-primary,.btn-outline-primary,.search-btn,.load-more-btn):hover{transform:none;box-shadow:0 4px 14px #24242424}
+.btn-outline-primary{color:#242424;border:1px solid #c8a052}
+.btn-outline-primary::before{display:none}
+.btn-outline-primary:hover{background:#f3e7cf;color:#242424;border-color:#c8a052}
+.nav-actions :is(.btn-primary,.btn-phone){display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 18px;border-radius:12px;font-size:15px}
+:is(.mavo-ui-button,.filter-bar .additional-filters,.reset-filters){min-height:44px;border-radius:12px;font-size:14px;font-weight:600}
+.mavo-ui-icon-button.card-layout{border-radius:12px}
+.mavo-catalog-page .filter-panel .reset-filters{background:#fffdf8;border:1px solid #ded2bb;color:#242424}
+.mavo-catalog-page .filter-panel .reset-filters:hover{background:#f3e7cf;border-color:#c8a052;color:#242424}
+.mavo-catalog-page :is(.type-btn,.room-pill){min-height:44px;border-radius:12px}
+:is(.mavo-ui-button,.btn-primary,.btn-outline-primary,.search-btn,.load-more-btn,.filter-toggle,.back-home):focus-visible{outline:3px solid #80612b;outline-offset:3px}
+@media(max-width:600px){
+  .mavo-catalog-page .mavo-catalog-tools .mavo-ui-button{font-size:13px}
+  :is(.btn-primary.large,.btn-outline-primary,.load-more-btn){padding-inline:22px}
+}
+/* Older rules round these to 10px with longer selectors. */
+:is(.search-btn,.region-picker-trigger,.additional-filters,.home-search .field-group :is(input,select)){border-radius:12px!important}
+.mavo-catalog-page .type-toggle{background:#ede5d7}
+body[data-city] .navbar .btn-phone{border-color:#242c2859}
+
+/* Search page bar: same cream header as the "looking for" page, brand on the right, way home on the left. */
+.mavo-catalog-page .topbar{padding:0;background:#f8f3e9;border-bottom:1px solid #ded2bb;box-shadow:none}
+.mavo-catalog-page .topbar-inner{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;min-height:64px;box-sizing:border-box;padding-block:8px}
+.mavo-catalog-page .topbar-logo{justify-content:flex-start;gap:10px;min-width:0;min-height:44px}
+.mavo-catalog-page .topbar-logo .tl-main{color:#242424}
+.mavo-catalog-page .back-home{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;box-sizing:border-box;padding:8px 16px;border:1px solid #ded2bb;border-radius:12px;background:#fffdf8;color:#242424;font:600 14px/1.4 Heebo,sans-serif;white-space:nowrap}
+.mavo-catalog-page .back-home:hover{background:#f3e7cf;border-color:#c8a052;color:#242424}
+@media(max-width:600px){
+  .mavo-catalog-page .topbar-inner{padding-inline:16px}
+  .mavo-catalog-page .topbar-logo .tl-main{font-size:21px!important}
+  .mavo-catalog-page .topbar-logo img{width:44px!important}
+}

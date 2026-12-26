@@ -38,7 +38,7 @@ button:disabled{cursor:wait;opacity:.62}
 .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
 .brand img{display:block;width:48px;height:38px;object-fit:contain}
 .brand strong{font-size:1.3rem;font-weight:800;letter-spacing:-.025em;white-space:nowrap}
-.back-link{display:inline-flex;align-items:center;gap:7px;font-size:.88rem;font-weight:700;color:var(--ink);text-decoration:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--ivory);transition:border-color .15s ease,background-color .15s ease}
+.back-link{display:inline-flex;align-items:center;gap:7px;font-size:.88rem;font-weight:700;color:var(--ink);text-decoration:none;min-height:44px;box-sizing:border-box;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--ivory);transition:border-color .15s ease,background-color .15s ease}
 .back-link:hover{border-color:var(--gold);background:var(--gold-soft)}
 
 /* Two-column RTL page layout */
@@ -109,7 +109,7 @@ h3{margin:0 0 8px;font-size:1.05rem}
 
 /* Quick region picks */
 .quick-regions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.quick-region-pill{border:1px solid var(--line);border-radius:999px;background:var(--ivory);color:var(--ink);padding:6px 12px;min-height:36px;font-size:.83rem;font-weight:600;line-height:1.2;display:inline-flex;align-items:center;gap:5px}
+.quick-region-pill{border:1px solid var(--line);border-radius:999px;background:var(--ivory);color:var(--ink);padding:6px 14px;min-height:44px;font-size:.875rem;font-weight:600;line-height:1.2;display:inline-flex;align-items:center;gap:5px}
 .quick-region-pill:not([aria-pressed=true]):hover{border-color:var(--gold);background:#FCF7EC}
 .quick-city-pill{background:var(--sand);border-color:var(--stone);color:#4A350E}
 .quick-region-pill[aria-pressed=true]{background:#242424;border-color:#242424;color:var(--cream)}
@@ -241,7 +241,7 @@ h3{margin:0 0 8px;font-size:1.05rem}
 .studio-hud-status{display:flex;flex-direction:column;min-width:0}
 .studio-hud-status strong{font-size:.9rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--st-ink)}
 .studio-hud-status span{font-size:.74rem;color:var(--st-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.studio-expand-btn{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--gold);border-radius:10px;background:var(--gold);color:#242424;padding:9px 15px;min-height:42px;font-size:.84rem;font-weight:800;white-space:nowrap;transition:background-color .15s ease}
+.studio-expand-btn{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--gold);border-radius:12px;background:var(--gold);color:#242424;padding:9px 15px;min-height:44px;font-size:.84rem;font-weight:800;white-space:nowrap;transition:background-color .15s ease}
 .studio-expand-btn:hover{background:#D9B56A}
 
 footer{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:18px;padding:22px 24px;color:var(--muted);font-size:.82rem;background:var(--cream)}
@@ -262,7 +262,6 @@ footer img{object-fit:contain}
   .page-header{padding:0 14px}
   .brand img{width:40px;height:32px}
   .brand strong{font-size:1.12rem}
-  .back-link{padding:6px 11px;font-size:.8rem}
   /* Phones: the tappable map leads; the form below already has the city picks and full-map button. */
   .studio-bar{padding:10px 36px 10px 14px}
   .studio-canvas-wrap{height:340px;padding:0}

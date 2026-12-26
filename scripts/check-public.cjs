@@ -260,13 +260,15 @@ async function checkSearchJourney(browser,width){
 }
 (async()=>{
   // AUDIT_RUN=0, 1 or 2 runs one browser, so the three can run side by side.
+  // AUDIT_PART=0/2 and 1/2 split that browser's pages; together they cover every page.
   const runs=[[chromium,390],[webkit,390],[chromium,1366]];
   for(const [engine,width] of process.env.AUDIT_RUN?[runs[process.env.AUDIT_RUN]]:runs){
     const browser=await engine.launch();
     try{
       console.log(engine.name(),width,'search journey');
       await checkSearchJourney(browser,width);
-      for(const route of routes){
+      const [part,parts]=(process.env.AUDIT_PART||'0/1').split('/').map(Number);
+      for(const route of routes.filter((_,i)=>i%parts===part)){
         console.log(engine.name(),width,route);
         await exercise(browser,width,route);
       }
