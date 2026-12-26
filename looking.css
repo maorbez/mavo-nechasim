@@ -262,17 +262,11 @@ footer img{object-fit:contain}
   .brand img{width:40px;height:32px}
   .brand strong{font-size:1.12rem}
   .back-link{padding:6px 11px;font-size:.8rem}
-  .studio-bar{padding:10px 14px}
-  .studio-sub{display:none}
-  .studio-canvas-wrap{display:none}
-  .studio-cities{justify-content:flex-start;padding:12px 14px 8px;border-top:0;background:var(--st-bg);gap:8px}
-  .studio-city-btn{min-height:44px;padding:8px 14px;font-size:.86rem}
-  .studio-hud{flex-direction:column;align-items:stretch;gap:10px;padding:8px 14px 14px;border-top:0}
-  .studio-hud-status{flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px}
-  .studio-hud-status span{font-size:.76rem}
-  .studio-expand-btn{width:100%;justify-content:center;padding:11px 14px;font-size:.9rem;min-height:46px}
+  /* The panel has no map at this width and repeats the form's own area picks and map button. */
+  .map-studio{display:none}
   .form-shell{padding:18px 14px 36px}
   .top-inputs-row{grid-template-columns:1fr;gap:14px}
+  .ledger-head{padding-inline-start:22px} /* clears the fixed language tab */
   .ledger-head h1{font-size:1.68rem}
   .ledger-lead{font-size:.88rem}
   .amenities{grid-template-columns:repeat(2,minmax(0,1fr))}

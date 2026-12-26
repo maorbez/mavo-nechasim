@@ -92,7 +92,7 @@ def build():
 <main><div class="hero"><span class="eyebrow" translate="no">MAVO REAL ESTATE</span><h1>{e['heading']}</h1><p>{e['intro']}</p><div class="actions"><a class="primary" href="/?lang={lang}#properties">{e['browse']}</a><a href="#contact">{e['contact']}</a></div></div>
 <div class="sections">{sections}</div><section><h2>{e['areas']}</h2><p>{e['areaText']}</p><div class="areas">{areas}</div></section>
 <section><div class="actions"><a class="primary" href="/search.html?type=sale&amp;lang={lang}">{e['sale']}</a><a href="/search.html?type=rent&amp;lang={lang}">{e['rent']}</a></div><p>{e['catalogNote']}</p></section>
-<section id="contact"><h2>{e['contact']}</h2><div class="contacts"><a href="tel:+972548026123">{e['call']}: <bdi>+972 54 802 6123</bdi></a><a href="mailto:mavorealestate@gmail.com">{e['email']}: mavorealestate@gmail.com</a><a href="https://wa.me/972548026123" rel="noopener">WhatsApp</a></div></section></main>
+<section id="contact"><h2>{e['contact']}</h2><div class="contacts"><a href="tel:+972548026123">{e['call']}: <bdi>+972 54 802 6123</bdi></a><a href="mailto:mavorealestate@gmail.com">{e['email']}: mavorealestate@gmail.com</a><a href="https://wa.me/972535542002" rel="noopener">WhatsApp</a></div></section></main>
 <footer><span translate="no">© MAVO</span><a href="/privacy.html">{e['privacy']}</a><a href="/accessibility.html">{e['accessibility']}</a></footer></body></html>'''
         folder=ROOT/lang;folder.mkdir(exist_ok=True);(folder/'index.html').write_text(html)
 if __name__=='__main__':build()

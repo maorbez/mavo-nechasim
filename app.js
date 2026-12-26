@@ -2,7 +2,9 @@
 // Mavo Nechasim — App Logic
 // ============================
 
-const WA_NUMBER = '972548026123';
+// Residential enquiries open the office bot; commercial ones stay with the office line.
+const WA_NUMBER = '972535542002';
+const OFFICE_WA_NUMBER = '972548026123';
 const SITE_URL = window.MAVO_PUBLIC_SITE_URL || 'https://mavorealestate.com/';
 
 // ← החלף בכתובת המייל האמיתית של המשרד
@@ -35,25 +37,13 @@ const CITY_HOODS = {
                'מרכז','כרמי','שכונת ט\'','שכונת ז\'','שכונת ה\'']
 };
 
-// ---- WhatsApp rich message ----
+// ---- WhatsApp enquiry ----
 function waLink(p) {
-  const features = [];
-  if (hasDisplayValue(p.rooms)) features.push(`🛏 ${p.rooms} חדרים`);
-  if (hasDisplayValue(p.baths)) features.push(`🚿 ${bathsLabel(p.baths)}`);
-  if (hasDisplayValue(p.balconySqm)) features.push(`☀️ ${p.balconySqm} מ״ר מרפסות`);
-  if (hasDisplayValue(p.sqm)) features.push(`📐 ${p.sqm} מ"ר`);
-  if (hasDisplayValue(p.extra)) features.push(`✅ ${p.extra}`);
-  const featLine = features.join(' | ');
-  const propUrl = MavoMedia.shareUrl(p);
-  const msg =
-    `${p.emoji} *${p.title}*\n` +
-    `📍 ${MavoCatalog.locationLabel(p)}\n` +
-    `💰 ${p.priceLabel}\n` +
-    `${featLine}\n\n` +
-    `🔗 לצפייה בנכס:\n${propUrl}\n\n` +
-    (MavoCatalog.navigationUrl(p) ? `🗺 ניווט בוויז:\n${MavoCatalog.navigationUrl(p)}\n\n` : '') +
-    `📞 מבוא נכסים | 054-802-6123`;
-  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
+  const number = String(p.type).startsWith('commercial') ? OFFICE_WA_NUMBER : WA_NUMBER;
+  // The bot recognises the property by "נכס #N"; the preview URL alone is not enough.
+  // No emoji: WhatsApp's own redirect turns it into a broken character.
+  const msg = `היי, ראיתי את נכס #${p.id} באתר ואשמח לפרטים:\n${MavoMedia.shareUrl(p)}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(msg)}`;
 }
 
 // ---- Load properties through the shared read-only inventory client ----

@@ -756,3 +756,9 @@ body[data-city] #contact .contact-form :is(label,.consent-note,.consent-note a,.
 .prop-modal .gallery-badge.rent{background:#137557}
 /* A short or empty notification must clear the right inset and shadow too. */
 .mavo-catalog-page .toast:not(.show){transform:translateX(calc(100% + 80px));pointer-events:none}
+
+/* The enquiry button stays in view on phones while the property details scroll. */
+@media (max-width:768px){
+  .prop-modal .modal-nav-btns{position:sticky;bottom:0;z-index:2;margin:0 -20px -20px;padding:12px 20px max(12px,env(safe-area-inset-bottom));background:linear-gradient(to top,#f8f3e9 82%,#f8f3e900)}
+  .prop-modal .btn-whatsapp-modal{justify-content:center}
+}
