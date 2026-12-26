@@ -262,11 +262,12 @@ footer img{object-fit:contain}
   .brand img{width:40px;height:32px}
   .brand strong{font-size:1.12rem}
   .back-link{padding:6px 11px;font-size:.8rem}
-  /* The panel has no map at this width and repeats the form's own area picks and map button. */
-  .map-studio{display:none}
+  /* Phones: the tappable map leads; the form below already has the city picks and full-map button. */
+  .studio-bar{padding:10px 36px 10px 14px}
+  .studio-canvas-wrap{height:340px;padding:0}
+  .studio-cities,.studio-hud,.studio-theme-switch{display:none}
   .form-shell{padding:18px 14px 36px}
   .top-inputs-row{grid-template-columns:1fr;gap:14px}
-  .ledger-head{padding-inline-start:22px} /* clears the fixed language tab */
   .ledger-head h1{font-size:1.68rem}
   .ledger-lead{font-size:.88rem}
   .amenities{grid-template-columns:repeat(2,minmax(0,1fr))}

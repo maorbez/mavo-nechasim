@@ -130,7 +130,6 @@
       view.append(container);
       if (footer) view.append(footer);
       view.showModal();
-      map._mavoSetMapUnlocked?.(false);
       map.dragging.enable();
       container.classList.remove('mavo-map-touch-hint');
       resize();
@@ -190,8 +189,8 @@
     if (container.id === 'mainMap' || container.id === 'hoodMap') {
       installMapView(map, container, footer);
     }
-    // Mobile lock/unlock control: locked by default so one-finger scroll never traps the page,
-    // unlocked on tap for full single-finger pan + two-finger zoom strictly inside the map.
+    // Phones: one finger moves the map in every direction. The button locks it for visitors
+    // who prefer the page to scroll when they swipe over the map.
     let lockControl, lockButton;
     const lockIcons = {
       locked: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>',
@@ -224,15 +223,10 @@
         return btn;
       };
       lockControl.addTo(map);
+      setMapUnlocked(true);
     }
-    const isInteractive = () => Boolean(container.closest?.('.mavo-map-view') || container.closest?.('.mavo-region-drawer') || container.classList.contains('mavo-map-unlocked'));
-    const relockOutside = function (event) {
-      if (!container.classList.contains('mavo-map-unlocked')) return;
-      if (event.target && container.contains?.(event.target)) return;
-      setMapUnlocked(false);
-    };
-    document.addEventListener?.('touchstart', relockOutside, {passive:true, capture:true});
-    document.addEventListener?.('pointerdown', relockOutside, {passive:true, capture:true});
+    const isExpanded = () => Boolean(container.closest?.('.mavo-map-view') || container.closest?.('.mavo-region-drawer'));
+    const isInteractive = () => isExpanded() || container.classList.contains('mavo-map-unlocked');
 
     // Block iOS Safari native page pinch-zoom over the map so pinch always stays inside the map.
     const preventPageZoom = function (event) {
@@ -288,7 +282,7 @@
     container.addEventListener('wheel', function (event) {
       if (event.defaultPrevented || !event.deltaY) return;
       // Leave normal page scrolling uninterrupted over embedded maps; zoom on pinch, Ctrl/Cmd+wheel, or fullscreen.
-      if (!shouldHandleWheelZoom(event, isInteractive())) return;
+      if (!shouldHandleWheelZoom(event, isExpanded())) return;
       event.preventDefault();
       if (!frame) targetZoom = map.getZoom();
       targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), targetZoom - wheelZoomDelta(event, container.clientHeight)));
@@ -309,8 +303,6 @@
     map.on('unload', () => {
       cancelWheel();
       lockControl?.remove?.();
-      document.removeEventListener?.('touchstart', relockOutside, true);
-      document.removeEventListener?.('pointerdown', relockOutside, true);
       container.removeEventListener('gesturestart', preventPageZoom);
       container.removeEventListener('gesturechange', preventPageZoom);
       container.removeEventListener('touchstart', onTouchStart, true);

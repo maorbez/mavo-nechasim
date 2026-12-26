@@ -149,6 +149,15 @@ test('addMavoBasemap wires time-of-day theme, iOS page-zoom block, lock toggle a
   day.listeners.get('gesturechange').forEach(fn=>fn({cancelable:true,preventDefault(){gesturePrevented++;}}));
   assert.equal(gesturePrevented,2);
 
+  // Phones start with a free map: one finger pans at once, without tapping a button first
+  day.setFullView(false);
+  assert.equal(day.classes.has('mavo-map-unlocked'),true);
+  day.listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){}}));
+  assert.equal(day.draggingEnabled,true);
+  assert.equal(day.classes.has('mavo-map-touch-hint'),false);
+  day.lockBtn.onclick();
+  assert.equal(day.lockBtn.getAttribute('aria-pressed'),'false');
+
   // Touch when locked: 1 finger shows hint without preventing native vertical scroll; 2 fingers prevents browser zoom
   day.setFullView(false);
   let touchPrevented=false;
@@ -164,7 +173,7 @@ test('addMavoBasemap wires time-of-day theme, iOS page-zoom block, lock toggle a
   day.winListeners.get('touchend').forEach(fn=>fn({touches:[]}));
   assert.equal(day.draggingEnabled,true);
 
-  // Unlock button enables 1-finger pan + pinch inside map; tapping outside re-locks it
+  // Unlock button enables 1-finger pan + pinch inside map; it stays free until the visitor locks it
   assert.ok(day.lockBtn);
   day.lockBtn.onclick();
   assert.equal(day.classes.has('mavo-map-unlocked'),true);
@@ -172,9 +181,7 @@ test('addMavoBasemap wires time-of-day theme, iOS page-zoom block, lock toggle a
   day.listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){}}));
   assert.equal(day.draggingEnabled,true);
   assert.equal(day.classes.has('mavo-map-touch-hint'),false);
-  day.docListeners.get('touchstart').forEach(fn=>fn({target:{}}));
-  assert.equal(day.classes.has('mavo-map-unlocked'),false);
-  assert.equal(day.lockBtn.getAttribute('aria-pressed'),'false');
+  assert.equal(day.docListeners.has('touchstart'),false,'touching the page must not relock the map');
 });
 
 test('region drawer map uses MAVO day/night vector style and stays directly interactive inside the modal',()=>{
