@@ -219,22 +219,11 @@ body:not([data-city]) .hero .home-search .search-btn{font:700 16px/1.5 Heebo,san
 
 /* Vector streets keep their designed colors; only raster fallback uses tile filtering. */
 .leaflet-maplibre-gl{filter:none}
-.leaflet-container.mavo-map-touch-hint::after{content:attr(data-touch-hint);position:absolute;z-index:800;left:50%;top:20px;transform:translateX(-50%);padding:9px 15px;border-radius:20px;background:#F8F3E9ED;color:#242424;font:600 13px Heebo,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 3px 14px #24242420}
 
 .mavo-vector-map .leaflet-tile-pane{filter:none}
 @media(pointer:coarse){
-  .leaflet-container,.leaflet-container .maplibregl-canvas-container,.leaflet-container canvas{touch-action:pan-y!important}
-  .leaflet-container.mavo-map-unlocked,.leaflet-container.mavo-map-unlocked .maplibregl-canvas-container,.leaflet-container.mavo-map-unlocked canvas{touch-action:none!important}
+  .leaflet-container,.leaflet-container .maplibregl-canvas-container,.leaflet-container canvas{touch-action:none!important}
 }
-.leaflet-container button.mavo-map-lock{
-  display:none;align-items:center;gap:6px;margin:12px;padding:0 14px;height:42px;cursor:pointer;
-  border:0;border-radius:12px;background:var(--pin-surface);color:var(--pin-ink);
-  font:650 14px/1 Heebo,sans-serif;box-shadow:var(--cover-shadow);touch-action:manipulation
-}
-.leaflet-container button.mavo-map-lock[aria-pressed="true"]{background:#C8A052;color:#242424}
-@media(pointer:coarse){.leaflet-container button.mavo-map-lock{display:inline-flex}}
-dialog.mavo-map-view .leaflet-container button.mavo-map-lock{display:none!important}
-:is(#mainMap,#hoodMap).mavo-map-night .mavo-map-lock:not([aria-pressed="true"]){outline:1px solid #fffdf8a6}
 
 .mavo-map-credits{font:11px Heebo,sans-serif;display:flex;align-items:center;max-width:280px}
 .mavo-map-credits summary{cursor:pointer;list-style:none;font-size:21px;line-height:28px;width:28px;text-align:center;color:#464137}

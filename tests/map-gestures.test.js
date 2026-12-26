@@ -34,15 +34,14 @@ test('embedded map leaves regular wheel scrolling to the page and zooms on pinch
   assert.equal(shouldHandleWheelZoom({ctrlKey:false,metaKey:true},false),true);
   assert.equal(shouldHandleWheelZoom({ctrlKey:false,metaKey:false},true),true);
 });
-test('mobile touch CSS avoids browser page pinch-zoom and unlocks cleanly with touch-action none',()=>{
+test('phones hand every map gesture to the map, with no lock button',()=>{
   const css=fs.readFileSync(path.join(root,'brand.css'),'utf8');
-  assert.match(css,/touch-action:pan-y!important/);
-  assert.doesNotMatch(css,/touch-action:pan-y pinch-zoom!important/);
-  assert.match(css,/\.mavo-map-unlocked[^}]*touch-action:none!important/);
+  assert.match(css,/\.leaflet-container canvas\{touch-action:none!important\}/);
+  assert.doesNotMatch(css+source,/mavo-map-lock|mavo-map-unlocked|mavo-map-touch-hint|touch-action:pan-y!important/);
   const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
   assert.doesNotMatch(app,/window\.scrollBy\(/);
 });
-test('addMavoBasemap wires time-of-day theme, iOS page-zoom block, lock toggle and non-hijacking wheel zoom',()=>{
+test('addMavoBasemap wires time-of-day theme, iOS page-zoom block and non-hijacking wheel zoom',()=>{
   function runAtHour(hour){
     const classes=new Set(), listeners=new Map(), winListeners=new Map(), docListeners=new Map();
     const styles=[];
@@ -149,39 +148,16 @@ test('addMavoBasemap wires time-of-day theme, iOS page-zoom block, lock toggle a
   day.listeners.get('gesturechange').forEach(fn=>fn({cancelable:true,preventDefault(){gesturePrevented++;}}));
   assert.equal(gesturePrevented,2);
 
-  // Phones start with a free map: one finger pans at once, without tapping a button first
+  // One finger pans at once. Two fingers stay inside the map instead of zooming the page.
   day.setFullView(false);
-  assert.equal(day.classes.has('mavo-map-unlocked'),true);
-  day.listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){}}));
+  let touchPrevented=0;
+  const touch=(type,n)=>day.listeners.get(type).forEach(fn=>fn({touches:Array(n).fill({}),cancelable:true,preventDefault(){touchPrevented++;}}));
+  touch('touchstart',1);touch('touchmove',1);
+  assert.equal(touchPrevented,0);
   assert.equal(day.draggingEnabled,true);
-  assert.equal(day.classes.has('mavo-map-touch-hint'),false);
-  day.lockBtn.onclick();
-  assert.equal(day.lockBtn.getAttribute('aria-pressed'),'false');
-
-  // Touch when locked: 1 finger shows hint without preventing native vertical scroll; 2 fingers prevents browser zoom
-  day.setFullView(false);
-  let touchPrevented=false;
-  day.listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){touchPrevented=true;}}));
-  assert.equal(touchPrevented,false);
-  assert.equal(day.classes.has('mavo-map-touch-hint'),true);
-  assert.equal(day.draggingEnabled,false);
-
-  day.listeners.get('touchstart').forEach(fn=>fn({touches:[{},{}],cancelable:true,preventDefault(){touchPrevented=true;}}));
-  assert.equal(touchPrevented,true);
-  assert.equal(day.classes.has('mavo-map-touch-hint'),false);
-
-  day.winListeners.get('touchend').forEach(fn=>fn({touches:[]}));
-  assert.equal(day.draggingEnabled,true);
-
-  // Unlock button enables 1-finger pan + pinch inside map; it stays free until the visitor locks it
-  assert.ok(day.lockBtn);
-  day.lockBtn.onclick();
-  assert.equal(day.classes.has('mavo-map-unlocked'),true);
-  assert.equal(day.lockBtn.getAttribute('aria-pressed'),'true');
-  day.listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){}}));
-  assert.equal(day.draggingEnabled,true);
-  assert.equal(day.classes.has('mavo-map-touch-hint'),false);
-  assert.equal(day.docListeners.has('touchstart'),false,'touching the page must not relock the map');
+  touch('touchstart',2);touch('touchmove',2);
+  assert.equal(touchPrevented,2);
+  assert.equal(day.lockBtn,null,'the map has no lock control');
 });
 
 test('region drawer map uses MAVO day/night vector style and stays directly interactive inside the modal',()=>{
@@ -239,7 +215,6 @@ test('region drawer map uses MAVO day/night vector style and stays directly inte
   // Single-finger drag stays enabled inside the modal drawer
   listeners.get('touchstart').forEach(fn=>fn({touches:[{}],cancelable:true,preventDefault(){}}));
   assert.equal(draggingEnabled,true);
-  assert.equal(classes.has('mavo-map-touch-hint'),false);
   // Regular mouse wheel zooms directly inside the modal drawer
   let prevented=false;
   listeners.get('wheel').forEach(fn=>fn({deltaY:-120,deltaMode:0,ctrlKey:false,metaKey:false,defaultPrevented:false,preventDefault(){prevented=true;}}));

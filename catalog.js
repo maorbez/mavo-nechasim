@@ -145,7 +145,7 @@
   // Measure their actual hit area in the same pixel space Leaflet uses for pins.
   const container=map.getContainer?.();
   const controls=[];
-  for(const selector of ['.leaflet-control-zoom','.mavo-map-back','.mavo-map-lock']){
+  for(const selector of ['.leaflet-control-zoom','.mavo-map-back']){
    const rect=container?.querySelector?.(selector)?.getBoundingClientRect();
    if(rect?.width&&rect.height){
     const origin=container.getBoundingClientRect();
