@@ -106,7 +106,7 @@
     view.dir = 'rtl';
     view.className = 'mavo-map-view';
     view.setAttribute('aria-label', 'מפת נכסים במסך מלא');
-    view.innerHTML = '<div class="mavo-view-bar"><strong tabindex="-1" autofocus>מפת נכסים</strong><button type="button">חזרה לאתר ×</button></div>';
+    view.innerHTML = '<div class="mavo-view-bar"><strong tabindex="-1" autofocus>מפת נכסים</strong><button type="button" class="mavo-view-close" aria-label="סגירת המפה וחזרה לאתר">×</button></div>';
     const spacer = document.createElement('div');
     const resize = () => map.invalidateSize({animate:false});
     function exit() {

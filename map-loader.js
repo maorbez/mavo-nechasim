@@ -6,7 +6,7 @@
     'assets/maps/leaflet.js',
     'assets/maps/maplibre-gl.js',
     'assets/maps/leaflet-maplibre-gl.js',
-    'map-base.js?v=20261226-free'
+    'map-base.js?v=20261226-windows'
   ];
   let pending;
 

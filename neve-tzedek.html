@@ -53,7 +53,7 @@
     .btn-outline-white { display:inline-flex; align-items:center; gap:8px; background:transparent; color:#fff; border:2px solid rgba(255,255,255,.4); font-family:'Heebo',sans-serif; font-size:.95rem; font-weight:700; padding:12px 28px; border-radius:50px; cursor:pointer; transition:all .25s; text-decoration:none; }
     .btn-outline-white:hover { border-color:#fff; background:rgba(255,255,255,.1); }
   </style>
-<link rel="stylesheet" href="catalog.min.css?v=07d59cb1a529">
+<link rel="stylesheet" href="catalog.min.css?v=946cff71927f">
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicon-v37.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-v37.png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon-v37.png">
@@ -193,7 +193,7 @@
 <!-- ========== PROPERTY MODAL ========== -->
 <div class="prop-modal-overlay" id="propModalOverlay" inert aria-hidden="true" onclick="closeModal(event)">
   <div class="prop-modal" id="propModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <button type="button" class="modal-close" aria-label="סגירת פרטי הנכס" onclick="closeModalBtn()">✕</button>
+    <div class="modal-head"><strong>פרטי הנכס</strong><button type="button" class="modal-close" aria-label="סגירת פרטי הנכס" onclick="closeModalBtn()">✕</button></div>
     <div class="modal-gallery" id="modalGallery">
       <div class="gallery-main" id="galleryMain"></div>
       <div class="gallery-thumbs" id="galleryThumbs"></div>
@@ -278,7 +278,7 @@
 </aside>
 <button class="scroll-top" id="scrollTop" type="button" aria-label="חזרה לראש העמוד" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
 
-<script src="catalog-core.min.js?v=11a002560316"></script>
+<script src="catalog-core.min.js?v=b12bc7835049"></script>
 <!-- Fullscreen image lightbox -->
 <div class="lightbox" id="lightbox" inert aria-hidden="true" role="dialog" aria-modal="true" aria-label="תצוגה מלאה" onclick="if(event.target===this)closeLightbox()">
   <button class="lb-close" onclick="closeLightbox()" aria-label="סגור">×</button>
@@ -288,7 +288,7 @@
   <div class="lb-counter" id="lbCounter" aria-live="polite"></div>
 </div>
 
-<script src="catalog-site.min.js?v=6d8208cabff2"></script>
+<script src="catalog-site.min.js?v=d4ce506a3774"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   if (typeof initHoodMap === 'function') {

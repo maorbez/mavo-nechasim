@@ -20,7 +20,21 @@
   const monthly=String(p.type).endsWith('rent')&&!/(?:ליום|ללילה|לשבוע|לשנה)/.test(text)&&/\d/.test(text)&&!/(?:\s+(?:לחודש|בחודש)|\s*\/\s*חודש)\s*$/.test(text);
   return '<strong>'+esc(text)+'</strong>'+(monthly?' <small>לחודש</small>':'');
  }
- if(!root)return {createState,comparisonFields,priceMarkup};
+ // Homes go to the bot, commercial listings to the office. The bot reads every "נכס #N" in one message.
+ const BOT_WA='972535542002',OFFICE_WA='972548026123';
+ function whatsappGroups(rows){
+  const commercial=p=>String(p.type).startsWith('commercial');
+  const homes=rows.filter(p=>!commercial(p)),business=rows.filter(commercial),mixed=homes.length&&business.length;
+  return [[BOT_WA,homes,'מגורים'],[OFFICE_WA,business,'מסחרי']].filter(([,list])=>list.length).map(([number,list,name])=>{
+   const intro=list.length===1?'היי, ראיתי באתר נכס ואשמח לפרטים ולתאם ביקור:':'היי, ראיתי באתר כמה נכסים ואשמח לפרטים ולתאם ביקור:';
+   const text=intro+'\n'+list.map(p=>'נכס #'+p.id).join('\n');
+   return {ids:list.map(p=>p.id),label:mixed?name+' ('+list.length+')':'וואטסאפ ('+list.length+')',
+    description:(list.length===1?'שליחת נכס אחד':'שליחת '+list.length+' נכסים')+(mixed?' – '+name:'')+' בוואטסאפ',
+    href:'https://wa.me/'+number+'?text='+encodeURIComponent(text)};
+  });
+ }
+ if(!root)return {createState,comparisonFields,priceMarkup,whatsappGroups};
+ const shortPrice=p=>priceMarkup(p).replace(/<small>.*?<\/small>|\s*\/?\s*לחודש/g,'');
  let storage;try{storage=root.localStorage;}catch{}
  const state=createState(storage),doc=root.document;let onlySaved=false,onFilter=()=>{},openProperty=null,returnFocus=null,noticeTimer;
  // Card photos load as they come near the screen. Once the page itself has settled, the first
@@ -38,8 +52,8 @@
 
  const location=p=>root.MavoCatalog.locationLabel(p);
  const svg=(name)=>{const paths={heart:'<path d="M20.8 4.6a5.4 5.4 0 0 0-7.6 0L12 5.8l-1.2-1.2a5.4 5.4 0 1 0-7.6 7.6L12 21l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',pin:'<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',room:'<path d="M3 18v3m18-3v3M3 13h18v5H3zM5 13V5h14v8M7 9h4v4M13 9h4v4"/>',area:'<path d="M4 4h16v16H4zM8 4v4m4 4h4m-4 4h4"/>',compare:'<path d="M4 4h6v16H4zM14 4h6v16h-6z"/>'};return '<svg class="mavo-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.area)+'</svg>';};
- const tray=doc.createElement('aside');tray.className='mavo-compare-tray';tray.hidden=true;tray.setAttribute('aria-label','נכסים שנבחרו להשוואה');tray.innerHTML='<div class="mavo-compare-picks"></div><div class="mavo-compare-tray-actions"><span class="mavo-compare-count"></span><button class="mavo-ui-button primary" type="button" data-open-comparison></button><button class="mavo-ui-icon-button" type="button" data-clear-comparison aria-label="ניקוי הבחירה">'+svg('close')+'</button></div>';
- const dialog=doc.createElement('dialog');dialog.className='mavo-comparison';dialog.setAttribute('aria-labelledby','mavoComparisonTitle');dialog.innerHTML='<header class="mavo-comparison-head"><div><h2 id="mavoComparisonTitle">הנכסים שבחרתם</h2><p class="mavo-comparison-sub"></p></div><button class="mavo-ui-icon-button" data-close-comparison type="button" aria-label="סגירת ההשוואה">'+svg('close')+'</button></header><div class="mavo-comparison-grid"></div>';
+ const tray=doc.createElement('aside');tray.className='mavo-compare-tray';tray.hidden=true;tray.setAttribute('aria-label','הנכסים שבחרתם');tray.innerHTML='<div class="mavo-compare-picks"></div><div class="mavo-compare-tray-actions"><span class="mavo-compare-count"></span><span class="mavo-wa-group"></span><button class="mavo-ui-button" type="button" data-open-comparison></button><button class="mavo-ui-icon-button" type="button" data-clear-comparison aria-label="ניקוי הבחירה">'+svg('close')+'</button></div>';
+ const dialog=doc.createElement('dialog');dialog.className='mavo-comparison';dialog.setAttribute('aria-labelledby','mavoComparisonTitle');dialog.innerHTML='<header class="mavo-comparison-head"><div><h2 id="mavoComparisonTitle">הנכסים שבחרתם</h2><p class="mavo-comparison-sub"></p></div><button class="mavo-ui-icon-button" data-close-comparison type="button" aria-label="סגירת ההשוואה">'+svg('close')+'</button></header><div class="mavo-comparison-grid"></div><footer class="mavo-comparison-send"><span class="mavo-wa-group"></span></footer>';
  const notice=doc.createElement('div');notice.className='mavo-ui-notice';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
  doc.body.append(tray,dialog,notice);
  function say(text){notice.textContent=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.textContent='';},3200);}
@@ -57,6 +71,10 @@
   button.type='button';button.className='sheet-save';button.dataset.mavoSave=id;
   button.innerHTML=svg('heart');syncSave(button);return button;
  }
+ const waIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5 5 16.2a8.5 8.5 0 1 1 3 2.9z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.8-2.2-1-1 1a6 6 0 0 1-2.5-2.5l1-1-1-2.2z"/></svg>';
+ // Off until the bot that answers several numbers is live; the current one reads only the first.
+ const MULTI_SEND=false;
+ const sendLinks=rows=>!MULTI_SEND?'':whatsappGroups(rows).map(g=>'<a class="mavo-wa-send" target="_blank" rel="noopener" href="'+esc(g.href)+'" aria-label="'+g.description+'">'+waIcon+g.label+'</a>').join('');
  function sync(){
   const rows=state.selectedRows();tray.hidden=!rows.length;doc.body.classList.toggle('has-mavo-comparison',!!rows.length);
   const signature=JSON.stringify(rows);
@@ -65,9 +83,10 @@
   tray._selection=signature;
   tray.querySelector('.mavo-compare-picks').innerHTML=rows.slice(0,3).map(p=>'<button type="button" class="mavo-compare-pick" data-remove-comparison="'+p.id+'" aria-label="הסרת נכס '+p.id+' מההשוואה"><span class="mavo-pick-photo" data-ui-photo="'+p.id+'"></span><span class="mavo-pick-name">'+esc(p.title)+'</span><span class="mavo-pick-remove" aria-hidden="true">×</span></button>').join('')+(rows.length>3?'<button type="button" class="mavo-compare-more" data-open-comparison aria-label="הצגת כל '+rows.length+' הנכסים שנבחרו">+'+(rows.length-3)+'</button>':'');
   mountPhotos(tray);
+  tray.querySelector('.mavo-wa-group').innerHTML=sendLinks(rows);
   }
   tray.querySelector('.mavo-compare-count').textContent='נבחרו '+rows.length+' נכסים';const button=tray.querySelector('.mavo-compare-tray-actions [data-open-comparison]');button.disabled=rows.length<2;button.textContent=rows.length<2?'בחרו נכס נוסף':'השוואה ('+rows.length+')';
-  doc.querySelectorAll('[data-mavo-compare]').forEach(input=>{input.checked=state.isSelected(Number(input.dataset.mavoCompare));input.closest('.mavo-property-card')?.classList.toggle('is-selected',input.checked);const label=input.parentElement.querySelector('span');if(label)label.textContent=input.checked?'נבחר להשוואה':'להשוואה';});
+  doc.querySelectorAll('[data-mavo-compare]').forEach(input=>{input.checked=state.isSelected(Number(input.dataset.mavoCompare));input.closest('.mavo-property-card')?.classList.toggle('is-selected',input.checked);const label=input.parentElement.querySelector('span');if(label)label.textContent=input.checked?'נבחר':'בחירה';});
   doc.querySelectorAll('[data-mavo-save]').forEach(syncSave);
   doc.querySelectorAll('[data-mavo-saved-filter]').forEach(b=>{
     b.setAttribute('aria-pressed',String(onlySaved));
@@ -78,10 +97,10 @@
  }
  function drawComparison(){
   const rows=state.selectedRows(),fields=comparisonFields(rows);
-  const otherRate=rows.some(p=>/(?:ליום|ללילה|לשבוע|לשנה)/.test(p.priceLabel||''));
-  dialog.querySelector('.mavo-comparison-sub').textContent=rows.length+' נכסים להשוואה'+(otherRate?'':' · מחירי שכירות הם לחודש');
+  dialog.querySelector('.mavo-comparison-sub').textContent=rows.length+' נכסים';
+  dialog.querySelector('.mavo-wa-group').innerHTML=sendLinks(rows);
   const grid=dialog.querySelector('.mavo-comparison-grid');grid.style.setProperty('--compare-columns',Math.min(3,rows.length));
-  grid.innerHTML=rows.map(p=>'<article class="mavo-comparison-card"><div class="mavo-comparison-photo" data-ui-photo="'+p.id+'"><button type="button" class="mavo-ui-icon-button" data-remove-comparison="'+p.id+'" aria-label="הסרת נכס '+p.id+' מההשוואה">'+svg('close')+'</button></div><div class="mavo-comparison-summary"><p class="mavo-comparison-type">'+typeLabel(p)+' · נכס '+p.id+'</p><h3>'+esc(p.title)+'</h3><p class="mavo-comparison-location">'+esc(location(p))+'</p><p class="mavo-comparison-price">'+priceMarkup(p)+'</p></div><dl class="mavo-comparison-facts">'+fields.map(f=>'<div><dt>'+f.label+'</dt><dd>'+esc(f.value(p))+'</dd></div>').join('')+'</dl><div class="mavo-comparison-action"><button type="button" class="mavo-ui-button" data-comparison-property="'+p.id+'">לפרטי הנכס</button></div></article>').join('');mountPhotos(grid);
+  grid.innerHTML=rows.map(p=>'<article class="mavo-comparison-card"><div class="mavo-comparison-photo" data-ui-photo="'+p.id+'"><button type="button" class="mavo-ui-icon-button" data-remove-comparison="'+p.id+'" aria-label="הסרת נכס '+p.id+' מההשוואה">'+svg('close')+'</button><p class="mavo-comparison-price">'+shortPrice(p)+'</p></div><div class="mavo-comparison-summary"><p class="mavo-comparison-type">'+typeLabel(p)+'</p><h3>'+esc(p.title)+'</h3><p class="mavo-comparison-location">'+esc(location(p))+'</p></div><dl class="mavo-comparison-facts">'+fields.map(f=>'<div><dt>'+f.label+'</dt><dd>'+esc(f.value(p))+'</dd></div>').join('')+'</dl><div class="mavo-comparison-action"><button type="button" class="mavo-ui-button" data-comparison-property="'+p.id+'">לפרטי הנכס</button></div></article>').join('');mountPhotos(grid);
  }
  function showComparison(){if(state.selectedRows().length<2){say('סמנו לפחות שני נכסים להשוואה');return;}returnFocus=doc.activeElement;drawComparison();dialog.showModal();dialog.scrollTop=0;}
  function closeComparison(){dialog.close();dialog.querySelector('.mavo-comparison-grid').replaceChildren();}
@@ -183,7 +202,7 @@
   const videos=selection.items.filter(item=>item.type==='video').length;
   const images=count-videos;
   const mediaLabel=[images===1?'תמונה אחת':images?images+' תמונות':'',videos===1?'סרטון':videos?videos+' סרטונים':''].filter(Boolean).join(' ו');
-  card.innerHTML='<div class="mavo-card-media"><button class="mavo-card-photo" type="button" data-ui-photo="'+p.id+'" aria-label="פתיחת נכס '+p.id+'"></button><span class="mavo-card-type">'+typeLabel(p)+'</span><button class="mavo-card-save mavo-ui-icon-button" type="button" data-mavo-save="'+p.id+'">'+svg('heart')+'</button>'+(count?'<span class="mavo-card-photo-count">'+mediaLabel+'</span>':'<span class="mavo-card-no-photo">תמונות יתווספו בהמשך</span>')+'<p class="mavo-card-price">'+priceMarkup(p).replace(/<small>.*?<\/small>|\s*\/?\s*לחודש/g,'')+'</p></div><div class="mavo-card-body"><button class="mavo-card-title" type="button">'+esc(p.title)+'</button><p class="mavo-card-location">'+svg('pin')+esc(location(p))+'</p><div class="mavo-card-facts">'+facts.map(([v,label,ic])=>'<span>'+svg(ic)+esc(v)+label+'</span>').join('')+'</div><div class="mavo-card-footer"><label class="mavo-card-compare"><input type="checkbox" data-mavo-compare="'+p.id+'" aria-label="בחירת נכס '+p.id+' להשוואה"><span>להשוואה</span></label><button class="mavo-card-details" type="button">לפרטים</button></div></div>';
+  card.innerHTML='<div class="mavo-card-media"><button class="mavo-card-photo" type="button" data-ui-photo="'+p.id+'" aria-label="פתיחת נכס '+p.id+'"></button><span class="mavo-card-type">'+typeLabel(p)+'</span><button class="mavo-card-save mavo-ui-icon-button" type="button" data-mavo-save="'+p.id+'">'+svg('heart')+'</button>'+(count?'<span class="mavo-card-photo-count">'+mediaLabel+'</span>':'<span class="mavo-card-no-photo">תמונות יתווספו בהמשך</span>')+'<p class="mavo-card-price">'+shortPrice(p)+'</p></div><div class="mavo-card-body"><button class="mavo-card-title" type="button">'+esc(p.title)+'</button><p class="mavo-card-location">'+svg('pin')+esc(location(p))+'</p><div class="mavo-card-facts">'+facts.map(([v,label,ic])=>'<span>'+svg(ic)+esc(v)+label+'</span>').join('')+'</div><div class="mavo-card-footer"><label class="mavo-card-compare"><input type="checkbox" data-mavo-compare="'+p.id+'" aria-label="בחירת נכס '+p.id+' "><span>בחירה</span></label><button class="mavo-card-details" type="button">לפרטים</button></div></div>';
   card.querySelectorAll('.mavo-card-photo,.mavo-card-title,.mavo-card-details').forEach(button=>button.onclick=()=>{const fresh=state.get(p.id);if(fresh)options.open(fresh,button);});
   const perks=root.MavoCatalog.amenityRow(p);
   if(perks)card.querySelector('.mavo-card-facts').after(perks);
