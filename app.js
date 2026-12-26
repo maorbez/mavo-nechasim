@@ -42,7 +42,7 @@ function waLink(p) {
   const type = String(p && p.type || '');
   const title = String(p && p.title || '');
   const officeDirect = type.startsWith('commercial') || type.startsWith('building') ||
-    /(?:^|[^\u0590-\u05ff])(?:בניינים|בניין\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה)(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס)).*בניין\s+(?:מגורים|לשימור)|\b(?:(?:whole|office|residential)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i.test(title);
+    /(?:^|[^\u0590-\u05ff])(?:בניינים|בניי?ן\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|[בלה]?(?:צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה))(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס|apartment|flat|studio|room)).*(?:בניי?ן\s+(?:מגורים|לשימור)|כל\s+הבניי?ן|residential\s+building)|\b(?:(?:whole|entire|office)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i.test(title);
   const number = officeDirect ? OFFICE_WA_NUMBER : WA_NUMBER;
   // The bot recognises the property by "נכס #N"; the preview URL alone is not enough.
   // No emoji: WhatsApp's own redirect turns it into a broken character.

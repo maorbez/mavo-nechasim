@@ -58,7 +58,10 @@ test('every public WhatsApp entry point uses the bot number',()=>{
   }
 });
 
-test('the three places that route a listing use the same title rule',()=>{
+test('every place that routes a listing use the same title rule',()=>{
   const rule=file=>require('node:fs').readFileSync(require.resolve('../'+file),'utf8').match(/\/\(\?:\^\|\[\^\\u0590.*?\/i(?=[;.])/)[0];
-  assert.equal(rule('app.js'),rule('wa.js'));assert.equal(rule('catalog-ui.js'),rule('wa.js'));
+  assert.equal(rule('app.js'),rule('wa.js'));assert.equal(rule('catalog-ui.js'),rule('wa.js'));assert.equal(rule('looking.js'),rule('wa.js'));
+  const direct=new RegExp(rule('wa.js').slice(1,-2),'i');
+  for(const title of ['דירה לסאבלט','דירה לצד ג׳','דירה לשכירות משנה','בנין שלם','בניין מגורים בפלורנטין'])assert.match(title,direct);
+  for(const title of ['Apartment in residential building','דירה בבניין חדש','דירה בצד גבוה'])assert.doesNotMatch(title,direct);
 });

@@ -27,7 +27,7 @@
  }
  // Homes go to the bot; commercial and building listings go straight to the office. The bot reads every "נכס #N" in one message.
  const BOT_WA='972535542002',OFFICE_WA='972548026123';
- const OFFICE_DIRECT_TITLE_RE=/(?:^|[^\u0590-\u05ff])(?:בניינים|בניין\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה)(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס)).*בניין\s+(?:מגורים|לשימור)|\b(?:(?:whole|office|residential)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i;
+ const OFFICE_DIRECT_TITLE_RE=/(?:^|[^\u0590-\u05ff])(?:בניינים|בניי?ן\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|[בלה]?(?:צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה))(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס|apartment|flat|studio|room)).*(?:בניי?ן\s+(?:מגורים|לשימור)|כל\s+הבניי?ן|residential\s+building)|\b(?:(?:whole|entire|office)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i;
  const isOfficeDirect=p=>{const t=String(p?.type||'');return t.startsWith('commercial')||t.startsWith('building')||OFFICE_DIRECT_TITLE_RE.test(String(p?.title||''));};
  function whatsappGroups(rows){
   const homes=rows.filter(p=>!isOfficeDirect(p)),business=rows.filter(isOfficeDirect),mixed=homes.length&&business.length;

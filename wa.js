@@ -3,7 +3,7 @@
 // commercial or building listings, and any listing whose type cannot be confirmed, go to the office line.
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.MavoWhatsApp=api;})(this,function(){
   const BOT='972535542002',OFFICE='972548026123';
-  const OFFICE_DIRECT_TITLE_RE=/(?:^|[^\u0590-\u05ff])(?:בניינים|בניין\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה)(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס)).*בניין\s+(?:מגורים|לשימור)|\b(?:(?:whole|office|residential)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i;
+  const OFFICE_DIRECT_TITLE_RE=/(?:^|[^\u0590-\u05ff])(?:בניינים|בניי?ן\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|[בלה]?(?:צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה))(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס|apartment|flat|studio|room)).*(?:בניי?ן\s+(?:מגורים|לשימור)|כל\s+הבניי?ן|residential\s+building)|\b(?:(?:whole|entire|office)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i;
   const CATALOG='https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev/api/properties';
   const LOOKUP_MS=2000;
   function propertyNumber(search){

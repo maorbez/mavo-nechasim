@@ -83,9 +83,11 @@
     if (!Array.isArray(groups)) return [];
     return groups.filter(g=>g && typeof g.name==='string' && g.name.length<=200 && typeof g.url==='string' && /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{15,40}$/.test(g.url)).slice(0,12);
   }
-  function updatesLink({requested,routing,category}) {
-    // Commercial searches go straight to the office line, whatever the updates choice.
-    if (category==='commercial') return 'https://wa.me/'+OFFICE_WA_NUMBER+'?text='+encodeURIComponent('היי, השארתי באתר בקשה לנכס מסחרי');
+  // Commercial searches, and notes that ask for a whole building or a sublet, are handled by Maor in person.
+  const OFFICE_DIRECT_RE=/(?:^|[^\u0590-\u05ff])(?:בניינים|בניי?ן\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|[בלה]?(?:צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה))(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס|apartment|flat|studio|room)).*(?:בניי?ן\s+(?:מגורים|לשימור)|כל\s+הבניי?ן|residential\s+building)|\b(?:(?:whole|entire|office)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i;
+  function officeDirect({category,notes}) { return category==='commercial'||OFFICE_DIRECT_RE.test(String(notes||'')); }
+  function updatesLink({requested,routing,category,notes}) {
+    if (officeDirect({category,notes})) return 'https://wa.me/'+OFFICE_WA_NUMBER+'?text='+encodeURIComponent(category==='commercial'?'היי, השארתי באתר בקשה לנכס מסחרי':'היי, השארתי באתר בקשה ואשמח לדבר עליה');
     // Active Mavo WhatsApp bot number (9j84l8, +972-53-554-2002). No applicant data in URL.
     return requested===true && routing==='active_search'
       ? 'https://wa.me/'+BOT_WA_NUMBER+'?text='+encodeURIComponent('עדכוני נכסים') : '';
@@ -208,12 +210,12 @@
     const groups=safeGroups(data.groups);$('groups').replaceChildren();
     groups.forEach(g=>{const li=doc.createElement('li'),a=doc.createElement('a');a.href=g.url;a.textContent=g.name;a.target='_blank';a.rel='noopener noreferrer';li.append(a);$('groups').append(li);});
     $('groups-section').hidden=!groups.length;$('no-groups').hidden=!!groups.length;
-    const category=selected('category'),office=category==='commercial';
+    const category=selected('category'),notes=$('extra-notes')?.value||'',office=officeDirect({category,notes});
     $('success-next').textContent=office?'הפרטים נשמרו במערכת המשרד של מבוא נכסים, ומאור יחזור אליכם אישית.':'הפרטים נשמרו במערכת המשרד של מבוא נכסים, והבוט שלנו יחזור אליכם בוואטסאפ עם דירות מתאימות.';
     $('handoff-title').textContent=office?'לדבר ישירות עם מאור':'להתחיל ישר בוואטסאפ עם הבוט';
-    $('handoff-hint').textContent=office?'בנכסים מסחריים מאור מטפל אישית. אפשר לכתוב לו עכשיו בוואטסאפ.':'אפשר לפתוח עכשיו את השיחה עם הבוט שלנו בוואטסאפ ולאשר קבלת עדכונים אוטומטיים על דירות חדשות. אפשר להפסיק בכל עת בכתיבת ״הסר״.';
+    $('handoff-hint').textContent=office?'בבקשות כאלה מאור מטפל אישית. אפשר לכתוב לו עכשיו בוואטסאפ.':'אפשר לפתוח עכשיו את השיחה עם הבוט שלנו בוואטסאפ ולאשר קבלת עדכונים אוטומטיים על דירות חדשות. אפשר להפסיק בכל עת בכתיבת ״הסר״.';
     $('updates-link').textContent=office?'וואטסאפ למאור':'מעבר לבוט בוואטסאפ';
-    const handoff=updatesLink({requested:$('updates').checked,routing:data.routing,category});
+    const handoff=updatesLink({requested:$('updates').checked,routing:data.routing,category,notes});
     $('updates-handoff').hidden=!handoff;
     if(handoff)$('updates-link').href=handoff;else $('updates-link').removeAttribute('href');
     $('success-title').focus();$('success').scrollIntoView({block:'center',behavior:'auto'});
