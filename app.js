@@ -176,13 +176,15 @@ function applyMapFilters() {
       + Number(roomsMin !== null || roomsMax !== null) + Number(Boolean(region));
     badge.textContent = filters ? String(filters) : '';
   }
-  const matches=p=>MavoCatalog.matchesLimits(p,limits) && MavoCatalog.matchesAmenities(p,requiredAmenities)
-    && MavoCatalog.matchesType(p,activeType) && MavoCatalog.inScope(p,{city,hood})
-    && (typeof window==='undefined'||!window.MavoRegionSearch||window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog));
-  const filtered=properties.filter(matches);
+  const fits=p=>MavoCatalog.matchesLimits(p,limits) && MavoCatalog.matchesAmenities(p,requiredAmenities)
+    && MavoCatalog.matchesType(p,activeType) && MavoCatalog.inScope(p,{city,hood});
+  const candidates=properties.filter(fits);
+  const filtered=candidates.filter(p=>typeof window==='undefined'||!window.MavoRegionSearch||window.MavoRegionSearch.matches(p,window.mavoMainRegions,window.mavoMainRegionCatalog));
+  updateMapHoods(candidates);
   // All matches count, including properties without a map position. Only the layers wait for Leaflet.
   updateMapCount(cEl,filtered.length);
   if(!map)return;
+  outlineMapRegions();
   const groups=MavoCatalog.mapGroups(filtered,mapRegions);
   const clusters=MavoCatalog.layoutForMap(map,groups,mapRegions);
   const renderKey=MavoCatalog.mapRenderKey(map,clusters,groups.unlocated);
@@ -221,6 +223,90 @@ function updateMapCount(element, total) {
   }
   const note=document.getElementById('mapPlacementCount');
   if(note)note.hidden=catalogLoading||catalogUnavailable;
+}
+
+// Neighborhoods with listings, as buttons above the map. They share one
+// selection with the full area picker, so the list below follows them too.
+function mapHoodOf(p){
+  const area=MavoCatalog.mapPosition({...p,lat:null,lng:null},mapRegions);
+  return area.kind==='neighborhood'?area.key.slice(5):'';
+}
+function selectedMapHoods(){
+  return new Set((window.mavoMainRegions?.locations||[]).flatMap(l=>l.area_ids));
+}
+function setupMapHoods(){
+  const bar=document.getElementById('mapParking')?.closest('.map-amenities');
+  if(!bar||!mapRegions||document.getElementById('mapHoods'))return;
+  const host=document.createElement('div');
+  host.id='mapHoods';host.className='map-hoods';
+  host.setAttribute('role','group');host.setAttribute('aria-label','סינון לפי שכונה');
+  bar.append(host);
+}
+function updateMapHoods(rows){
+  const host=document.getElementById('mapHoods');
+  if(!host)return;
+  const count=new Map(),all=new Map(),chosen=selectedMapHoods();
+  for(const [list,total] of [[properties,all],[rows,count]])for(const p of list){
+    const id=mapHoodOf(p);
+    if(id)total.set(id,(total.get(id)||0)+1);
+  }
+  // A choice from the full picker may have no listings today. Keep it removable.
+  for(const id of chosen)if(!all.has(id))all.set(id,0);
+  const chips=[...all].sort(([a,x],[b,y])=>y-x||a.localeCompare(b)).map(([id])=>id)
+    .filter(id=>count.get(id)||chosen.has(id));
+  const signature=JSON.stringify([chips.map(id=>[id,count.get(id)||0]),[...chosen],Boolean(window.mavoMainRegions?.locations?.length)]);
+  if(host.dataset.signature===signature)return;
+  host.dataset.signature=signature;
+  const focused=host.contains(document.activeElement)?document.activeElement.dataset.hood:null;
+  const scroll=host.scrollLeft;
+  const add=(id,text,pressed)=>{
+    const button=document.createElement('button');
+    button.type='button';button.dataset.hood=id;button.textContent=text;
+    button.setAttribute('aria-pressed',String(pressed));
+    button.onclick=()=>chooseMapHood(id);
+    host.append(button);
+  };
+  host.replaceChildren();
+  add('','כל השכונות',!window.mavoMainRegions?.locations?.length);
+  for(const id of chips){
+    const area=mapRegions.areas.find(a=>a.id===id);
+    if(!area)continue;
+    const city=mapRegions.cities.find(c=>c.id===area.city_id);
+    const name=area.name+(MavoCatalog.cityName(city?.name)==='תל אביב'?'':', '+city?.name);
+    add(id,name+' '+(count.get(id)||0),chosen.has(id));
+  }
+  host.scrollLeft=scroll;
+  if(focused!==null)[...host.children].find(b=>b.dataset.hood===focused)?.focus({preventScroll:true});
+}
+async function chooseMapHood(id){
+  try{
+    const drawer=await ensureMainRegionDrawer();
+    const area=mapRegions.areas.find(a=>a.id===id);
+    let locations=[];
+    if(area){
+      const chosen=selectedMapHoods();
+      chosen.has(id)?chosen.delete(id):chosen.add(id);
+      const value=drawer.getValue().locations.filter(l=>l.city_id!==area.city_id);
+      const ids=[...chosen].filter(x=>mapRegions.areas.find(a=>a.id===x)?.city_id===area.city_id);
+      locations=ids.length?[...value,{city_id:area.city_id,whole_city:false,area_ids:ids}]:value;
+    }
+    drawer.setValue({...drawer.getValue(),locations});
+    mainRegionOpenValue=JSON.stringify(drawer.getValue().locations);
+    fitSelectedMapRegions();
+  }catch{showToast('לא ניתן לטעון את השכונות כרגע. נסו שוב.');}
+}
+// Mark the official border of every chosen neighborhood.
+function outlineMapRegions(){
+  const chosen=typeof window==='undefined'?new Set():selectedMapHoods();
+  const key=[...chosen].sort().join();
+  if((map._mavoOutlineKey||'')===key)return;
+  map._mavoOutline?.remove();
+  delete map._mavoOutline;
+  map._mavoOutlineKey=key;
+  const areas=(window.mavoMainRegionCatalog?.areas||[]).filter(a=>chosen.has(a.id));
+  if(areas.length)map._mavoOutline=L.geoJSON(areas.map(a=>a.geometry),{
+    interactive:false,style:{className:'mavo-hood-outline',weight:3,opacity:1,fillOpacity:.16}
+  }).addTo(map);
 }
 
 // ============================
@@ -983,7 +1069,10 @@ function fitSelectedMapRegions(){
  if(!map)return;const visible=[...markers,...areaMarkers].filter(marker=>map.hasLayer(marker));
  const expanded=map.getContainer?.().closest('.mavo-map-view');
  const animate=!expanded&&!map._mavoFirstFit&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- MavoCatalog.fitMapListings(map,visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]),animate);
+ const positions=visible.flatMap(marker=>marker._mavoPositions||[marker.getLatLng()]);
+ const border=map._mavoOutline?.getBounds();
+ if(border)positions.push(border.getSouthWest(),border.getNorthEast());
+ MavoCatalog.fitMapListings(map,positions,animate);
  // A selection framed for the tall dialog may not fit the smaller inline map.
  if(expanded)map._mavoFitOnReturn=fitSelectedMapRegions;
 }
@@ -1315,6 +1404,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         mapRegions=await MavoCatalog.loadMapRegions();
         renderMapCatalog(properties);
       },{once:true});
+      setupMapHoods();
       if (!map) initMap(properties);
     };
     startMap().catch(() => { mapEl.textContent='לא ניתן להציג את המפה. הנכסים זמינים ברשימה.'; });

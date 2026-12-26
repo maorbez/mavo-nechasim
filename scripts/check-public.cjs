@@ -153,6 +153,16 @@ async function exercise(browser,width,route){
         assert.deepEqual(await page.locator('.prop-card:not(.hidden)').evaluateAll(cards=>cards.map(c=>+c.dataset.id).sort()),ids);
         assert.deepEqual(await allIds(),ids);
       };
+      if(route==='index.html'){
+        const hood=find('#mapHoods button:has-text("פלורנטין")');
+        await hood.evaluate(el=>el.click());
+        await find('.mavo-hood-outline').waitFor({state:'attached'});
+        await expected([60,61,62,63,64,65,66]);
+        assert.equal(await hood.getAttribute('aria-pressed'),'true');
+        await find('#mapHoods button').evaluate(el=>el.click());
+        await page.waitForFunction(()=>!document.querySelector('.mavo-hood-outline'));
+        assert.deepEqual(await allIds(),ids);
+      }
       // These three controls stay available with the advanced filters closed.
       const parking=find('label:has(#mapParking)');
       await parking.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));

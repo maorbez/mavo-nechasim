@@ -195,7 +195,7 @@
   let result=clusters;
   for(const cluster of [...clusters].sort((a,b)=>a.rows.length-b.rows.length||a.rows[0].id-b.rows[0].id)){
    const {members,rows}=cluster;
-   if(rows.length<2||rows.length>5||members.length!==rows.length||
+   if(rows.length<2||rows.length>12||members.length!==rows.length||
     new Set(members.map(m=>m.coordinates.join())).size!==rows.length)continue;
    const others=result.filter(g=>g!==cluster),taken=[...others.map(g=>box(g)),...controls],spread=[];
    for(const member of members){
