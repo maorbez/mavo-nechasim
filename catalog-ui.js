@@ -5,11 +5,16 @@
  const present=value=>value!==null&&value!==undefined&&String(value).trim()!=='';
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const key='mavo-saved-property-ids-v1';
- function createState(storage){
+ const pickedKey='mavo-picked-property-ids-v1';
+ // Saved homes stay on the device; the current choice lives in this tab, so it survives opening a home and coming back.
+ function createState(storage,session){
   let rows=new Map(),saved=new Set();const selected=new Set();
+  const keep=()=>{try{session?.setItem(pickedKey,JSON.stringify([...selected]));}catch{}};
+  function restore(){try{const ids=JSON.parse(session?.getItem(pickedKey)||'[]');if(Array.isArray(ids)){selected.clear();ids.filter(validId).slice(0,100).forEach(id=>selected.add(id));}}catch{}}
+  restore();
   try{const ids=JSON.parse(storage?.getItem(key)||'[]');if(Array.isArray(ids))saved=new Set(ids.filter(validId).slice(0,500));}catch{}
-  return {update(list){rows=new Map(list.filter(p=>p&&p.active===true&&validId(p.id)).map(p=>[p.id,p]));for(const id of selected)if(!rows.has(id))selected.delete(id);},get:id=>rows.get(id),
-   toggleCompare(id){if(!rows.has(id))return false;if(selected.has(id)){selected.delete(id);return true;}selected.add(id);return true;},clear(){selected.clear();},isSelected:id=>selected.has(id),selectedRows:()=>[...selected].map(id=>rows.get(id)),
+  return {update(list){rows=new Map(list.filter(p=>p&&p.active===true&&validId(p.id)).map(p=>[p.id,p]));if(rows.size)for(const id of selected)if(!rows.has(id))selected.delete(id);},restore,get:id=>rows.get(id),
+   toggleCompare(id){if(!rows.has(id))return false;selected.has(id)?selected.delete(id):selected.add(id);keep();return true;},clear(){selected.clear();keep();},isSelected:id=>selected.has(id),selectedRows:()=>[...selected].map(id=>rows.get(id)).filter(Boolean),
    toggleSaved(id){if(!rows.has(id))return;saved.has(id)?saved.delete(id):saved.add(id);try{storage?.setItem(key,JSON.stringify([...saved]));}catch{}},isSaved:id=>saved.has(id),savedRows:()=>[...rows.values()].filter(p=>saved.has(p.id))};
  }
  function comparisonFields(rows){return [['rooms','חדרים',''],['sqm','שטח הדירה',' מ״ר'],['baths','חדרי רחצה',''],['balconySqm','מרפסות',' מ״ר']].filter(([k])=>rows.some(p=>present(p[k]))).map(([key,label,suffix])=>({key,label,value:p=>present(p[key])?p[key]+suffix:'לא צוין'}));}
@@ -35,8 +40,8 @@
  }
  if(!root)return {createState,comparisonFields,priceMarkup,whatsappGroups};
  const shortPrice=p=>priceMarkup(p).replace(/<small>.*?<\/small>|\s*\/?\s*לחודש/g,'');
- let storage;try{storage=root.localStorage;}catch{}
- const state=createState(storage),doc=root.document;let onlySaved=false,onFilter=()=>{},openProperty=null,returnFocus=null,noticeTimer;
+ let storage,session;try{storage=root.localStorage;}catch{}try{session=root.sessionStorage;}catch{}
+ const state=createState(storage,session),doc=root.document;let onlySaved=false,onFilter=()=>{},openProperty=null,returnFocus=null,noticeTimer;
  // Card photos load as they come near the screen. Once the page itself has settled, the first
  // row is fetched ahead, so it is already there when the visitor scrolls down to the listings.
  const FIRST_ROW=3;
@@ -93,6 +98,8 @@
   });
   if(dialog.open){if(rows.length<2)closeComparison();else if(changed)drawComparison();}
  }
+ // Back/forward can show a page kept from before the choice changed elsewhere in this tab.
+ root.addEventListener?.('pageshow',e=>{if(e.persisted){state.restore();sync();}});
  function drawComparison(){
   const rows=state.selectedRows(),fields=comparisonFields(rows);
   dialog.querySelector('.mavo-comparison-sub').textContent=rows.length+' נכסים';

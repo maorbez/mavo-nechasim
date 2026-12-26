@@ -60,3 +60,13 @@ test('commercial per-meter and short-stay rates survive an accompanying numeric 
   assert.ok(markup.includes(unit));assert.doesNotMatch(markup,/לחודש/);
  }
 });
+
+test('picked homes survive leaving the page, and a missing home is dropped only by a loaded catalog',()=>{
+ const memory=new Map(),session={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};
+ const first=createState(null,session);first.update([row(97),row(98)]);first.toggleCompare(97);first.toggleCompare(98);
+ const next=createState(null,session);next.update([]);assert.deepEqual(next.selectedRows(),[]);
+ next.update([row(97),row(98)]);assert.deepEqual(next.selectedRows().map(p=>p.id),[97,98]);
+ next.toggleCompare(97);first.restore();assert.deepEqual(first.selectedRows().map(p=>p.id),[98]);
+ next.clear();assert.deepEqual(createState(null,session).selectedRows(),[]);
+ const later=createState(null,{getItem:()=>'[97]',setItem(){}});later.update([row(98)]);assert.equal(later.isSelected(97),false);
+});

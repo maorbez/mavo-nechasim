@@ -11,6 +11,7 @@ function page(n){
  const c=vm.createContext({window:{},MavoCatalog:require('../catalog.js'),document,CustomEvent:class{}});
  vm.runInContext(code.slice(code.indexOf('function filterByCity'),code.indexOf('// ============================\n// MODAL')),c);
  vm.runInContext(code.slice(code.indexOf('// === PAGINATION ==='),code.indexOf('function initLazySections')),c);
+ vm.runInContext("let activeType='all';function applyMapFilters(){}"+code.slice(code.indexOf('function setDealType'),code.indexOf('function filterMap(')),c);
  vm.runInContext(code.slice(code.indexOf('function filterProps'),code.indexOf('function scrollToContact')),c);
  c.cards=cards;c.btn0={classList:classes(),parentElement:{querySelectorAll:()=>[]}};
  return {c,cards,shown:()=>cards.filter(x=>!x.classList.contains('hidden')&&!x.classList.contains('pg-hidden')).length,button:()=>btn};

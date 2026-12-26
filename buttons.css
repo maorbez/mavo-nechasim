@@ -35,3 +35,21 @@ body[data-city] .navbar .btn-phone{border-color:#242c2859}
   .mavo-catalog-page .topbar-logo .tl-main{font-size:21px!important}
   .mavo-catalog-page .topbar-logo img{width:44px!important}
 }
+
+/* The page has its own language menu; Google's bar only pushes the page down. */
+.goog-te-banner-frame,.VIpgJd-ZVi9od-ORHb-OEVmcd,.VIpgJd-ZVi9od-xl07Ob-OEVmcd,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}
+html body{top:0!important}
+html[dir=ltr] body.mavo-catalog-page{direction:ltr}
+/* A long price ("80 per square meter") stays between the photo count and the heart. */
+.site-ltr .mavo-catalog-page:not(.compact-gallery) .mavo-card-price{padding-inline:66px;overflow-wrap:anywhere}
+.site-ltr .mavo-catalog-page .mavo-card-price strong{font-size:clamp(16px,5vw,22px)}
+/* The language tab sits on the right edge; keep the heading clear of it. */
+@media(min-width:601px) and (max-width:1390px){.mavo-search-intro{padding-right:48px}}
+.mavo-property-card .mavo-card-save{width:44px!important;height:44px!important;min-height:44px}
+.filter-btn{min-width:44px}
+@media(max-width:389px){
+  .mavo-compare-tray-actions .mavo-wa-send:not(:only-child) svg{display:none}
+  .mavo-compare-tray-actions{gap:6px!important}
+  .mavo-compare-tray-actions :is(.mavo-ui-button,.mavo-wa-send){font-size:13px!important;padding-inline:4px!important}
+}
+@media(max-width:600px){.compact-gallery .mavo-property-card .mavo-card-type{right:52px}}

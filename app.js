@@ -142,14 +142,24 @@ function setupMapAreas(props) {
 let activeType = 'all';
 let activeRooms = 'all';
 
+// One choice of deal type for the map and the list below it.
+function setDealType(type) {
+  activeType = type;
+  catalogFilters.type = type;
+  const mark = (b, selected) => {
+    b.classList.toggle('active', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  };
+  document.querySelectorAll('.map-filter-btn').forEach(b =>
+    mark(b, b.dataset.filter === type || (type === 'commercial' && b.dataset.filter.startsWith('commercial-'))));
+  document.querySelectorAll('#properties .filter-btn[data-type]').forEach(b =>
+    mark(b, b.dataset.type === type || (b.dataset.type === 'commercial' && type.startsWith('commercial-'))));
+}
+
 function filterMap(el, type) {
   if (el) {
-    document.querySelectorAll('.map-filter-btn').forEach(b => {
-      const selected = type === 'commercial' ? b.dataset.filter.startsWith('commercial-') : b === el;
-      b.classList.toggle('active', selected);
-      b.setAttribute('aria-pressed',String(selected));
-    });
-    activeType = type;
+    setDealType(type);
+    applyCatalogFilters();
   }
   applyMapFilters();
   if(el)fitSelectedMapRegions();
@@ -980,7 +990,7 @@ function filterProps(el, type) {
     b.classList.remove('active');
     b.setAttribute?.('aria-pressed',String(b===el));
   });
-  el.classList.add('active');catalogFilters.type=type;applyCatalogFilters();
+  el.classList.add('active');setDealType(type);applyCatalogFilters();applyMapFilters();
 }
 
 function scrollToContact() {

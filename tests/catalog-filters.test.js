@@ -21,6 +21,7 @@ function classes(){const s=new Set();return {add:x=>s.add(x),remove:x=>s.delete(
 function catalog(){const cards=[['rent','תל אביב, פלורנטין'],['sale','תל אביב, פלורנטין'],['rent','בת ים, מרכז']].map(([type,location])=>({dataset:{type,location},classList:classes()})); const btn={classList:classes(),parentElement:{querySelectorAll:()=>[]}};
  const c=vm.createContext({window:{},MavoCatalog:require('../catalog.js'),document:{querySelectorAll:s=>s.includes('prop-card')?cards:[],querySelector:()=>null,getElementById:()=>null},syncPagination(){}});
  vm.runInContext(code.slice(code.indexOf('function filterByCity'),code.indexOf('// ============================\n// MODAL')),c);
+ vm.runInContext("let activeType='all';function applyMapFilters(){}"+code.slice(code.indexOf('function setDealType'),code.indexOf('function filterMap(')),c);
  vm.runInContext(code.slice(code.indexOf('function filterProps'),code.indexOf('function scrollToContact')),c);c.btn=btn;
  return {c,cards,ids:()=>cards.map((x,i)=>!x.classList.contains('hidden')?i:null).filter(x=>x!==null)};
 }
