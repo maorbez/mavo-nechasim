@@ -461,7 +461,7 @@ html:has(#hoodMap:target){scroll-behavior:auto}
 }
 .mavo-expand-map{margin-inline-start:auto;padding:0 4px}
 .mavo-expand-map:active,.mavo-view-bar button:active,.map-results .sheet-close:active{background:#e8ddc7}
-@media(max-width:900px){body[data-city] .map-wrapper #hoodMap{height:340px!important}}
+@media(max-width:900px){body[data-city] .map-wrapper #hoodMap{height:clamp(220px,44svh,340px)!important}}
 @media(max-width:440px){
   .map-wrapper .map-kind-legend{gap:4px 9px;padding-inline:9px;font-size:12px}
   .map-wrapper .map-kind-legend span{gap:4px}
@@ -760,5 +760,11 @@ body[data-city] #contact .contact-form :is(label,.consent-note,.consent-note a,.
 /* The enquiry button stays in view on phones while the property details scroll. */
 @media (max-width:768px){
   .prop-modal .modal-nav-btns{position:sticky;bottom:0;z-index:2;margin:0 -20px -20px;padding:12px 20px max(12px,env(safe-area-inset-bottom));background:linear-gradient(to top,#f8f3e9 82%,#f8f3e900)}
-  .prop-modal .btn-whatsapp-modal{justify-content:center}
+  .prop-modal .modal-nav-btns{gap:8px;flex-wrap:nowrap}
+  .prop-modal :is(.btn-whatsapp-modal,.btn-waze){justify-content:center;align-items:center;min-height:44px;padding:11px 12px;font-size:.9rem;white-space:nowrap}
+}
+
+/* Leave room around the inline map so a thumb can still scroll the page past it. */
+@media (max-width:768px),(pointer:coarse) and (max-height:500px){
+  #mainMap{height:clamp(220px,44svh,340px)}
 }

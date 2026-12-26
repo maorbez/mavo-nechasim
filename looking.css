@@ -252,6 +252,7 @@ footer img{object-fit:contain}
   .looking-stage{display:flex;flex-direction:column;align-items:stretch}
   .map-studio{order:-1;position:static;width:100%;height:auto;border-inline-start:0;border-bottom:1px solid var(--line)}
   .studio-canvas-wrap{flex:none;height:300px;padding:6px 12px}
+  .studio-bar{padding-right:48px}
   .studio-cities{padding:10px 14px}
   .studio-hud{padding:11px 14px}
   .form-shell{max-width:680px;padding:22px 18px 40px}
