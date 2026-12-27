@@ -38,8 +38,8 @@ test('the real property WhatsApp action uses the public preview for both catalog
  const code=fs.readFileSync(require.resolve('../app.js'),'utf8'),context=vm.createContext({MavoMedia:media,MavoCatalog:catalog,WA_NUMBER:'972535542002',OFFICE_WA_NUMBER:'972548026123'});
  vm.runInContext(code.slice(code.indexOf('function waLink'),code.indexOf('// ---- Load properties')),context);
  const explicit=context.waLink({...property,publicLocationMode:'approximate',lat:32.1,lng:34.8}),text=new URL(explicit).searchParams.get('text');
- assert.ok(text.includes('https://forms.mavorealestate.com/public/property-preview/64'));assert.ok(!text.includes('waze.com'));assert.ok(!text.includes('32.1'));
- const legacy=new URL(context.waLink({...property,media_manifest:null})).searchParams.get('text');assert.ok(legacy.includes('https://forms.mavorealestate.com/public/property-preview/64'));
+ assert.ok(text.includes('https://mavorealestate.com/property/64/'));assert.ok(!text.includes('waze.com'));assert.ok(!text.includes('32.1'));
+ const legacy=new URL(context.waLink({...property,media_manifest:null})).searchParams.get('text');assert.ok(legacy.includes('https://mavorealestate.com/property/64/'));
  const invalid=new URL(context.waLink({...property,media_manifest:{}})).searchParams.get('text');assert.ok(invalid.includes('https://mavorealestate.com/?prop=64'));
  // The bot reads the property from "נכס #N"; the preview URL alone does not identify it.
  assert.match(text,/נכס #64 /);assert.doesNotMatch(text,/[\u{1F000}-\u{1FFFF}]/u);

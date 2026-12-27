@@ -36,8 +36,8 @@ test('invalid manifests fail closed rather than reviving photos or exposing untr
  assert.deepEqual(safe,manifest('photo-a',[image]));
 });
 test('explicit and legacy valid listings use the server-rendered public share preview; invalid manifests fail closed',()=>{
- const m=api();assert.equal(m.shareUrl({id:64,media_manifest:manifest()}),'https://forms.mavorealestate.com/public/property-preview/64');
- assert.equal(m.shareUrl({id:64,photos:['one.jpg']}),'https://forms.mavorealestate.com/public/property-preview/64');
+ const m=api();assert.equal(m.shareUrl({id:64,media_manifest:manifest()}),'https://mavorealestate.com/property/64/');
+ assert.equal(m.shareUrl({id:64,photos:['one.jpg']}),'https://mavorealestate.com/property/64/');
  assert.equal(m.shareUrl({id:64,media_manifest:{}}),'https://mavorealestate.com/?prop=64');
  for(const id of ['64/private', '064', '6.4e1', '64 ', true, [64], 0, -1, 12345678901])assert.equal(m.shareUrl({id,media_manifest:manifest()}),'https://mavorealestate.com/');
  assert.equal(m.shareUrl({id:64,active:false}),'https://mavorealestate.com/');

@@ -55,7 +55,9 @@
   function shareUrl(property){
     const id=property?.id;
     if(property?.active===false||!['number','string'].includes(typeof id)||!/^[1-9]\d{0,9}$/.test(id))return 'https://mavorealestate.com/';
-    return resolve(property).mode!=='invalid'?'https://forms.mavorealestate.com/public/property-preview/'+id:'https://mavorealestate.com/?prop='+id;
+    if(resolve(property).mode==='invalid')return 'https://mavorealestate.com/?prop='+id;
+    const path=propertyPath(id);
+    return path?'https://mavorealestate.com'+path:'https://forms.mavorealestate.com/public/property-preview/'+id;
   }
   function mountStill(host,selection,options={}){
     const urls=imageCandidates(selection,options.item||selection.cover);if(!urls.length){options.onUnavailable?.();return null;}

@@ -185,3 +185,9 @@ test('withdrawal or cover replacement while rendering blocks the previous photo 
   assert.equal(result.status,404);assert.equal(await result.text(),'');
  }
 });
+test('a transient renderer failure during a range probe gets one fresh gated JPEG attempt',async()=>{
+ const {env}=setup();await publish(env);let count=0;
+ enableShare(env,async()=>{if(++count===1)throw Error('transient');});
+ const res=await read(env,{headers:{Range:'bytes=0-65535'}},share);
+ assert.equal(res.status,200);assert.equal(await res.text(),'rendered-jpeg');assert.equal(count,2);
+});

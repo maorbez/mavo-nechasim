@@ -17,8 +17,8 @@ below have different deployment requirements.
 
 The static route range is 1 through LAST_PROPERTY_PATH in public-media.js.
 Increase it ahead of exhaustion and rebuild. It is independent of actual
-listing status. Normal WhatsApp links use the existing Office preview for
-both legacy and explicit media, including numbers beyond this range.
+listing status. Normal WhatsApp links use the same property path for both legacy and
+explicit media and use the Office preview for numbers beyond this range.
 The static layout deliberately stores no private facts, listing descriptions,
 photo snapshots or revision URLs. If the listing is unavailable the image is
 denied. External clients may retain previously downloaded cards.

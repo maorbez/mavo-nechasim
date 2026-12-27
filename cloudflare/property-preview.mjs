@@ -125,7 +125,7 @@ async function coverResponse(request, env, url, listing, readMedia) {
   const match = direct || COVER.exec(url.pathname);
 
   const denied = () => new Response(null, {status:404, headers:NO_STORE});
-  if (!match || url.search || request.headers.has('range')) return denied();
+  if (!match || url.search || (!direct && request.headers.has('range'))) return denied();
   const id = Number(match[1]);
   const selected = async () => {
     const row = await listing(id);
@@ -136,14 +136,20 @@ async function coverResponse(request, env, url, listing, readMedia) {
   if (!cover || !await officeAllows(env,id)) return denied();
   const method = request.method;
   let body;
-  try {
-    if (!env.IMAGES) throw Error('renderer_unavailable');
-    const raw = await readMedia(cover.source, method);
-    if (!raw.ok) throw Error('missing_cover');
-    body = method === 'HEAD' ? null : await brandedCover(env, raw.body);
-  } catch {
-    // Never return unbranded bytes on a storage or transform failure.
-    return new Response(null, {status:302, headers:{...NO_STORE, location:GENERIC}});
+  // A static permalink may be fetched only once by a messaging client.
+  // Return the complete transformed JPEG even for a browser's range probe.
+  for (let attempt=0; ; attempt++) {
+    try {
+      if (!env.IMAGES) throw Error('renderer_unavailable');
+      const raw = await readMedia(cover.source, method);
+      if (!raw.ok) throw Error('missing_cover');
+      body = method === 'HEAD' ? null : await brandedCover(env, raw.body);
+      break;
+    } catch {
+      if (direct && attempt === 0 && env.IMAGES && method === 'GET'
+          && (await selected())?.source === cover.source && await officeAllows(env,id)) continue;
+      return new Response(null, {status:302, headers:{...NO_STORE, location:GENERIC}});
+    }
   }
   // An old cover may remain in the gallery. Check the selected cover again
   // after rendering, not just whether the original is still public.
