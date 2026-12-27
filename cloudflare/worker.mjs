@@ -1,5 +1,6 @@
 // Public catalog API candidate. Deployment and provider bindings are recorded separately.
 // D1 holds an approved public projection, never Office customers or Auth users.
+import {propertyPreview} from './property-preview.mjs';
 export const PUBLIC_COLUMNS=['id','type','price','price_label','title','location','rooms','baths','sqm','extra','description','emoji','bg','lat','lng','photos','has_elevator','has_shelter','has_parking','active','media_manifest'];
 const encoder=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
@@ -69,6 +70,13 @@ function response(request,data,status=200){
 }
 async function verifiedRow(row){
  const p=validateProjection(JSON.parse(row.payload));if(await digest(canonical(p))!==row.payload_hash)throw Error('catalog_integrity');return p;
+}
+async function previewListing(env,id,previous){
+ const row=await env.CATALOG.prepare('SELECT payload,payload_hash FROM catalog WHERE id=? AND active=1').bind(id).first();
+ if(!row)return null;
+ const p=await verifiedRow(row);
+ if(p.id!==id||!p.active||(previous&&canonical(previous)!==canonical(p)))return null;
+ return p;
 }
 function referencesMedia(p,url){
  return p.active===true&&(p.photos.includes(url)||p.media_manifest?.items.some(item=>[item.url,item.poster_url,item.fallback_url].includes(url)));
@@ -228,6 +236,10 @@ async function retireLegacy(request,env,path){
 export default {async fetch(request,env){
  const url=new URL(request.url),path=url.pathname;
  try{
+  const preview=await propertyPreview(request,env,url,
+   (id,previous)=>previewListing(env,id,previous),
+   (source,method)=>publicMedia(new Request(source,{method}),env,new URL(source)));
+  if(preview)return preview;
   if(url.hostname==='media.mavorealestate.com'||path.startsWith('/property-')||path.startsWith('/map-cover/'))return await publicMedia(request,env,url);
   if(path.startsWith('/internal/')){
    if(url.search)return response(request,{error:'not_found'},404);

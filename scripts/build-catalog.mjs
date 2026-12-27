@@ -2,6 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {transformSync} from 'esbuild';
+import {buildPropertyLinks} from './property-links.mjs';
 import {buildBrand} from './brand.mjs';
 import {bundles} from './catalog-bundles.mjs';
 import {minifyCss} from './minify-css.mjs';
@@ -15,6 +16,7 @@ function emit(file,content){
  }else writeFileSync(file,content);
 }
 buildBrand(emit);
+buildPropertyLinks(emit,check);
 const js=source=>transformSync(source,{minify:true,charset:'utf8',target:'es2020',legalComments:'inline'}).code;
 const urls={};
 for(const [name,files] of Object.entries(bundles)){

@@ -48,9 +48,14 @@
     if(selection.mode==='legacy'&&item?.type==='image')candidates.unshift(item.url);
     return [...new Set(candidates.filter(Boolean))];
   }
+  const LAST_PROPERTY_PATH=256;
+  function propertyPath(id){
+    return /^[1-9]\d{0,9}$/.test(String(id)) && Number(id)<=LAST_PROPERTY_PATH ? '/property/'+id+'/' : '';
+  }
   function shareUrl(property){
-    const id=Number(property?.id);if(!Number.isSafeInteger(id)||id<=0)return 'https://mavorealestate.com/';
-    return resolve(property).mode==='explicit'?'https://forms.mavorealestate.com/public/property-preview/'+id:'https://mavorealestate.com/?prop='+id;
+    const id=property?.id;
+    if(property?.active===false||!['number','string'].includes(typeof id)||!/^[1-9]\d{0,9}$/.test(id))return 'https://mavorealestate.com/';
+    return resolve(property).mode!=='invalid'?'https://forms.mavorealestate.com/public/property-preview/'+id:'https://mavorealestate.com/?prop='+id;
   }
   function mountStill(host,selection,options={}){
     const urls=imageCandidates(selection,options.item||selection.cover);if(!urls.length){options.onUnavailable?.();return null;}
@@ -80,5 +85,5 @@
     });
     if(selection.cover)show(selection.cover);else{host.replaceChildren();const empty=host.ownerDocument.createElement('span');empty.textContent='מבוא נכסים';host.appendChild(empty);}
   }
-  return {resolve,sanitizeManifest,imageCandidates,isVideoUrl,safePublicUrl,deliveryUrl,shareUrl,mountStill,mountGalleryItem,mountGallery};
+  return {propertyPath,resolve,sanitizeManifest,imageCandidates,isVideoUrl,safePublicUrl,deliveryUrl,shareUrl,mountStill,mountGalleryItem,mountGallery};
 });

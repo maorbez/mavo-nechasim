@@ -22,7 +22,7 @@
   function chatUrl(search,target){
     const id=propertyNumber(search);
     if(!id)return 'https://wa.me/'+BOT;
-    const text='היי, ראיתי את נכס #'+id+' ואשמח לפרטים:\nhttps://mavorealestate.com/?prop='+id;
+    const text='היי, ראיתי את נכס #'+id+' ואשמח לפרטים:\nhttps://forms.mavorealestate.com/public/property-preview/'+id;
     // No emoji: WhatsApp's own redirect and landing page turn it into a broken character.
     return 'https://wa.me/'+numberFor(target)+'?text='+encodeURIComponent(text);
   }

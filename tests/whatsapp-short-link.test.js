@@ -8,7 +8,7 @@ test('a property number opens a prefilled chat about that exact property',()=>{
   const text=url.searchParams.get('text');
   assert.match(text,/נכס #50 /);
   assert.doesNotMatch(text,/[\u{1F000}-\u{1FFFF}]/u,'WhatsApp breaks emoji in prefilled text');
-  assert.ok(text.endsWith('https://mavorealestate.com/?prop=50'));
+  assert.ok(text.endsWith('https://forms.mavorealestate.com/public/property-preview/50'));
 });
 
 test('anything but a positive office number falls back to a plain chat',()=>{

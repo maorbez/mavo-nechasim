@@ -91,7 +91,8 @@ test('Cloudflare mapping preserves gallery order, independent image/video cover,
   assert.equal(property.priceLabel,'₪ 5,000 לחודש');assert.equal(property.balconySqm,8);
   assert.equal(property.publicLocationMode,'approximate');assert.equal(property.lat,null);assert.equal(property.lng,null);
   assert.equal(media.shareUrl(property),'https://forms.mavorealestate.com/public/property-preview/64');
-  assert.equal(media.shareUrl({...property,media_manifest:null}),'https://mavorealestate.com/?prop=64');
+  assert.equal(media.shareUrl({...property,media_manifest:null}),'https://forms.mavorealestate.com/public/property-preview/64');
+  assert.equal(media.shareUrl({...property,media_manifest:{}}),'https://mavorealestate.com/?prop=64');
 });
 test('public site retires no-op lead backup and local admin authority while keeping write-only Office intake', () => {
   const app=fs.readFileSync(require.resolve('../app.js'),'utf8');

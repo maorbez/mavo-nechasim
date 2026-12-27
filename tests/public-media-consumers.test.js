@@ -34,12 +34,13 @@ test('branded share photo creation uses the shared renderer while retaining lazy
  vm.runInContext(code.slice(code.indexOf('function photo(url'),code.indexOf('function showPhoto')),context);
  const img=context.photo(base+'photo.jpg','safe alt');assert.equal(img.src,'blob:protected-'+base+'photo.jpg');assert.equal(img.alt,'safe alt');assert.equal(img.loading,'lazy');
 });
-test('the real property WhatsApp action uses the public preview only for explicit manifests and never adds hidden coordinates',()=>{
+test('the real property WhatsApp action uses the public preview for both catalog formats and never adds hidden coordinates',()=>{
  const code=fs.readFileSync(require.resolve('../app.js'),'utf8'),context=vm.createContext({MavoMedia:media,MavoCatalog:catalog,WA_NUMBER:'972535542002',OFFICE_WA_NUMBER:'972548026123'});
  vm.runInContext(code.slice(code.indexOf('function waLink'),code.indexOf('// ---- Load properties')),context);
  const explicit=context.waLink({...property,publicLocationMode:'approximate',lat:32.1,lng:34.8}),text=new URL(explicit).searchParams.get('text');
  assert.ok(text.includes('https://forms.mavorealestate.com/public/property-preview/64'));assert.ok(!text.includes('waze.com'));assert.ok(!text.includes('32.1'));
- const legacy=new URL(context.waLink({...property,media_manifest:null})).searchParams.get('text');assert.ok(legacy.includes('https://mavorealestate.com/?prop=64'));assert.ok(!legacy.includes('property-preview'));
+ const legacy=new URL(context.waLink({...property,media_manifest:null})).searchParams.get('text');assert.ok(legacy.includes('https://forms.mavorealestate.com/public/property-preview/64'));
+ const invalid=new URL(context.waLink({...property,media_manifest:{}})).searchParams.get('text');assert.ok(invalid.includes('https://mavorealestate.com/?prop=64'));
  // The bot reads the property from "נכס #N"; the preview URL alone does not identify it.
  assert.match(text,/נכס #64 /);assert.doesNotMatch(text,/[\u{1F000}-\u{1FFFF}]/u);
  for(const [type,number] of [['rent','972535542002'],['sale','972535542002'],['commercial-rent','972548026123'],['commercial-sale','972548026123'],['building','972548026123']])

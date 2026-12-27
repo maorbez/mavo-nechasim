@@ -145,3 +145,43 @@ test('a withdrawal during thumbnail generation denies the resized response',asyn
  const r=await read(env,{},coverUrl);
  assert.equal(r.status,404);assert.doesNotMatch(await r.text(),/small|synthetic-image-bytes/);
 });
+
+const share='https://mavo-catalog-pilot-20261011.maor-bezalel.workers.dev/share-cover/123.jpg';
+function enableShare(env,during=async()=>{}){
+ env.OFFICE_PREVIEW={fetch:async()=>new Response('<link rel="canonical" href="https://mavorealestate.com/?prop=123"><meta property="og:url" content="https://forms.mavorealestate.com/public/property-preview/123"></head>',{headers:{'content-type':'text/html'}})};
+ env.ASSETS={fetch:async r=>{
+  assert.equal(r.url,'https://mavorealestate.com/assets/brand/photo-badge-v5.png');
+  return new Response('v5',{headers:{'content-type':'image/png'}});
+ }};
+ env.IMAGES={input(body){return {
+  transform(){return this},draw(mark){assert.ok(mark);return this},
+  async output(options){
+   assert.equal(options.format,'image/jpeg');
+   assert.equal(await new Response(body).text(),'synthetic-image-bytes');
+   await during();
+   return {response:()=>new Response('rendered-jpeg',{headers:{'content-type':'image/jpeg'}})};
+  }
+ }}};
+}
+test('the Pages photo is gated by both Office and the selected active R2 cover',async()=>{
+ const s=setup();enableShare(s.env);await publish(s.env);
+ const response=await read(s.env,{},share);
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('content-type'),'image/jpeg');
+ assert.equal(response.headers.get('cache-control'),'no-store');
+ assert.equal(await response.text(),'rendered-jpeg');
+ assert.equal((await read(s.env,{method:'HEAD'},share)).status,200);
+ assert.equal((await read(s.env,{method:'POST'},share)).status,405);
+ for(const path of [share+'?id=124',share.replace('123','0123'),share.replace('123','124')])
+   assert.equal((await read(s.env,{},path)).status,404);
+ s.env.OFFICE_PREVIEW.fetch=async()=>new Response('withdrawn',{status:404});
+ assert.equal((await read(s.env,{},share)).status,404);
+});
+test('withdrawal or cover replacement while rendering blocks the previous photo even if still in gallery',async()=>{
+ for(const next of [{...row(),active:false},{...row(),photos:[url.replace('/00-','/01-'),url]}]){
+  const {env}=setup();await publish(env);
+  enableShare(env,()=>publish(env,next,2,1));
+  const result=await read(env,{},share);
+  assert.equal(result.status,404);assert.equal(await result.text(),'');
+ }
+});

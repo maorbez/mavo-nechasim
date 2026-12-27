@@ -375,6 +375,38 @@ function filterByNeighborhood(el, hood, city) {
 // ============================
 // MODAL
 // ============================
+// A copied address must identify the photo even when the viewer came via ?prop=.
+function propertyAddress(overlay,id){
+  if(!window.history?.replaceState || window.location.hostname!=='mavorealestate.com')return;
+  if(!id){
+    if(overlay.returnURL){
+      history.replaceState(history.state,'',overlay.returnURL);
+      overlay.returnURL=null;
+      overlay.propertyBase?.remove();
+      overlay.propertyBase=null;
+    }
+    return;
+  }
+  const path=MavoMedia.propertyPath(id);
+  if(!path)return;
+  if(!overlay.returnURL){
+    const previous=new URL(location.href);
+    previous.searchParams.delete('prop');
+    overlay.returnURL=previous.href;
+    // Keep relative scripts, links, map assets and fonts rooted at the original page.
+    if(!document.querySelector('base')){
+      const base=document.createElement('base');
+      base.href=previous.href;
+      document.head.prepend(base);
+      overlay.propertyBase=base;
+    }
+  }
+  const next=new URL(path,location.origin);
+  const lang=new URL(location.href).searchParams.get('lang');
+  if(lang)next.searchParams.set('lang',lang);
+  history.replaceState(history.state,'',next.href);
+}
+
 function openPropertyModal(p,trigger,fromLink=false) {
   // Event closures may predate a catalog refresh. Always resolve current identity.
   p=properties.find(row=>row.id===p.id);if(!p)return;
@@ -530,6 +562,7 @@ function openPropertyModal(p,trigger,fromLink=false) {
   const source = fromLink && document.referrer && new URL(document.referrer);
   overlay.returnToSearch = source && source.origin === location.origin &&
     source.pathname === new URL('search.html',location.href).pathname && history.length > 1;
+  propertyAddress(overlay,p.id);
   overlay.inert=false;
   overlay.removeAttribute('aria-hidden');
   overlay.classList.add('open');
@@ -818,6 +851,7 @@ function closeModalBtn() {
   const overlay=document.getElementById('propModalOverlay');
   if (overlay?.classList.contains?.('open')===false) return;
   if(overlay){
+    if(overlay.returnURL)propertyAddress(overlay,null);
     overlay.classList.remove('open');
     if(overlay.returnFocus?.isConnected)overlay.returnFocus.focus({preventScroll:true});
     overlay.returnFocus=null;
