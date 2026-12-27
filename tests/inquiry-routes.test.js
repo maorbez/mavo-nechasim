@@ -41,6 +41,12 @@ test('the short link follows the Office, even when the catalog cannot be read',a
  assert.equal(await open(50,{office:[],bot:[50]},null),BOT);
  assert.equal(await open(50,null),BOT);assert.equal(await open(79,null),OFFICE);assert.equal(await open(50,null,null),OFFICE);
 });
+test('the short link does not wait for a slow catalog once the Office answered',async()=>{
+ const opened=[],never=new Promise(()=>{});
+ await wa.start({location:{search:'?prop=79',replace:url=>opened.push(url)},document:{getElementById:()=>({})},
+  fetch:async url=>url.endsWith('/inquiry-routes')?{ok:true,json:async()=>({office:[],bot:[79]})}:never});
+ assert.equal(new URL(opened[0]).pathname,BOT);
+});
 test('the short link page may reach the Office and every bundle carries the setting',()=>{
  assert.match(read('wa.html'),/connect-src [^;"]*https:\/\/mavo-office-production\.up\.railway\.app[;"]/);
  assert.ok(read('catalog-core.min.js').includes('/* inquiry-routes.js */'));

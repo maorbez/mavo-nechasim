@@ -53,7 +53,8 @@
     const search=win.location.search,id=propertyNumber(search),link=win.document.getElementById('go');
     if(link)link.href=chatUrl(search);
     const fetcher=win.fetch&&win.fetch.bind(win);
-    const [route,info]=id?await Promise.all([propertyRoute(id,fetcher),propertyInfo(id,fetcher)]):['',null];
+    // The Office's answer is enough on its own; the catalog is only waited for without one.
+    const catalog=id?propertyInfo(id,fetcher):null,route=id?await propertyRoute(id,fetcher):'',info=route?null:await catalog;
     const url=chatUrl(search,route?{route}:info);
     if(link)link.href=url;
     win.location.replace(url);
