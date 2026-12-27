@@ -32,7 +32,7 @@
    if(dismissed)return;
    if(!dialog){
     dialog=doc.createElement('dialog');dialog.className='property-status-dialog';dialog.dir='rtl';dialog.setAttribute('aria-labelledby','property-status-title');
-    dialog.innerHTML='<button type="button" class="property-status-close" aria-label="סגירה">×</button><img src="/assets/brand/logo-hebrew-transparent.svg" alt="מבוא נכסים" width="200" height="60"><div class="property-status-panel"><span class="property-status-number"></span><h2 id="property-status-title"></h2></div><p class="property-status-description"></p><div class="property-status-links"><a class="btn-primary" href="search.html">לנכסים הזמינים</a><a class="btn-outline-primary" href="looking.html">ספרו לנו מה אתם מחפשים</a></div>';
+    dialog.innerHTML='<button type="button" class="property-status-close" aria-label="סגירה">×</button><img src="/assets/brand/mavo-inline.svg" alt="מבוא נכסים" width="180" height="190"><div class="property-status-panel"><span class="property-status-number"></span><h2 id="property-status-title"></h2></div><p class="property-status-description"></p><div class="property-status-links"><a class="btn-primary" href="search.html">לנכסים הזמינים</a><a class="btn-outline-primary" href="looking.html">ספרו לנו מה אתם מחפשים</a></div>';
     const dismiss=()=>{dismissed=true;controller.stop();restoreFocus?.focus?.();};
     dialog.querySelector('button').addEventListener('click',dismiss);dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});doc.body.appendChild(dialog);
    }

@@ -33,7 +33,7 @@ body[data-city] .navbar .btn-phone{border-color:#242c2859}
 @media(max-width:600px){
   .mavo-catalog-page .topbar-inner{padding-inline:16px}
   .mavo-catalog-page .topbar-logo .tl-main{font-size:21px!important}
-  .mavo-catalog-page .topbar-logo img{width:44px!important}
+  .mavo-catalog-page .topbar-logo svg{width:44px!important}
 }
 
 /* The page has its own language menu; Google's bar only pushes the page down. */

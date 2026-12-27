@@ -65,7 +65,8 @@ h2 { font-size: clamp(2.3rem, 5.6vw, 4.4rem); }
 .top { position: fixed; inset: 0 0 auto 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px var(--gutter); color: var(--cream); transition: background-color 0.35s var(--ease), color 0.35s var(--ease), box-shadow 0.35s var(--ease), padding 0.35s var(--ease); }
 .top.is-solid { background: rgba(246, 241, 231, 0.9); color: var(--ink); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--line); padding-block: 8px; }
 .top__brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; text-decoration: none; font-weight: 600; font-size: 0.98rem; white-space: nowrap; }
-.top__mark { width: 10px; height: 10px; background: var(--oak); border-radius: 50%; animation: pulse 2.8s var(--ease) infinite; }
+.top__brand svg { width: 48px; height: 38px; fill: #F8F3E9; stroke: none; flex: none; }
+.top.is-solid .top__brand svg { fill: #242424; }
 .top__nav { display: flex; gap: clamp(14px, 3vw, 36px); }
 .top__nav a { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; text-decoration: none; font-size: 1rem; font-weight: 600; white-space: nowrap; }
 .top__nav a::after { content: ""; position: absolute; inset: auto 0 8px 0; height: 2px; background: var(--oak); transform: scaleX(0); transform-origin: 100% 50%; transition: transform 0.35s var(--ease-out); }
@@ -236,7 +237,6 @@ h2 { font-size: clamp(2.3rem, 5.6vw, 4.4rem); }
 @keyframes lineup { to { transform: none; } }
 @keyframes cue { 0% { transform: scaleY(0); opacity: 0; } 40% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1) translateY(20px); opacity: 0; } }
 @keyframes ticker { to { transform: translateX(-50%); } }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(176, 131, 79, 0.55); } 70%, 100% { box-shadow: 0 0 0 10px rgba(176, 131, 79, 0); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes swap { from { opacity: 0; transform: scale(0.97); } }
 

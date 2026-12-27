@@ -969,10 +969,6 @@ function updateNavigation() {
   if(isScrolled===navScrolled)return;
   navScrolled=isScrolled;
   navbar?.classList.toggle('scrolled', isScrolled);
-  // logo-on-white: show original blue bg when navbar is white
-  document.querySelectorAll('.logo-img').forEach(img => {
-    img.classList.toggle('logo-on-white', isScrolled);
-  });
 }
 window.addEventListener('scroll',updateNavigation,{passive:true});
 updateNavigation();

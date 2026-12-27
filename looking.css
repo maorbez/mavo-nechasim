@@ -36,7 +36,7 @@ button:disabled{cursor:wait;opacity:.62}
 /* Minimal architectural header */
 .page-header{position:sticky;top:0;z-index:40;height:var(--header-h);padding:0 clamp(16px,3vw,36px);background:var(--cream);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px}
 .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
-.brand img{display:block;width:48px;height:38px;object-fit:contain}
+.brand svg{display:block;width:48px;height:38px;object-fit:contain}
 .brand strong{font-size:1.3rem;font-weight:800;letter-spacing:-.025em;white-space:nowrap}
 .back-link{display:inline-flex;align-items:center;gap:7px;font-size:.88rem;font-weight:700;color:var(--ink);text-decoration:none;min-height:44px;box-sizing:border-box;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--ivory);transition:border-color .15s ease,background-color .15s ease}
 .back-link:hover{border-color:var(--gold);background:var(--gold-soft)}
@@ -245,7 +245,7 @@ h3{margin:0 0 8px;font-size:1.05rem}
 .studio-expand-btn:hover{background:#D9B56A}
 
 footer{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:18px;padding:22px 24px;color:var(--muted);font-size:.82rem;background:var(--cream)}
-footer img{object-fit:contain}
+footer svg{flex-shrink:0}
 
 /* Tablet & Mobile stack */
 @media(max-width:980px){
@@ -260,7 +260,7 @@ footer img{object-fit:contain}
 @media(max-width:600px){
   :root{--header-h:56px}
   .page-header{padding:0 14px}
-  .brand img{width:40px;height:32px}
+  .brand svg{width:40px;height:32px}
   .brand strong{font-size:1.12rem}
   /* Phones: the tappable map leads; the form below already has the city picks and full-map button. */
   .studio-bar{padding:10px 36px 10px 14px}

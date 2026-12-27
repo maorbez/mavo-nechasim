@@ -2,6 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {transformSync} from 'esbuild';
+import {buildBrand} from './brand.mjs';
 import {bundles} from './catalog-bundles.mjs';
 import {minifyCss} from './minify-css.mjs';
 import {fileURLToPath} from 'node:url';
@@ -13,6 +14,7 @@ function emit(file,content){
   if(read(file)!==content)throw new Error(file+' is stale. Run npm run build.');
  }else writeFileSync(file,content);
 }
+buildBrand(emit);
 const js=source=>transformSync(source,{minify:true,charset:'utf8',target:'es2020',legalComments:'inline'}).code;
 const urls={};
 for(const [name,files] of Object.entries(bundles)){

@@ -16,8 +16,7 @@ body{background:var(--light)}
 .field-group input,.field-group select{border-color:#D8D9C9}
 .hero-wave-bottom path{fill:#F8F3E9}
 .hero-local-link{margin-top:20px}.hero-local-link a{color:#F8F3E9}
-.logo-img,.topbar-logo img{width:60px!important;height:48px!important;object-fit:contain;border-radius:0!important;animation:none!important;box-shadow:none!important;filter:none!important}
-.logo:hover .logo-img{transform:none;box-shadow:none!important}
+.logo>svg,.topbar-logo>svg{display:block;flex:none;width:60px;height:48px}
 .logo-main,.tl-main{font-size:24px!important;font-weight:800!important;letter-spacing:-.03em}
 .logo-sub,.tl-sub{display:none!important}
 .logo-text,.topbar-logo-text{display:block!important}
@@ -36,7 +35,7 @@ body[data-city] .hero .btn-outline{color:#242C28;border-color:#242C28}
 .query-input{width:100%;min-height:44px;margin-bottom:24px;border:1px solid #D8D9C9;border-radius:10px;padding:8px 12px;font:inherit;background:#FFFDF8}
 .leaflet-popup-content{direction:rtl;font-family:Heebo,sans-serif}
 @media(max-width:600px){
- .logo-main,.tl-main{font-size:21px!important}.logo-img,.topbar-logo img{width:48px!important;height:40px!important}
+ .logo-main,.tl-main{font-size:21px!important}.logo>svg,.topbar-logo>svg{width:48px;height:40px}
  .field-group{min-width:0}.field-group input,.field-group select{width:100%;min-width:0}
  .properties-grid,.services-grid,.agents-grid,.team-grid{margin-inline:0!important;max-width:100%}
  .lang-panel-wrapper{top:auto!important;bottom:86px!important;transform:none!important}
@@ -71,12 +70,16 @@ input:focus,select:focus,textarea:focus{border-color:#8C6B2F!important;box-shado
 :where(a,button,input,select,textarea):focus-visible{outline:3px solid #8C6B2F;outline-offset:3px}
 .big-logo-display{background:#F8F3E9;border-color:#C9BCA8}
 
-/* Transparent source vectors: no background tile or enclosing logo card. */
-/* Light header mark is a flattened PNG: Safari can misrender the masked SVG on the dark hero. */
-.logo-img.brand-symbol-light{display:block}
-.logo-img.brand-symbol-dark{display:none}
-.navbar.scrolled .brand-symbol-light,body[data-city] .navbar .brand-symbol-light{display:none}
-.navbar.scrolled .brand-symbol-dark,body[data-city] .navbar .brand-symbol-dark{display:block}
+/* The same inline key stays painted across scroll, menu, hover and focus. */
+.navbar .logo>svg{fill:#F8F3E9;transition:transform .24s ease}
+.navbar.scrolled .logo>svg,body[data-city] .navbar .logo>svg,.navbar:has(.mobile-menu.open) .logo>svg{fill:#242424}
+@media(hover:hover){
+ .navbar .logo:hover>svg{fill:#C8A052!important;transform:scale(1.16)}
+}
+.navbar .logo:focus-visible>svg{fill:#C8A052!important;transform:scale(1.16)}
+@media(prefers-reduced-motion:reduce){
+ .navbar .logo>svg{transition:none;transform:none!important}
+}
 .big-logo-display{background:transparent;border:0;box-shadow:none;padding:24px}
 .big-logo-display img{border-radius:0!important;max-width:280px!important}
 /* Only photo-free property placeholders receive the warm sand background. */
@@ -84,31 +87,22 @@ input:focus,select:focus,textarea:focus{border-color:#8C6B2F!important;box-shado
 .wave-divider path{fill:#F8F3E9}
 .footer{padding-top:56px;border-top:1px solid #C8A05266}
 .footer-inner{grid-template-columns:240px minmax(0,1fr);gap:72px;align-items:start;padding-bottom:48px}
-.footer-identity{display:inline-block;margin-bottom:16px}.footer-identity img{width:170px;height:auto;display:block}
+.footer-identity{display:inline-block;margin-bottom:16px}.footer-identity svg{width:170px;height:auto;display:block}
+/* Leave room for the floating controls while the logo scrolls past them. */
+@media(min-width:769px){
+ .footer-identity,.footer-brand .logo{margin-inline-start:clamp(0px,684px - 50vw,64px);white-space:nowrap}
+}
 .footer-tagline{max-width:240px;line-height:1.8;margin-bottom:14px}
 .footer-phone{display:block;width:fit-content;color:#F8F3E9;margin-bottom:18px;font-size:18px}
 .footer-brand .pf-cta{margin-bottom:0}.footer-links{gap:32px}.footer-col h4{margin-bottom:18px;color:#F8F3E9}
 .footer-col a{line-height:1.6;padding-block:4px}.footer-bottom{border-top:1px solid #F8F3E926}
 @media(max-width:900px){.footer-inner{grid-template-columns:1fr;gap:36px}.footer-brand{text-align:right}.footer-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}.footer-tagline{max-width:340px}}
-@media(max-width:600px){.footer{padding-top:36px}.footer-identity img{width:145px}.big-logo-display{padding:12px}.big-logo-display img{max-width:220px!important}.footer-bottom-inner{gap:16px;align-items:flex-start}.footer-legal{flex-wrap:wrap}}
-.navbar .logo-img.logo-on-white,.navbar .logo-img{background:transparent!important;border-radius:0!important;object-fit:contain!important;mix-blend-mode:normal}
+@media(max-width:600px){.footer{padding-top:36px}.footer-identity svg{width:145px}.big-logo-display{padding:12px}.big-logo-display img{max-width:220px!important}.footer-bottom-inner{gap:16px;align-items:flex-start}.footer-legal{flex-wrap:wrap}}
 .agent-avatar,.res-avatar,.modal-agent-avatar{background:#8C8475!important;color:#F8F3E9}
 .footer-bottom,.footer-bottom a{color:#C9BCA8}
 
-/* Remove legacy blue logo tiles from every placement, including neighborhood footers. */
-.logo-img.logo-on-white,.logo-img.logo-on-white.logo-transparent{background:transparent!important;border-radius:0!important;object-fit:contain!important;mix-blend-mode:normal}
-.logo{position:relative}.logo-img.brand-symbol-gold{display:none}
-.navbar .logo-img.brand-symbol-gold{display:block;position:absolute;inset-inline-start:0;top:50%;opacity:0;pointer-events:none;transform:translateY(-50%)}
-.navbar .logo-img{transition:transform .24s ease,opacity .2s ease!important}
-@media(hover:hover){
- .navbar .logo:hover .brand-symbol-dark,.navbar .logo:hover .brand-symbol-light{opacity:0;transform:scale(1.16)!important}
- .navbar .logo:hover .brand-symbol-gold{opacity:1;transform:translateY(-50%) scale(1.16)!important;box-shadow:none!important}
-}
-.navbar .logo:focus-visible .brand-symbol-dark,.navbar .logo:focus-visible .brand-symbol-light{opacity:0}
-.navbar .logo:focus-visible .brand-symbol-gold{opacity:1;transform:translateY(-50%) scale(1.16)!important}
 .hood-map-title{font-size:20px;margin:0 0 14px;color:#242424}body[data-city] #hoodMap{height:420px;border-radius:16px}
 @media(max-width:600px){body[data-city] #hoodMap{height:340px}}
-@media(prefers-reduced-motion:reduce){.navbar .logo-img{transition:none!important}.navbar .logo:hover .brand-symbol-gold,.navbar .logo:focus-visible .brand-symbol-gold{transform:translateY(-50%)!important}}
 body[data-city] .highlight-card,body[data-city] .section-tag{background:#E8DDC7;color:#242424;border-color:#C8A052}
 body[data-city] .highlight-card strong{color:#242424}body[data-city] .highlight-card p{color:#625C50}
 .hood-map-title{padding:14px 16px 0}.map-wrapper{border-color:#C9BCA8}#hoodMapCount{padding:10px}
@@ -201,8 +195,6 @@ input[type=checkbox],input[type=radio]{accent-color:#8C6B2F}
 /* One cream surface while mobile navigation is expanded. */
 .navbar:has(.mobile-menu.open){background:#F8F3E9!important;backdrop-filter:none;box-shadow:none!important}
 .navbar:has(.mobile-menu.open) .logo-main{color:#242424!important}
-.navbar:has(.mobile-menu.open) .brand-symbol-light{display:none}
-.navbar:has(.mobile-menu.open) .brand-symbol-dark{display:block}
 .navbar:has(.mobile-menu.open) .hamburger span{background:#242424}
 .mobile-menu{border-top:1px solid #C9BCA8}
 .mobile-menu>a{border-bottom:1px solid #DCD2BF!important}
@@ -713,7 +705,7 @@ body[data-city] .area-intro .btn-primary{margin:0;background:#242424!important;c
   .mavo-catalog-page .scroll-top{inset-inline-end:139px}
   .mavo-catalog-page .navbar .logo{gap:3px}
   .mavo-catalog-page .navbar .logo-main{font-size:18px!important}
-  .mavo-catalog-page .navbar .logo-img{width:39px!important}
+  .mavo-catalog-page .navbar .logo>svg{width:39px}
 }
 .mavo-catalog-page :is(#neighborhoods,#properties){padding-block:54px}
 .mavo-home-sections #map-section{padding-block:54px 32px}
