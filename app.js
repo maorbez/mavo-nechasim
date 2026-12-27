@@ -41,7 +41,9 @@ const CITY_HOODS = {
 function waLink(p) {
   const type = String(p && p.type || '');
   const title = String(p && p.title || '');
-  const officeDirect = type.startsWith('commercial') || type.startsWith('building') ||
+  // The property card in the Office decides; the listing itself only until that is known.
+  const route = typeof window === 'undefined' ? undefined : window.MavoInquiryRoutes?.of(p?.id);
+  const officeDirect = route ? route === 'office' : type.startsWith('commercial') || type.startsWith('building') ||
     /(?:^|[^\u0590-\u05ff])(?:בניינים|בניי?ן\s+(?:שלם|משרדים|מסחרי|למכירה|להשכרה|להשקעה)|מבנה\s+(?:שלם|מסחרי|משרדים|להשקעה|למכירה|להשכרה)|[בלה]?(?:צד\s+ג['׳]?|סאבלט|סבלט|(?:שכירות|השכרת|שכירויות|השכרות)\s+משנה))(?:$|[^\u0590-\u05ff])|^(?!.*(?:דירה|דירת|חדר|סטודיו|פנטהאוז|דופלקס|apartment|flat|studio|room)).*(?:בניי?ן\s+(?:מגורים|לשימור)|כל\s+הבניי?ן|residential\s+building)|\b(?:(?:whole|entire|office)\s+building|building\s+for\s+(?:sale|rent)|sub-?let)\b/i.test(title);
   const number = officeDirect ? OFFICE_WA_NUMBER : WA_NUMBER;
   // The bot recognises the property by "נכס #N"; the preview URL alone is not enough.
@@ -1350,6 +1352,10 @@ function initLazySections() {
 document.addEventListener('DOMContentLoaded', async () => {
   // Live catalog is authoritative; outages are disclosed without stale listings.
   const session=window.getMavoCatalogSession();
+  document.addEventListener('mavo-inquiry-routes',()=>{
+    const open=properties.find(p=>p.id===currentPropertyId);
+    if(open)document.getElementById('modalWA').href=waLink(open);
+  });
   const urlParams = new URLSearchParams(window.location.search);
   let propId = urlParams.get('prop');
   const toggle = document.getElementById('mapFilterToggle');

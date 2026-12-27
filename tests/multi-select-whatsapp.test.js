@@ -12,7 +12,7 @@ test('several homes make one message to the bot with every number',()=>{
 test('commercial and building picks go to the office, apart from the homes',()=>{
  const groups=whatsappGroups([{id:111,type:'commercial-rent'},{id:101,type:'rent',title:'דירת 2 חדרים בבניין חדש'}]);
  assert.deepEqual(groups.map(g=>[parts(g).to,g.ids]),[['972535542002',[101]],['972548026123',[111]]]);
- assert.deepEqual(groups.map(g=>g.label),['מגורים (1)','מסחרי / בניין (1)']);
+ assert.deepEqual(groups.map(g=>g.label),['המשרד (1)','מאור (1)']);
  const buildings=whatsappGroups([
   {id:201,type:'sale',title:'בניין מגורים למכירה בפלורנטין'},
   {id:202,type:'building',title:'נכס להשכרה'},
