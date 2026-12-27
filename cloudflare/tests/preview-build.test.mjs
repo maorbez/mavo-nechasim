@@ -54,6 +54,11 @@ test('guard rejects production APIs and all writes and intercepts messaging and 
   context.window=context;vm.runInNewContext(await readFile(join(out,'preview-guard.js'),'utf8'),context);
   for(const [url,init] of [['https://forms.mavorealestate.com/public/search-requests',{method:'POST'}],['https://tnkiwgewdancvmkhzlwz.supabase.co/rest/v1/properties',{}],['/api/properties.json',{method:'POST'}],['/api/unknown',{}],['/office/crm',{}],['//evil.example/test.json',{}]])await assert.rejects(context.fetch(url,init));
   await context.fetch('/api/properties.json');await context.fetch('/assets/regions/neighborhood-catalog-2026-10-08.json?v=2');assert.equal(calls.length,2);
+  await assert.rejects(context.fetch('https://mavo-office-production.up.railway.app/public/inquiry-routes'));
+  const drawer=await readFile(join(out,'region-drawer.js'),'utf8');
+  const [,mapUrl]=drawer.match(/const CATALOG_URL='([^']+)'/);
+  await context.fetch(mapUrl);
+  assert.equal(calls.at(-1)[0],mapUrl);
   assert.equal(context.navigator.sendBeacon('/api/write','private'),false);
   assert.equal(context.open('https://wa.me/123'),null);
   assert.throws(()=>new context.WebSocket('wss://example.invalid'));
@@ -62,6 +67,45 @@ test('guard rejects production APIs and all writes and intercepts messaging and 
   const event={target:{closest:()=>({getAttribute:()=> 'https://wa.me/123',href:'https://wa.me/123'})},preventDefault:()=>prevented++,stopImmediatePropagation:()=>stopped++};listeners.click(event);assert.equal(prevented,1);
   listeners.submit({...event,target:{id:'contact-form',classList:{contains:()=>false}}});assert.equal(stopped,2);
   listeners.submit({...event,target:{classList:{contains:c=>c==='nav-search'}}});assert.equal(prevented,2,'navigation search remains usable');
+});
+
+test('preview ships municipal map geometry and atlas but no live Office routing script',async t=>{
+  const out=await build(t);
+  assert.ok(!(await files(out)).includes('inquiry-routes.js'));
+  const drawer=await readFile(join(out,'region-drawer.js'),'utf8');
+  const [,loader]=drawer.match(/(async function loadBasemapStyle\(night\)\{[\s\S]+?\n  \})/);
+  const style=vm.runInNewContext(`(${loader})`);
+  const day=JSON.parse(JSON.stringify(await style(false))),night=JSON.parse(JSON.stringify(await style(true)));
+  for(const theme of [day,night]){
+    assert.deepEqual(theme.sources,{});
+    assert.equal(theme.glyphs,undefined);
+    assert.deepEqual(theme.layers.map(layer=>layer.type),['background']);
+  }
+  assert.notEqual(day.layers[0].paint['background-color'],night.layers[0].paint['background-color']);
+  assert.doesNotMatch(drawer,/mavo-areas-labels|'text-field'/);
+  assert.match(drawer,/const hitLayers=\['mavo-areas-dots','mavo-areas-fill'\]/);
+  assert.match(drawer,/if\(areaId\)toggleArea\(areaId\)/);
+  const [,mapFile]=drawer.match(/const CATALOG_URL='([^'?]+)\?/);
+  const map=JSON.parse(await readFile(join(out,mapFile),'utf8'));
+  assert.deepEqual(Object.keys(map).sort(),['areas','cities','version']);
+  assert.ok(map.areas.length>0 && map.cities.length>0);
+  const areaFields='id city_id municipal_id name aliases geometry labelPoint bbox source_url source_layer source_id_field geometry_kind source_import_date display_name alias_note alias_source_url selection_note bbox_kind id_source_url id_provenance source_id_label approximate point_name point_address point_source_url point_link point_method point_address_source_url area_reference_map_url alias_sources municipal_neighborhood_no source_name_field source_config_code source_copyright_text source_update_date'.split(' ');
+  const cityFields='id name aliases bbox id_source_url bbox_kind source_url'.split(' ');
+  for(const city of map.cities)assert.ok(Object.keys(city).every(key=>cityFields.includes(key)));
+  for(const area of map.areas){
+    assert.ok(Object.keys(area).every(key=>areaFields.includes(key)));
+    assert.ok(map.cities.some(city=>city.id===area.city_id));
+    assert.ok(area.labelPoint.length===2 && area.labelPoint.every(Number.isFinite));
+    if(area.geometry)assert.ok(['Polygon','MultiPolygon'].includes(area.geometry.type));
+    else assert.match(area.point_method,/municipality for a public reference place/);
+    if(area.point_address)assert.equal(new URL(area.point_address_source_url).hostname,'www.givatayim.muni.il');
+  }
+  const html=await readFile(join(out,'looking.html'),'utf8');
+  assert.match(html,/src="studio-atlas-data\.js"[\s\S]+src="looking\.js"/);
+  const context={window:{}};
+  vm.runInNewContext(await readFile(join(out,'studio-atlas-data.js'),'utf8'),context);
+  const groups=context.window.MAVO_STUDIO_ATLAS.groups;
+  assert.ok(groups.length>0 && groups.every(group=>group.d.length>0));
 });
 
 test('builder refuses existing output and paths inside source without changing originals',async t=>{

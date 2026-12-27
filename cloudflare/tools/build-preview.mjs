@@ -12,6 +12,9 @@ const scripts=['accessibility.js','db.js','app.js','catalog.js','catalog-ui.js',
 const styles=['catalog.min.css','intake.min.css','style.css','style.min.css','brand.css','catalog-ui.css','home-sections.css','looking.css','public-photo.css','property-status.css','region-drawer.css','legal.css'];
 const assets=['assets/brand/mavo-inline.svg','assets/brand/favicon-v39.svg','assets/brand/favicon-v37.png','assets/brand/apple-touch-icon-v37.png','assets/brand/photo-badge-v5.png','assets/brand/Heebo-core.woff2','assets/brand/Heebo.woff2','assets/brand/Heebo.ttf','assets/brand/Heebo-OFL.txt','assets/brand/mavo-share-v32.png','assets/brand/mavo-skyline-cream.webp','assets/brand/mavo-skyline-cream-sm.webp','assets/brand/mavo-skyline-night.webp','assets/brand/mavo-skyline-night-sm.webp','assets/regions/map-labels-v1.json','assets/regions/neighborhood-catalog-2026-10-08.json'];
 const directories=['assets/neighborhoods','assets/maps'];
+// Public geography shared with the live site; no listings or customer records.
+scripts.push('studio-atlas-data.js');
+assets.push('assets/regions/neighborhood-catalog-map-2026-10-08.json');
 const banner='סביבת בדיקה — נכסים סינתטיים בלבד. פניות, הודעות וכניסת מנהלים חסומות; שום פרט אינו נשמר.';
 const csp="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://tiles.openfreemap.org; connect-src 'self' https://tile.openstreetmap.org https://tiles.openfreemap.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'";
 
@@ -97,6 +100,24 @@ function patch(file,text){
     text=text.slice(0,start)+"  function success() { showError('סביבת בדיקה: הבקשה לא נשמרה ולא נשלחה.'); }\n"+text.slice(end);
     text=text.replace('הטופס עדיין לא פתוח לשליחה. אפשר לפנות למשרד בטלפון 054-802-6123.','סביבת בדיקה: השליחה חסומה; הפרטים לא נשמרו ולא נשלחו.');
   }
+  if(file==='region-drawer.js'){
+    // The local neighborhood overlay must render even when public tiles/fonts cannot load.
+    const start=text.indexOf('  async function loadBasemapStyle(night){');
+    const end=text.indexOf('\n  }\n',start);
+    if(start<0||end<0)throw new Error('Copied neighborhood basemap loader changed; review patch');
+    text=text.slice(0,start)+`  async function loadBasemapStyle(night){
+    return {version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':night?'#141925':'#F4EDE0'}}]};
+  }`+text.slice(end+4);
+    // Without remote glyphs, keep selectable outlines, dots and their built-in tooltips/list.
+    const labels=text.indexOf("      glMap.addLayer({\n        id:'mavo-areas-labels',");
+    const ready=text.indexOf('      mapReady=true;',labels);
+    if(labels<0||ready<0||!text.slice(labels,ready).includes("id:'mavo-areas-labels-selected',"))throw new Error('Copied neighborhood label layers changed; review patch');
+    text=(text.slice(0,labels)+text.slice(ready))
+      .replace(/      (?:const (?:selectedVisibleIds|selFilter|unselFilter)=|  if\(chosen&&visibleIds\.includes\().*\n/g,'')
+      .replace(/      glMap\.setFilter\('mavo-areas-labels(?:-selected)?',.*\n/g,'')
+      .replace("'mavo-areas-labels-selected','mavo-areas-labels',",'');
+    if(text.includes('mavo-areas-labels'))throw new Error('Copied neighborhood label references changed; review patch');
+  }
   if(file==='public-photo.js'){
     // No legacy customer-derived fallback images are exported to this preview.
     const start=text.indexOf('  async function publicSource(url'),end=text.indexOf('\n  function source(url',start);
@@ -109,7 +130,8 @@ function patch(file,text){
     text=text.replace(/<script data-catalog-start>[\s\S]*?<\/script>/g,'');
     text=text.replace(/<script src="([\w-]+\.min\.js)(?:\?v=[\w-]+)?"( defer)?><\/script>/g,(_,name,defer='')=>{
       if(!bundles[name])throw new Error('Unrecognized preview bundle: '+name);
-      return bundles[name].filter(script=>script!=='language-bridge.js').map(script=>{
+      // Neither live translation nor Office inquiry routing belongs in the synthetic preview.
+      return bundles[name].filter(script=>!['language-bridge.js','inquiry-routes.js'].includes(script)).map(script=>{
         if(!scripts.includes(script))throw new Error('Missing preview patch review: '+script);
         return `<script src="${script}"${defer}></script>`;
       }).join('\n');
