@@ -414,6 +414,7 @@ function openPropertyModal(p,trigger,fromLink=false) {
   const overlay = document.getElementById('propModalOverlay');
   if (!overlay) { window.location.href='index.html?prop='+encodeURIComponent(p.id); return; }
 
+  selectInquiryForm(p.id);
   // Gallery (photos + optional videos; image main click opens a fullscreen lightbox)
   const main = document.getElementById('galleryMain');
   const thumbsEl = document.getElementById('galleryThumbs');
@@ -899,21 +900,74 @@ function setupContactPhoneValidation(doc) {
 // Website inquiries are saved straight into Office (lead + follow-up). The email
 // stays as Maor's notification and as the fallback if Office cannot be reached.
 const OFFICE_CONTACT_ENDPOINT = 'https://forms.mavorealestate.com/public/contact-requests';
+// A detached form retains its own draft, consent, validation and pending button.
+const propertyForms = new Map();
+let blankInquiryForm, inquiryView = 0;
+function selectInquiryForm(number) {
+  const current = document.getElementById('modalFormSub').nextElementSibling;
+  if (!blankInquiryForm) {
+    blankInquiryForm = current.cloneNode(true);
+    blankInquiryForm.reset();
+  }
+  const form = propertyForms.get(number) || blankInquiryForm.cloneNode(true);
+  if (current !== form) current.replaceWith(form);
+  propertyForms.set(number, form);
+  inquiryView++;
+}
+
+function draftValues(form) {
+  return JSON.stringify(Array.from(form.elements || [], field => [field.value, field.checked]));
+}
+
+// Only an opaque fingerprint and UUID may survive a reload in this tab.
+const pendingInquiries = new Map();
+async function inquiryRetry(body) {
+  const data = JSON.stringify(body);
+  let slot;
+  try {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+    slot = 'mavo-contact-retry:' + Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
+  } catch { /* In-memory retries still work without Web Crypto digest. */ }
+  const fingerprint = slot || data;
+  let key = pendingInquiries.get(fingerprint);
+  if (slot && !key) {
+    try { key = sessionStorage.getItem(slot); } catch {}
+  }
+  if (!key) key = crypto.randomUUID();
+  pendingInquiries.set(fingerprint, key);
+  if (slot) {
+    try { sessionStorage.setItem(slot, key); } catch {}
+  }
+  return { key, clear() {
+    pendingInquiries.delete(fingerprint);
+    if (slot) {
+      try { sessionStorage.removeItem(slot); } catch {}
+    }
+  }};
+}
+
 async function deliverInquiry(form, emailPayload, inquiry) {
   const val = sel => (form.querySelector(sel)?.value || '').trim();
   const timeout = () => typeof AbortSignal!=='undefined' && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined;
-  const office = fetch(OFFICE_CONTACT_ENDPOINT, {
-    signal:timeout(),
-    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      schema_version: 1, idempotency_key: crypto.randomUUID(), source: 'mavo_public_contact', website: '',
+  const body = {
+      schema_version: 1, source: 'mavo_public_contact', website: '',
       contact: { name: val('[name="name"]'), phone: val('[name="phone"]'), email: val('[name="email"]') },
       inquiry: { subject: inquiry.subject.slice(0, 60), message: val('[name="message"]').slice(0, 2000),
                  property_number: inquiry.propertyNumber, property_title: inquiry.title.slice(0, 200) },
       consent: { privacy_version: '2026-10-02', privacy_accepted: true, contact: true },
-    }),
-  }).then(res => res.ok, () => false);
+  };
+  const retry = await inquiryRetry(body);
+  const office = fetch(OFFICE_CONTACT_ENDPOINT, {
+    signal:timeout(),
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...body, idempotency_key: retry.key }),
+  }).then(async res => {
+    if (!res.ok) return false;
+    const confirmation = await res.json();
+    return confirmation?.ok === true && confirmation.saved === true &&
+      /^[a-f0-9]{32}$/.test(confirmation.receipt);
+  }).catch(() => false);
   const email = fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
     signal:timeout(),
     method: 'POST',
@@ -922,6 +976,8 @@ async function deliverInquiry(form, emailPayload, inquiry) {
   // FormSubmit answers 200 with success "false" until the inbox activates the form.
   }).then(res => res.ok && res.json().then(body => String(body?.success) === 'true', () => false), () => false);
   const [saved, emailed] = await Promise.all([office, email]);
+  // A fallback email does not confirm the Office write. Keep its retry key.
+  if (saved) retry.clear();
   return saved || emailed;
 }
 
@@ -944,6 +1000,10 @@ async function submitModalForm(e) {
   const origText = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'שולח...';
+  const number = Number(currentPropertyId);
+  const view = inquiryView;
+  const draft = draftValues(form);
+  const isCurrent = () => view === inquiryView && currentPropertyId === number;
   try {
     const val = sel => (form.querySelector(sel)?.value || '').trim();
     const payload = {
@@ -956,14 +1016,17 @@ async function submitModalForm(e) {
       message: val('[name="message"]') || 'לא צוין',
       marketing_consent: form.querySelector('[name="marketingConsent"]')?.checked ? 'כן' : 'לא',
     };
-    const number = Number(currentPropertyId);
     const ok = await deliverInquiry(form, payload, {
       subject: payload.interest, title: payload.property,
       propertyNumber: Number.isSafeInteger(number) && number > 0 ? number : null,
     });
-    if (ok) { if(currentPropertyId===number){closeModalBtn();form.reset();} showToast('הפנייה נשלחה! ניצור קשר בקרוב.'); }
-    else { showToast('שגיאה בשליחה — נסה שוב.'); }
-  } catch { showToast('שגיאה בשליחה — נסה שוב.'); }
+    const visible = isCurrent();
+    if (ok && draftValues(form) === draft && (visible || propertyForms.get(number) === form)) {
+      form.reset();
+      if (visible) closeModalBtn();
+    }
+    if (visible) showToast(ok ? 'הפנייה נשלחה! ניצור קשר בקרוב.' : 'שגיאה בשליחה — נסה שוב.');
+  } catch { if (isCurrent()) showToast('שגיאה בשליחה — נסה שוב.'); }
   finally { btn.disabled = false; if(contents)btn.replaceChildren(...contents);else btn.textContent = origText; }
 }
 

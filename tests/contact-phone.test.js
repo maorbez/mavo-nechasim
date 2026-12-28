@@ -6,7 +6,7 @@ function setup(handlerName,phoneValue){
  field('name','בדיקה מקומית');const phone=field('phone',phoneValue);field('email');field('message');field('interest');field('subject');field('marketingConsent');field('_honey');
  const button={textContent:'שליחה',disabled:false};
  const form={querySelector(selector){if(selector==='button[type="submit"]')return button;return fields.get(selector.match(/name="([^"]+)"/)?.[1]);},reset(){this.resetCalled=true;}};
- const ctx={crypto:{randomUUID:()=>'00000000-0000-4000-8000-000000000000'},currentPropertyId:handlerName==='submitModalForm'?42:null,fetch:async(url,init)=>{(url.includes('formsubmit')?calls:office).push({url,payload:JSON.parse(init.body)});return {ok:true,json:async()=>({success:'true'})};},CONTACT_EMAIL:'isolated@example.invalid',document:{getElementById:()=>({textContent:'נכס בדיקה'})},showToast:m=>toasts.push(m),closeModalBtn(){}};
+ const ctx={crypto:{randomUUID:()=>'00000000-0000-4000-8000-000000000000'},currentPropertyId:handlerName==='submitModalForm'?42:null,fetch:async(url,init)=>{(url.includes('formsubmit')?calls:office).push({url,payload:JSON.parse(init.body)});return {ok:true,json:async()=>({success:'true',ok:true,saved:true,receipt:'a'.repeat(32)})};},CONTACT_EMAIL:'isolated@example.invalid',document:{getElementById:()=>({textContent:'נכס בדיקה'})},showToast:m=>toasts.push(m),closeModalBtn(){}};
  const helperStart=source.indexOf('function contactPhoneError('),helperEnd=source.indexOf('async function submitModalForm(');
  if(helperStart>=0)vm.runInNewContext(source.slice(helperStart,helperEnd),ctx);
  const start=source.indexOf('async function '+handlerName+'('),end=source.indexOf('\n}\n',start)+3;
@@ -31,7 +31,7 @@ for(const handler of ['submitForm','submitModalForm']){
   assert.equal(sent.payload.source,'mavo_public_contact');assert.equal(sent.payload.inquiry.property_number,handler==='submitModalForm'?42:null);
   assert.deepEqual(sent.payload.consent,{privacy_version:'2026-10-02',privacy_accepted:true,contact:true});
   for(const down of ['office','email']){
-   const g=setup(handler,'050-123-4567');g.ctx.fetch=async url=>{if((url.includes('formsubmit')?'email':'office')===down)throw new Error('down');return {ok:true,json:async()=>({success:'true'})};};
+   const g=setup(handler,'050-123-4567');g.ctx.fetch=async url=>{if((url.includes('formsubmit')?'email':'office')===down)throw new Error('down');return {ok:true,json:async()=>({success:'true',ok:true,saved:true,receipt:'a'.repeat(32)})};};
    await g.submit();assert.deepEqual(g.toasts,['הפנייה נשלחה! ניצור קשר בקרוב.']);
   }
   const h=setup(handler,'050-123-4567');h.ctx.fetch=async()=>({ok:false});await h.submit();assert.deepEqual(h.toasts,['שגיאה בשליחה — נסה שוב.']);
@@ -76,3 +76,83 @@ test('an old inquiry cannot close or clear a second property',async()=>{
  assert.equal(f.office[0].payload.inquiry.property_number,42);
  assert.equal(closed,false);assert.ok(!f.form.resetCalled);
 });
+
+for (const handler of ['submitForm','submitModalForm']) {
+ test(handler+' retry after ambiguous timeout reuses only the same Office request key across reload', async()=>{
+  const storage=new Map(), keys=[];
+  let saved=false;
+  const load=()=>{
+   const f=setup(handler,'050-123-4567');
+   Object.assign(f.ctx,{crypto:require('node:crypto').webcrypto,TextEncoder,
+    sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    fetch:async(url,init)=>{
+     if(url.includes('formsubmit'))return {ok:false};
+     keys.push(JSON.parse(init.body).idempotency_key);
+     if(!saved)throw new DOMException('Timed out','TimeoutError');
+     return {ok:true,json:async()=>({ok:true,saved:true,receipt:'a'.repeat(32)})};
+    }});
+   return f;
+  };
+  const f=load();await f.submit();await f.submit();
+  assert.equal(storage.size,1);
+  assert.match([...storage.keys()][0],/^mavo-contact-retry:[a-f0-9]{64}$/);
+  assert.equal([...storage.values()][0],keys[0]);
+  assert.equal(keys[0],keys[1]);
+  const g=load();
+  const message=g.form.querySelector('[name="message"]');
+  message.value='different';await g.submit();
+  assert.notEqual(keys[2],keys[0]);
+  message.value='';saved=true;await g.submit();
+  assert.equal(keys[3],keys[0]);
+  await g.submit();assert.notEqual(keys[4],keys[0]);
+ });
+}
+
+test('modal drafts and pending controls belong to one property, including a late response',async()=>{
+ const f=setup('submitModalForm','050-123-4567');
+ let visible,closed=false,resolveOffice;
+ const subtitle={get nextElementSibling(){return visible},textContent:'synthetic'};
+ function makeForm(){
+  const fields={name:{value:'',setCustomValidity(){}},phone:{value:'',setCustomValidity(){}},message:{value:''},marketingConsent:{checked:false}};
+  const btn={disabled:false,textContent:'send'};
+  return {fields,btn,elements:Object.values(fields),cloneNode:makeForm,replaceWith(next){visible=next;},
+   reset(){for(const field of this.elements) {field.value='';field.checked=false;}},
+   querySelector(sel){return sel.startsWith('button')?btn:fields[sel.match(/name="([^"]+)"/)?.[1]];}};
+ }
+ visible=makeForm();
+ f.ctx.document.getElementById=()=>subtitle;f.ctx.closeModalBtn=()=>{closed=true;};
+ f.ctx.fetch=async url=>url.includes('formsubmit')?{ok:false}:new Promise(resolve=>{resolveOffice=resolve;});
+ const open=id=>{f.ctx.currentPropertyId=id;f.ctx.selectInquiryForm(id);return visible;};
+ const first=open(42);
+ first.fields.name.value='synthetic';first.fields.phone.value='050-123-4567';
+ first.fields.message.value='only 42';first.fields.marketingConsent.checked=true;
+ const pending=f.ctx.submitModalForm({target:first,preventDefault(){}});
+ await new Promise(resolve=>setImmediate(resolve));
+ const second=open(43);
+ assert.equal(second.fields.message.value,'');assert.equal(second.fields.marketingConsent.checked,false);
+ assert.equal(second.btn.disabled,false);assert.equal(first.btn.disabled,true);
+ second.fields.message.value='only 43';
+ assert.equal(open(42).fields.message.value,'only 42');
+ first.fields.message.value='new draft for 42';
+ open(43);resolveOffice({ok:true,json:async()=>({ok:true,saved:true,receipt:'a'.repeat(32)})});await pending;
+ assert.equal(visible.fields.message.value,'only 43');
+ assert.equal(closed,false);assert.deepEqual(f.toasts,[]);
+ assert.equal(open(42).fields.message.value,'new draft for 42');
+ assert.equal(first.btn.disabled,false);
+});
+
+for (const handler of ['submitForm','submitModalForm']) {
+ test(handler+' keeps the Office key after email-only success and a malformed Office response', async()=>{
+  const f=setup(handler,'050-123-4567'), keys=[];
+  f.ctx.crypto=require('node:crypto').webcrypto;
+  f.ctx.fetch=async (url,init)=>{
+   if(url.includes('formsubmit'))return {ok:true,json:async()=>({success:keys.length===1})};
+   keys.push(JSON.parse(init.body).idempotency_key);
+   if(keys.length===1)throw Error('lost reply');
+   return {ok:true,json:async()=>keys.length===2?{}:{ok:true,saved:true,receipt:'a'.repeat(32)}};
+  };
+  await f.submit();await f.submit();await f.submit();await f.submit();
+  assert.equal(keys[1],keys[0]);assert.equal(keys[2],keys[0]);assert.notEqual(keys[3],keys[0]);
+  assert.match(f.toasts[1],/שגיאה/);
+ });
+}
