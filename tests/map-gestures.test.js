@@ -28,11 +28,13 @@ test('listing map theme follows local daytime/nighttime hours instead of OS dark
   assert.doesNotMatch(css,/@media\(prefers-color-scheme:dark\)/);
   assert.match(css,/\.mavo-map-night/);
 });
-test('embedded map leaves regular wheel scrolling to the page and zooms on pinch, modifier, or fullscreen',()=>{
-  assert.equal(shouldHandleWheelZoom({ctrlKey:false,metaKey:false},false),false);
-  assert.equal(shouldHandleWheelZoom({ctrlKey:true,metaKey:false},false),true);
-  assert.equal(shouldHandleWheelZoom({ctrlKey:false,metaKey:true},false),true);
-  assert.equal(shouldHandleWheelZoom({ctrlKey:false,metaKey:false},true),true);
+test('wheel zoom respects scrollable results and ignores horizontal or consumed events',()=>{
+  const over=(selector,height=240)=>({deltaY:-120,target:{closest:s=>s===selector?{scrollHeight:height,clientHeight:120}:null}});
+  assert.equal(shouldHandleWheelZoom(over('.mavo-area-list')),false);
+  assert.equal(shouldHandleWheelZoom(over('.leaflet-control')),false);
+  assert.equal(shouldHandleWheelZoom(over('.mavo-area-list',120)),true);
+  assert.equal(shouldHandleWheelZoom({deltaY:0}),false);
+  assert.equal(shouldHandleWheelZoom({deltaY:120,defaultPrevented:true}),false);
 });
 test('phones hand every map gesture to the map, with no lock button',()=>{
   const css=fs.readFileSync(path.join(root,'brand.css'),'utf8');
@@ -41,7 +43,7 @@ test('phones hand every map gesture to the map, with no lock button',()=>{
   const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
   assert.doesNotMatch(app,/window\.scrollBy\(/);
 });
-test('addMavoBasemap wires time-of-day theme, iOS page-zoom block and non-hijacking wheel zoom',()=>{
+test('addMavoBasemap wires time-of-day theme, iOS page-zoom block and direct wheel zoom',()=>{
   function runAtHour(hour){
     const classes=new Set(), listeners=new Map(), winListeners=new Map(), docListeners=new Map();
     const styles=[];
@@ -121,18 +123,19 @@ test('addMavoBasemap wires time-of-day theme, iOS page-zoom block and non-hijack
   assert.deepEqual(night.styles,['assets/maps/mavo-listings-night.json']);
   assert.equal(night.classes.has('mavo-map-night'),true);
 
-  // Embedded regular wheel does not preventDefault or zoom
+  // Ordinary wheel zooms the embedded map without scrolling the page
   let prevented=false;
   day.listeners.get('wheel').forEach(fn=>fn({deltaY:120,deltaMode:0,ctrlKey:false,metaKey:false,defaultPrevented:false,preventDefault(){prevented=true;}}));
   day.flush();
-  assert.equal(prevented,false);
-  assert.equal(day.zoomCalls,0);
+  assert.equal(prevented,true);
+  assert.equal(day.zoomCalls,1);
 
+  prevented=false;
   // Pinch (ctrlKey) zooms even when embedded
   day.listeners.get('wheel').forEach(fn=>fn({deltaY:-6,deltaMode:0,ctrlKey:true,metaKey:false,defaultPrevented:false,preventDefault(){prevented=true;}}));
   day.flush();
   assert.equal(prevented,true);
-  assert.equal(day.zoomCalls,1);
+  assert.equal(day.zoomCalls,2);
 
   // Fullscreen wheel zooms without modifier
   prevented=false;
@@ -140,7 +143,7 @@ test('addMavoBasemap wires time-of-day theme, iOS page-zoom block and non-hijack
   day.listeners.get('wheel').forEach(fn=>fn({deltaY:-120,deltaMode:0,ctrlKey:false,metaKey:false,defaultPrevented:false,preventDefault(){prevented=true;}}));
   day.flush();
   assert.equal(prevented,true);
-  assert.equal(day.zoomCalls,2);
+  assert.equal(day.zoomCalls,3);
 
   // Safari gesturestart/gesturechange are prevented so pinch never zooms the page
   let gesturePrevented=0;

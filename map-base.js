@@ -11,8 +11,11 @@
     const hour = date.getHours();
     return hour < 6 || hour >= 19;
   }
-  function shouldHandleWheelZoom(event, inFullView) {
-    return Boolean(inFullView || event.ctrlKey || event.metaKey);
+  function shouldHandleWheelZoom(event) {
+    if (event.defaultPrevented || !event.deltaY) return false;
+    if (event.target?.closest('.leaflet-control')) return false;
+    const list = event.target?.closest('.mavo-area-list');
+    return !list || list.scrollHeight <= list.clientHeight + 1 || Boolean(event.ctrlKey || event.metaKey);
   }
   if (window.maplibregl) {
     const rtl = maplibregl.setRTLTextPlugin(new URL('assets/maps/rtl-text.js', document.baseURI).href, true);
@@ -189,7 +192,6 @@
     if (container.id === 'mainMap' || container.id === 'hoodMap') {
       installMapView(map, container, footer);
     }
-    const isExpanded = () => Boolean(container.closest?.('.mavo-map-view') || container.closest?.('.mavo-region-drawer'));
 
     // Block iOS Safari native page pinch-zoom over the map so pinch always stays inside the map.
     const preventPageZoom = function (event) {
@@ -215,9 +217,8 @@
     map.on('dragstart', cancelWheel);
     container.addEventListener('touchstart', cancelWheel, {passive:true});
     container.addEventListener('wheel', function (event) {
-      if (event.defaultPrevented || !event.deltaY) return;
-      // Leave normal page scrolling uninterrupted over embedded maps; zoom on pinch, Ctrl/Cmd+wheel, or fullscreen.
-      if (!shouldHandleWheelZoom(event, isExpanded())) return;
+      // Capture before Leaflet stops wheel events on listing previews.
+      if (!shouldHandleWheelZoom(event)) return;
       event.preventDefault();
       if (!frame) targetZoom = map.getZoom();
       targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), targetZoom - wheelZoomDelta(event, container.clientHeight)));
@@ -234,7 +235,7 @@
         frame = next === targetZoom || reduced ? 0 : requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
-    }, {passive:false});
+    }, {passive:false, capture:true});
     map.on('unload', () => {
       cancelWheel();
       container.removeEventListener('gesturestart', preventPageZoom);
