@@ -96,7 +96,7 @@ for (const handler of ['submitForm','submitModalForm']) {
   const f=load();await f.submit();await f.submit();
   assert.equal(storage.size,1);
   assert.match([...storage.keys()][0],/^mavo-contact-retry:[a-f0-9]{64}$/);
-  assert.equal([...storage.values()][0],keys[0]);
+  assert.equal([...storage.values()][0],'mail:'+keys[0]);
   assert.equal(keys[0],keys[1]);
   const g=load();
   const message=g.form.querySelector('[name="message"]');
@@ -156,3 +156,37 @@ for (const handler of ['submitForm','submitModalForm']) {
   assert.match(f.toasts[1],/שגיאה/);
  });
 }
+
+for (const handler of ['submitForm','submitModalForm']) {
+ test(handler+' retries Office without duplicating an unconfirmed email after reload',async()=>{
+  const storage=new Map(), keys=[];
+  let emails=0;
+  async function submit(){
+   const f=setup(handler,'050-123-4567');
+   Object.assign(f.ctx,{crypto:require('node:crypto').webcrypto,TextEncoder,
+    sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    fetch:async(url,init)=>{
+     if(url.includes('formsubmit')){emails++;throw Error('lost acknowledgement');}
+     keys.push(JSON.parse(init.body).idempotency_key);
+     if(keys.length===1)throw Error('lost acknowledgement');
+     return {ok:true,json:async()=>({ok:true,saved:true,receipt:'b'.repeat(32)})};
+    }});
+   await f.submit();return f;
+  }
+  await submit();const retry=await submit();
+  assert.equal(emails,1);assert.equal(keys[0],keys[1]);assert.equal(retry.form.resetCalled,true);
+  await submit();assert.equal(emails,2);assert.notEqual(keys[2],keys[1]);
+ });
+ test(handler+' permits a second email after an explicit refusal',async()=>{
+  const f=setup(handler,'050-123-4567');let attempts=0;
+  f.ctx.fetch=async url=>url.includes('formsubmit')?{ok:true,json:async()=>({success:++attempts===2})}:{ok:false};
+  await f.submit();await f.submit();assert.equal(attempts,2);assert.equal(f.form.resetCalled,true);
+ });
+}
+test('general form retains edits made while an earlier request is pending',async()=>{
+ const f=setup('submitForm','050-123-4567');
+ const message=f.form.querySelector('[name="message"]');
+ f.form.elements=[message];message.value='original';
+ const posted=f.submit();message.value='next draft';await posted;
+ assert.ok(!f.form.resetCalled);
+});

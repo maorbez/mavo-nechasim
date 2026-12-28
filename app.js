@@ -919,7 +919,7 @@ function draftValues(form) {
   return JSON.stringify(Array.from(form.elements || [], field => [field.value, field.checked]));
 }
 
-// Only an opaque fingerprint and UUID may survive a reload in this tab.
+// Only a fingerprint, UUID and email-attempt marker survive a tab reload.
 const pendingInquiries = new Map();
 async function inquiryRetry(body) {
   const data = JSON.stringify(body);
@@ -929,21 +929,34 @@ async function inquiryRetry(body) {
     slot = 'mavo-contact-retry:' + Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('');
   } catch { /* In-memory retries still work without Web Crypto digest. */ }
   const fingerprint = slot || data;
-  let key = pendingInquiries.get(fingerprint);
-  if (slot && !key) {
-    try { key = sessionStorage.getItem(slot); } catch {}
+  let record = pendingInquiries.get(fingerprint);
+  if (!record && slot) {
+    try { record = sessionStorage.getItem(slot); } catch {}
   }
-  if (!key) key = crypto.randomUUID();
-  pendingInquiries.set(fingerprint, key);
-  if (slot) {
-    try { sessionStorage.setItem(slot, key); } catch {}
-  }
-  return { key, clear() {
-    pendingInquiries.delete(fingerprint);
+  const key = record ? record.replace(/^mail:/, '') : crypto.randomUUID();
+  const save = value => {
+    pendingInquiries.set(fingerprint, value);
     if (slot) {
-      try { sessionStorage.removeItem(slot); } catch {}
+      try { sessionStorage.setItem(slot, value); } catch {}
     }
-  }};
+  };
+  // FormSubmit has no Office idempotency key. Reserve the attempt before
+  // dispatch so that an ambiguous response cannot trigger a second email.
+  const sendEmail = record !== 'mail:' + key;
+  save('mail:' + key);
+  return { key, sendEmail,
+    refused() {
+      if (pendingInquiries.get(fingerprint) === 'mail:' + key) save(key);
+    },
+    clear() {
+      const current = pendingInquiries.get(fingerprint);
+      if (current !== key && current !== 'mail:' + key) return;
+      pendingInquiries.delete(fingerprint);
+      if (slot) {
+        try { sessionStorage.removeItem(slot); } catch {}
+      }
+    }
+  };
 }
 
 async function deliverInquiry(form, emailPayload, inquiry) {
@@ -968,13 +981,18 @@ async function deliverInquiry(form, emailPayload, inquiry) {
     return confirmation?.ok === true && confirmation.saved === true &&
       /^[a-f0-9]{32}$/.test(confirmation.receipt);
   }).catch(() => false);
-  const email = fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
+  const email = retry.sendEmail && fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
     signal:timeout(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(emailPayload),
   // FormSubmit answers 200 with success "false" until the inbox activates the form.
-  }).then(res => res.ok && res.json().then(body => String(body?.success) === 'true', () => false), () => false);
+  }).then(async res => {
+    if (!res.ok) return false;
+    const reply = await res.json();
+    if (String(reply?.success) === 'false') retry.refused();
+    return String(reply?.success) === 'true';
+  }).catch(() => false);
   const [saved, emailed] = await Promise.all([office, email]);
   // A fallback email does not confirm the Office write. Keep its retry key.
   if (saved) retry.clear();
@@ -1226,6 +1244,7 @@ async function submitForm(e) {
   const origText = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'שולח...';
+  const draft = draftValues(form);
   try {
     const payload = {
       _subject: 'פנייה חדשה מאתר מבוא נכסים',
@@ -1237,7 +1256,13 @@ async function submitForm(e) {
       marketing_consent: form.querySelector('[name="marketingConsent"]').checked ? 'כן' : 'לא',
     };
     const ok = await deliverInquiry(form, payload, { subject: payload.subject, title: '', propertyNumber: null });
-    if (ok) { showToast('הפנייה נשלחה! ניצור קשר בקרוב.'); form.reset(); if(typeof updateContactPlaceholder==='function')updateContactPlaceholder(); }
+    if (ok) {
+      showToast('הפנייה נשלחה! ניצור קשר בקרוב.');
+      if (draftValues(form) === draft) {
+        form.reset();
+        if (typeof updateContactPlaceholder === 'function') updateContactPlaceholder();
+      }
+    }
     else { showToast('שגיאה בשליחה — נסה שוב.'); }
   } catch { showToast('שגיאה בשליחה — נסה שוב.'); }
   finally { btn.disabled = false; if(contents)btn.replaceChildren(...contents);else btn.textContent = origText; }
