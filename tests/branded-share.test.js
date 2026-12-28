@@ -100,3 +100,10 @@ test('a one-apartment share says so instead of "1 דירות"',()=>{
  context.render({listings:[row]});assert.equal(nodes['#count'].textContent,'דירה אחת');
  context.render({listings:[row,{...row,price:8000}]});assert.equal(nodes['#count'].textContent,'2 דירות באוסף');
 });
+test('a fresh collection lease does not confirm apartment availability',()=>{
+ const read=name=>require('node:fs').readFileSync(require('node:path').join(__dirname,'..',name),'utf8');
+ const js=read('branded-share.js');
+ assert.doesNotMatch(js,/הזמינות נבדקה|מאמתים .*זמינות הדירות/);
+ assert.match(js,/לבירור זמינות הדירות פנו למשרד/);
+ assert.match(read('share.html'),/branded-share\.js\?v=8/);
+});
