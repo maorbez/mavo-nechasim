@@ -28,6 +28,7 @@ main{max-width:1120px;margin:auto;padding:0 28px calc(min(1280px,100vw)*.17 + 20
 .intro{margin:20px 0 22px}
 h1{font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
 .intro p{margin:0;color:var(--muted);font-size:16px;line-height:1.6;max-width:56ch}
+main:has(#properties:empty) .intro p{display:none}
 .status-panel{max-width:620px;margin:24px auto 36px;padding:32px 24px;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:18px}
 .status-panel h2{font-size:22px;margin:0 0 8px}
 .status-panel p{line-height:1.7;color:var(--muted);margin:0 0 16px}
