@@ -67,3 +67,33 @@
   .has-mavo-comparison{padding-bottom:150px}
   .has-mavo-comparison .float-wa,.has-mavo-comparison .a11y-widget{bottom:150px}
 }
+
+/* The open property: numbers in one strip, features as icons, and on a wide screen the photo beside the details. */
+.prop-modal:focus{outline:0}
+.modal-features{display:block;margin-bottom:16px}
+.modal-stats{display:flex;margin:0 0 14px;border-block:1px solid #e4dac7}
+.modal-stats>div{flex:1;min-width:0;display:flex;flex-direction:column-reverse;padding:11px 4px;text-align:center}
+.modal-stats>div+div{border-inline-start:1px solid #e4dac7}
+.modal-stats dd{margin:0;font-size:20px;font-weight:700;line-height:1.2;color:#242424}
+.modal-stats dt{margin-top:2px;font-size:13px;color:#625c50}
+.modal-features>.mavo-amenities{gap:8px 16px}
+.modal-features>.mavo-amenities>span{padding:0;border:0;background:none;font-size:14px}
+.modal-extra{margin:12px 0 0;font-size:14px;line-height:1.7;color:#4b463d}
+.modal-desc{font-size:15px;color:#4b463d;white-space:pre-line}
+.modal-agent{background:#fffdf8;border:1px solid #e4dac7}
+.modal-agent-phone{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-inline-start:auto;padding:0 12px;border-radius:10px;color:#242424;font-size:15px;font-weight:600;text-decoration:none}
+.modal-agent-phone:hover{background:#f3e7cf}
+.prop-modal .btn-waze{border:1px solid #cfc3a6;border-radius:12px;background:#fffdf8;color:#242424;box-shadow:none;font-weight:700}
+.prop-modal .btn-waze:hover{background:#f3e7cf;transform:none;box-shadow:none}
+.prop-modal .btn-waze svg{color:#0a7fb5}
+.lightbox{background:#1b1a18}
+.lb-counter{direction:ltr;unicode-bidi:isolate}
+@media(min-width:1000px){
+  .prop-modal{display:grid;grid-template:auto max-content auto/minmax(0,1.3fr) minmax(0,1fr);max-width:1180px}
+  .prop-modal>.modal-head{grid-column:1/-1}
+  .prop-modal>.modal-gallery{grid-area:2/1}
+  .prop-modal>.modal-body{display:contents}
+  .prop-modal .modal-left{grid-area:2/2/4/3;padding:24px 28px;border:0}
+  .prop-modal .modal-right{grid-area:3/1;border-radius:0}
+  .prop-modal .gallery-main{max-height:58svh}
+}

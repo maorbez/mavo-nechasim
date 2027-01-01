@@ -20,8 +20,12 @@ function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
-function bathsLabel(value) {
-  return Number(value) === 1 ? 'אמבטיה 1' : value + ' אמבטיות';
+// The extra line often repeats the number, rooms and size that are already on screen.
+function extraDetails(p) {
+  const plain = text => String(text).replace(/["״#]/g, '').replace(/\s+/g, ' ').trim();
+  const shown = [`נכס ${p.id}`, `${p.rooms} חדרים`, `${p.sqm} מר`];
+  return String(p.extra || '').split('·').map(part => part.trim())
+    .filter(part => part && !shown.includes(plain(part))).join(' · ');
 }
 function hasDisplayValue(value) {
   return value !== null && value !== undefined && String(value).trim() !== '';
@@ -500,16 +504,22 @@ function openPropertyModal(p,trigger,fromLink=false) {
   document.getElementById('modalLocation').innerHTML =
     `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> ${esc(MavoCatalog.locationLabel(p,{mapHint:true}))}`;
 
-  const modalFeatures = [];
-  if (hasDisplayValue(p.rooms)) modalFeatures.push(`<span>🛏 ${esc(p.rooms)} חדרים</span>`);
-  if (hasDisplayValue(p.baths)) modalFeatures.push(`<span>🚿 ${esc(bathsLabel(p.baths))}</span>`);
-  if (hasDisplayValue(p.sqm)) modalFeatures.push(`<span>📐 ${esc(p.sqm)} מ"ר</span>`);
-  if (hasDisplayValue(p.balconySqm)) modalFeatures.push(`<span title="שטח המרפסות במטרים רבועים, בנפרד משטח הדירה">☀️ ${esc(p.balconySqm)} מ״ר מרפסות</span>`);
-  if (hasDisplayValue(p.extra)) modalFeatures.push(`<span>✅ ${esc(p.extra)}</span>`);
-  if (!p.rooms && p.type?.startsWith('commercial')) modalFeatures.push(`<span>${esc(p.emoji)} נדל"ן מסחרי</span>`);
-  document.getElementById('modalFeatures').innerHTML = modalFeatures.join('');
+  // The numbers in one strip, the confirmed features as icons, then only what the extra line adds.
+  const features = document.getElementById('modalFeatures');
+  const stats = [[p.rooms,'חדרים'],[p.sqm,'מ״ר'],[p.baths,Number(p.baths)===1?'אמבטיה':'אמבטיות'],[p.balconySqm,'מ״ר מרפסות']]
+    .filter(([value]) => hasDisplayValue(value));
+  features.innerHTML = stats.length
+    ? '<dl class="modal-stats">'+stats.map(([value,label]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')+'</dl>'
+    : '';
   const perks = MavoCatalog.amenityRow(p);
-  if (perks) document.getElementById('modalFeatures').append(perks);
+  if (perks) features.append(perks);
+  const extra = extraDetails(p);
+  if (extra) {
+    const line = document.createElement('p');
+    line.className = 'modal-extra';
+    line.textContent = extra;
+    features.append(line);
+  }
 
   document.getElementById('modalDesc').textContent = p.desc || '';
 
@@ -533,9 +543,16 @@ function openPropertyModal(p,trigger,fromLink=false) {
   agInfo.appendChild(agName);
   agInfo.appendChild(agTitle);
   agEl.appendChild(agInfo);
-  const agPhone = document.createElement('div');
-  agPhone.style.cssText = 'margin-right:auto;font-size:.8rem;color:var(--text-muted)';
-  agPhone.textContent = ag.phone || '';
+  const phone = ag.phone || '054-802-6123';
+  const agPhone = document.createElement('a');
+  agPhone.className = 'modal-agent-phone';
+  agPhone.href = 'tel:' + phone.replace(/[^+0-9]/g, '');
+  agPhone.setAttribute('aria-label', 'שיחה אל ' + (ag.name || 'מבוא נכסים'));
+  agPhone.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h3L11 8 9 9.5a12 12 0 0 0 5.5 5.5l1.5-2 5 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5a2 2 0 0 1 2-2Z"/></svg>';
+  const agNumber = document.createElement('bdi');
+  agNumber.dir = 'ltr';
+  agNumber.textContent = phone;
+  agPhone.append(agNumber);
   agEl.appendChild(agPhone);
 
   // WhatsApp (rich message + property link)
@@ -552,8 +569,8 @@ function openPropertyModal(p,trigger,fromLink=false) {
   document.getElementById('modalFormSub').textContent = `שאלות על: ${p.title} — ${MavoCatalog.locationLabel(p)}`;
 
   // Phone
-  document.getElementById('modalPhone').textContent = ag.phone || '054-802-6123';
-  document.getElementById('modalPhone').href = 'tel:'+(ag.phone||'0548026123').replace(/[^+0-9]/g,'');
+  document.getElementById('modalPhone').textContent = phone;
+  document.getElementById('modalPhone').href = agPhone.href;
 
   if (!overlay.classList.contains('open')) {
     overlay.returnFocus = trigger || document.activeElement;
@@ -569,7 +586,9 @@ function openPropertyModal(p,trigger,fromLink=false) {
   overlay.classList.add('open');
   const panel=document.getElementById('propModal');
   panel.scrollTop=overlay.scrollTop=0;
-  panel.querySelector('.modal-close')?.focus({preventScroll:true});
+  // The window itself takes focus: a link opened from a message should not start with a ringed close button.
+  panel.tabIndex=-1;
+  panel.focus({preventScroll:true});
   document.body.style.overflow = 'hidden';
 }
 
@@ -1062,7 +1081,8 @@ document.addEventListener('keydown', e => {
     .filter(el=>el.tabIndex>=0&&!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
   if(!controls.length)return;
   const first=controls[0],last=controls[controls.length-1];
-  if(!layer.contains(document.activeElement)||document.activeElement===(e.shiftKey?first:last)){
+  const at=document.activeElement;
+  if(!layer.contains(at)||at===(e.shiftKey?first:last)||(e.shiftKey&&at.id==='propModal')){
     e.preventDefault();(e.shiftKey?last:first).focus();
   }
 });

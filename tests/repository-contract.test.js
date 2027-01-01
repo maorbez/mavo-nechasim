@@ -93,9 +93,18 @@ test('browser projection exactly matches the anonymous column grant', function (
 test('null square-meter values are omitted from rendering', function () {
   const app = read('app.js');
   const search = read('search.html');
-  assert.match(app, /hasDisplayValue\(p\.sqm\)/);
+  assert.match(app, /\[p\.sqm,[^\n]+\n\s+\.filter\(\(\[value\]\) => hasDisplayValue\(value\)\)/);
   assert.match(search, /MavoCatalogUI\.render\(grid,props/);
   assert.match(read('catalog-ui.js'), /\[p\.sqm,[^\n]+\.filter\(\(\[v\]\)=>present\(v\)\)/);
   assert.doesNotMatch(app, /document\.getElementById\('modalFeatures'\)\.innerHTML = p\.rooms/);
   assert.doesNotMatch(search, /const featLine = p\.rooms/);
+});
+
+test('the property window lists only what the extra line adds', () => {
+  const app = read('app.js'), vm = require('node:vm'), context = vm.createContext({});
+  vm.runInContext(app.slice(app.indexOf('function extraDetails('), app.indexOf('function hasDisplayValue(')), context);
+  const p = {id: 12, rooms: 4.5, sqm: 95, extra: 'נכס #12 · 4.5 חדרים · 95 מ״ר · קומה 6 מתוך 6 · כניסה מיידית'};
+  assert.equal(context.extraDetails(p), 'קומה 6 מתוך 6 · כניסה מיידית');
+  assert.equal(context.extraDetails({...p, extra: '95 מ"ר בנוי + גג'}), '95 מ"ר בנוי + גג');
+  assert.equal(context.extraDetails({id: 12, extra: null}), '');
 });
