@@ -92,7 +92,7 @@ async function exercise(browser,width,route){
       const verifyLabels=async()=>assert.ok(await page.locator('.mavo-map-target').evaluateAll(pins=>pins.every(pin=>{
         const label=pin.querySelector('.mavo-map-dot');
         return !/^נכס \d+/.test(pin.getAttribute('aria-label'))&&
-          (label.classList.contains('map-cluster')?label.querySelector('.map-cluster-label').textContent==='נכסים':label.textContent.includes('₪'));
+          (label.classList.contains('map-cluster')?label.querySelector('.map-cluster-label').textContent==='נכסים':/^[\d,]+$/.test(label.textContent)&&pin.getAttribute('aria-label').includes('₪'));
       })));
       await verifyLabels();
       if(route==='index.html')assert.ok(await page.locator('.map-cluster').count()>0);
@@ -182,7 +182,7 @@ async function exercise(browser,width,route){
       });
       await activate('.mavo-expand-map');
       await activate('.mavo-map-view label:has(#mapShelter)');await expected([60]);
-      assert.match(await find('.mavo-map-dot').textContent(),/^₪ [\d,]+$/);
+      assert.equal(await find('.mavo-map-dot').textContent(),'5,500');
       await activate('.mavo-view-bar button');
       assert.ok(await find('#catalogShelter').isChecked());
       await page.waitForFunction(()=>{
@@ -208,7 +208,7 @@ async function exercise(browser,width,route){
   }
 }
 async function checkMapReturn(browser,width){
-  const inventory=rows.map((r,i)=>({...r,has_parking:i<6}));
+  const inventory=rows.map((r,i)=>({...r,has_parking:i<6,price_label:['3,400,000 ₪','מחיר בשיחה','120 ש״ח למ״ר'][i]||r.price_label}));
   const {page,requests,errors}=await openFixture(browser,'search.html',{width,touch:width<600,inventory});
   page.setDefaultTimeout(6000);
   try{
@@ -221,6 +221,34 @@ async function checkMapReturn(browser,width){
       probeMap.setView([32.0577106,34.7686634],17,{animate:false});
     });
     const target=page.locator('.mavo-map-target:not(.map-outside):has(.mavo-pin-photo:not(.map-cluster) img[data-mavo-photo=ready])').first();
+    await page.waitForFunction(()=>document.querySelectorAll(".mavo-map-target:not(.map-outside) .mavo-pin-photo:not(.map-cluster)").length===7);
+    const amounts=await page.locator('.mavo-map-target:not(.map-outside) .mavo-pin-photo:not(.map-cluster)').evaluateAll(async cards=>{
+      await document.fonts.ready;
+      return cards.map(card=>{
+        const text=new Range();text.selectNodeContents(card.lastChild);
+        return [card.textContent,card.clientWidth-text.getBoundingClientRect().width];
+      });
+    });
+    for(const label of ['3,400,000','מחיר בשיחה','120 למ״ר']){
+      assert.ok(amounts.some(([amount,space])=>amount===label&&space>=4),JSON.stringify(amounts));
+    }
+    const themes=await target.locator('.mavo-pin-photo').evaluate(card=>{
+      const map=probeMap.getContainer(),original=map.classList.contains('mavo-map-night');
+      try{
+        return [false,true].map(night=>{
+          map.classList.toggle('mavo-map-night',night);
+          const rect=card.getBoundingClientRect(),image=card.querySelector('img').getBoundingClientRect();
+          return {fills:image.height>=rect.height-4&&image.width>=rect.width-4,
+            edge:getComputedStyle(card).borderColor,fade:getComputedStyle(card,'::after').backgroundImage,ink:getComputedStyle(card).color};
+        });
+      }finally{map.classList.toggle('mavo-map-night',original);}
+    });
+    for(const [i,theme] of themes.entries()){
+      if(i)assert.ok(Number(theme.edge.match(/\d+/)[0])>=140,'Night border must stand out against dark streets');
+      assert.ok(theme.fills,'Photo extends behind the price');
+      assert.ok(theme.fade.startsWith('linear-gradient(')&&theme.fade.includes(i?'rgb(0, 0, 0)':'rgb(255, 255, 255)'));
+      assert.equal(theme.ink,i?'rgb(255, 255, 255)':'rgb(20, 20, 20)');
+    }
     await target.click({position:{x:38,y:25}});
     const prop=page.locator('dialog.map-results[open] .mavo-area-property,.leaflet-popup .mavo-area-property').first();
     const id=new URL(await prop.getAttribute('href'),page.url()).searchParams.get('prop');

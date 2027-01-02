@@ -147,7 +147,7 @@ test('approximate pins show a price or count without permanent boxes and open ev
  assert.equal(f.nodes.filter(n=>n.tagName==='VIDEO'||n.tagName==='IFRAME').length,0);
  list.children[1].onclick({preventDefault(){}});assert.deepEqual(opened,[72]);
  const [single]=f.window.MavoCatalog.renderGeneralAreas(f.map,[{...group,rows:[rows[0]]}]);
- assert.equal(single.opts.icon.html.textContent,'₪ 7,500');assert.deepEqual(Array.from(single.opts.icon.iconSize),[72,36]);
+ assert.equal(single.opts.icon.html.textContent,'7,500');assert.deepEqual(Array.from(single.opts.icon.iconSize),[72,36]);
  assert.equal(typeof single.tooltip,'function');
  const preview=single.tooltip();assert.match(preview.children[0].textContent,/משוער/);
 });
@@ -301,8 +301,20 @@ test('single markers show prices without office numbers and distinguish housing 
  const pins=window.MavoCatalog.renderMapGroups(map,groups);
  for(const [i,marker] of pins.entries()){
   const label=marker.opts.icon.html;
-  assert.equal(label.textContent,'₪ 6,500');
+  assert.equal(label.textContent,'6,500');
   assert.match(label.className,i<2?/map-residential/:/map-commercial/);
+ }
+});
+
+test('compact prices omit currency while keeping units, the accessible amount and the original label',()=>{
+ const {window,map,node}=mapFixture(),base=window.L.marker;
+ window.L.marker=(...args)=>{const el=node();return {...base(...args),getElement:()=>el};};
+ for(const [priceLabel,visible] of [['₪ 8,200 / חודש','8,200'],['3,400,000 ₪','3,400,000'],['120 ש״ח למ״ר','120 למ״ר'],['מחיר בשיחה','מחיר בשיחה']]){
+  const row=property(1,{type:'rent',priceLabel});
+  const [marker]=window.MavoCatalog.renderMapGroups(map,[{kind:'precise',coordinates:[32,34.8],rows:[row]}]);
+  assert.equal(marker.opts.icon.html.textContent,visible);
+  assert.ok(marker.getElement().getAttribute('aria-label').includes(priceLabel.split(' / חודש')[0]));
+  assert.equal(row.priceLabel,priceLabel);
  }
 });
 

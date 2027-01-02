@@ -643,6 +643,7 @@
    const commercial=g.rows.every(p=>String(p.type).startsWith('commercial'));
    const mixed=mixedSummary(g.rows);
    const areaLabel=(general&&!single?'מיקום משוער · ':'')+(mixed?mixed+' · '+placementLabel:placementLabel);
+   const accessiblePrice=single?mapPriceLabel(g.rows[0]):'';
    const bubble=root.document.createElement('span');
    bubble.className='mavo-map-dot '+(general?'map-approximate ':'')+(g.rows.length>1?'map-cluster ':'')+(mixed?'map-mixed':commercial?'map-commercial':'map-residential');
    if(g.rows.length>1){
@@ -650,10 +651,10 @@
     const label=root.document.createElement('span');label.className='map-cluster-label';label.textContent='נכסים';
     bubble.append(count,label);
    }else{
-    bubble.textContent=mapPriceLabel(g.rows[0]);
+    // Keep currency in the accessible name and property details.
+    bubble.textContent=accessiblePrice.replace(/₪|ש["״]ח/g,'').replace(/\s+/g,' ').trim()||'נכס';
     bubble.style.direction=priceDirection(bubble.textContent);
    }
-   const accessiblePrice=bubble.textContent;
    const size=g.size||mapMarkerSize(g),[left,top]=g.offset||[0,0];
    const marker=root.L.marker(g.coordinates,{title:areaLabel,keyboard:true,riseOnHover:true,
     icon:root.L.divIcon({className:'mavo-map-target'+(g.offscreen?' map-outside':'')+(general?' mavo-map-area-target':''),html:bubble,iconSize:size,iconAnchor:[size[0]/2-left,size[1]/2-top],popupAnchor:[left,top],tooltipAnchor:[left,top]})}).addTo(map);
