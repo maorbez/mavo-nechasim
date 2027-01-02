@@ -12,7 +12,7 @@
     return hour < 6 || hour >= 19;
   }
   function shouldHandleWheelZoom(event) {
-    if (event.defaultPrevented || !event.deltaY) return false;
+    if (event.defaultPrevented || (!event.deltaY && !event.deltaX)) return false;
     if (event.target?.closest('.leaflet-control')) return false;
     const list = event.target?.closest('.mavo-area-list');
     return !list || list.scrollHeight <= list.clientHeight + 1 || Boolean(event.ctrlKey || event.metaKey);
@@ -216,9 +216,45 @@
     };
     map.on('dragstart', cancelWheel);
     container.addEventListener('touchstart', cancelWheel, {passive:true});
-    container.addEventListener('wheel', function (event) {
+    // Pixel scrolling pans both axes. Keep a burst together even when its
+    // momentum happens to pass through a conventional mouse notch (100/120).
+    let panTimer = 0, remainderX = 0, remainderY = 0;
+    const finishPan = function () {
+      if (!panTimer) return;
+      clearTimeout(panTimer);
+      panTimer = remainderX = remainderY = 0;
+      map.fire('moveend');
+    };
+    const onWheel = function (event) {
       // Capture before Leaflet stops wheel events on listing previews.
       if (!shouldHandleWheelZoom(event)) return;
+      const dx = event.deltaX || 0, dy = event.deltaY || 0;
+      const notch = !dx && (dy % 100 === 0 || dy % 120 === 0);
+      if (event.deltaMode === 0 && !event.ctrlKey && !event.metaKey && (panTimer || !notch)) {
+        event.preventDefault();
+        cancelWheel();
+        if (!panTimer) {
+          if (map._panAnim?._inProgress) map.stop();
+          delete map._mavoFitOnReturn;
+          map.fire('movestart');
+        }
+        remainderX += dx;
+        remainderY += dy;
+        const offset = L.point(Math.round(remainderX), Math.round(remainderY));
+        remainderX -= offset.x;
+        remainderY -= offset.y;
+        clearTimeout(panTimer);
+        panTimer = setTimeout(finishPan, 140);
+        // Leaflet panBy fires moveend on each tick, rebuilding every photo.
+        // Move the same pane as a drag and regroup once after momentum ends.
+        if (offset.x || offset.y) {
+          map._rawPanBy(offset);
+          map.fire('move');
+        }
+        return;
+      }
+      if (!dy) return;
+      finishPan();
       event.preventDefault();
       if (!frame) targetZoom = map.getZoom();
       targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), targetZoom - wheelZoomDelta(event, container.clientHeight)));
@@ -235,9 +271,14 @@
         frame = next === targetZoom || reduced ? 0 : requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
-    }, {passive:false, capture:true});
+    };
+    map.on('dragstart zoomstart', finishPan);
+    container.addEventListener('wheel', onWheel, {passive:false, capture:true});
     map.on('unload', () => {
       cancelWheel();
+      if (panTimer) clearTimeout(panTimer);
+      container.removeEventListener('wheel', onWheel, true);
+      container.removeEventListener('touchstart', cancelWheel);
       container.removeEventListener('gesturestart', preventPageZoom);
       container.removeEventListener('gesturechange', preventPageZoom);
       container.removeEventListener('touchstart', keepPinchInside, true);

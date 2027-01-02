@@ -54,3 +54,15 @@ test('home limits share the search budget parser and handle half rooms, unknown 
  assert.ok(!matchesLimits({price:1},homeLimits(doc,0)));
  assert.ok(matchesLimits({},homeLimits(doc,Infinity)));
 });
+
+test('map summaries show confirmed features and distinguish partial furnishing and shared protection',()=>{
+ const {amenityText}=require('../catalog');
+ const base={hasParking:true,hasElevator:true,hasShelter:true};
+ assert.equal(amenityText({...base,desc:'דירה עם מרפסת, ממ״ד, ריהוט חלקי'}),'חניה · מעלית · ממ״ד · מרפסת · ריהוט חלקי');
+ assert.equal(amenityText({desc:'מרוהט קומפלט עם מרפסות שמש'}),'מרפסת · ריהוט מלא');
+ assert.equal(amenityText({hasShelter:true,desc:'מקלט בבניין, ללא ממ״ד'}),'מרחב מוגן');
+ assert.equal(amenityText({desc:'עם מרפסת לכיוון דרום, אופציה לחניה, ללא ריהוט'}),'מרפסת');
+ assert.equal(amenityText({desc:'אין מרפסת, אפשרות לריהוט מלא, ממ״ד וחניה'}),'');
+ assert.equal(amenityText({desc:'דירה לא מרוהטת, ללא מרפסת'}),'');
+ assert.equal(amenityText({desc:'ללא מרפסת בשטח של 6 מ״ר',balconySqm:6}),'');
+});

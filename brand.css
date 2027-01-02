@@ -765,6 +765,17 @@ body[data-city] #contact .contact-form :is(label,.consent-note,.consent-note a,.
   background:linear-gradient(to top,rgb(var(--card-rgb)),rgb(var(--card-rgb)/.95) 16%,
     rgb(var(--card-rgb)/.76) 29%,rgb(var(--card-rgb)/.28) 46%,rgb(var(--card-rgb)/0) 65%)
 }
+.mavo-pin-perks{display:none}
+.mavo-map-target .mavo-map-dot.mavo-pin-photo:has(.mavo-pin-perks){padding-bottom:20px}
+.mavo-pin-photo:has(.mavo-pin-perks)::after{
+  background:linear-gradient(to top,rgb(var(--card-rgb)) 16%,rgb(var(--card-rgb)/.94) 30%,
+    rgb(var(--card-rgb)/.75) 42%,rgb(var(--card-rgb)/0) 72%)
+}
+.mavo-pin-photo .mavo-pin-perks{
+  position:absolute;bottom:4px;display:flex;gap:2px;align-items:center;direction:rtl;color:#066640
+}
+.mavo-map-night .mavo-pin-perks{color:#86eca8}
+.mavo-pin-perks svg{display:block;width:14px;height:14px;stroke-width:2.2}
 .map-cluster.mavo-pin-photo .map-cluster-count{height:22px;min-width:22px}
 .map-cluster.mavo-pin-photo .map-cluster-label{line-height:22px}
 #searchMapToggle{display:flex;align-items:center;gap:8px;cursor:pointer;padding:0 16px;min-height:44px;

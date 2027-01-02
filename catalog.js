@@ -272,6 +272,14 @@
      if(box.size[1]===size[1])g.cover=cover;
     }
    }
+  }
+  // Spend spare vertical space on the photo only after fitting every price and cover.
+  for(const box of placed){
+   const {g,point}=box;
+   if(g.cover&&g.rows.length===1&&mapFeatures(g.cover).length){
+    const taller=slot(point,[box.size[0],94],box);
+    if(taller&&distance(taller,point)<=distance(box,point)+16**2)Object.assign(box,taller);
+   }
    g.offset=[box.x-point.x,box.y-point.y];g.size=box.size;
   }
   return [...placed.map(b=>b.g),...outside].sort((a,b)=>a.rows[0].id-b.rows[0].id);
@@ -513,7 +521,26 @@
  ];
  const amenityIcon=a=>'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+a.path+'"/></svg>';
  const confirmed=p=>amenities.filter(a=>p['has'+a.id]===true);
- const amenityText=p=>confirmed(p).map(a=>a.label).join(' · ');
+ // Only map summaries use approved copy. Keep filters on the explicit flags.
+ function mapFeatures(p){
+  const text=normalize(p.desc),features=confirmed(p);
+  const shelter=features.findIndex(a=>a.id==='Shelter');
+  if(shelter>=0&&/(?:^|[,;:] ?|(?:כולל|עם|יש) )ממד(?:$|[,;]| בדירה| פרטי)/.test(text)&&
+    !/(?:ללא|בלי|אין|לא כולל|במקום) [^,;]*ממד/.test(text)){
+   features[shelter]={...features[shelter],label:'ממ״ד',detail:''};
+  }
+  if(/(?:^|[,;:] ?|(?:כולל|עם|יש) )ו?מרפס(?:ת|ות)(?:$|[ ,;])/.test(text)&&
+    !/(?:ללא|בלי|אין|אפשרות|אופציה|לא כולל) [^,;]*מרפס/.test(text)){
+   features.push({label:'מרפסת',path:'M3 21h18M5 12V3h14v9M2 12h20M4 12v9m4-9v9m4-9v9m4-9v9m4-9v9M12 3v6'});
+  }
+  if(!/(?:ללא|בלי|אין|אפשרות|אופציה|לא) [^,;]*(?:ריהוט|מרוהט)/.test(text)){
+   const match=text.match(/(?:^|[,;:] ?|(?:עם|כולל|דירה|דירה זו|ומואר|ומוארת) )ו?(?:ריהוט (חלקי|מלא)|מרוהטת? (חלקית|קומפלט|לחלוטין|מלא))(?:$|[ ,;])/);
+   if(match)features.push({label:(match[1]||match[2]).startsWith('חלק')?'ריהוט חלקי':'ריהוט מלא',
+    path:'M5 10V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 17v-5a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM5 19v2m14-2v2'});
+  }
+  return features;
+ }
+ const amenityText=p=>mapFeatures(p).map(a=>a.label).join(' · ');
  const selectedAmenities=doc=>amenities.filter(a=>doc.getElementById('map'+a.id)?.checked).map(a=>'has'+a.id);
  const matchesAmenities=(p,fields)=>fields.every(field=>p[field]===true);
  function setupAmenityFilters(legend,grid,onChange){
@@ -546,8 +573,7 @@
    });
   }
  }
- function amenityRow(p,iconsOnly=false){
-  const known=confirmed(p);
+ function amenityRow(p,iconsOnly=false,known=confirmed(p)){
   if(!known.length)return null;
   const row=root.document.createElement('span');
   row.className='mavo-amenities';
@@ -563,7 +589,7 @@
   price.dir=priceDirection(price.textContent);
   cover.append(photo,price);
   body.append(el('span','mavo-area-facts',mapFacts(p)),el('span','',p.location||p.title||'פרטי הנכס'));
-  const perks=amenityRow(p);
+  const perks=amenityRow(p,false,mapFeatures(p));
   if(perks)body.append(perks);
   body.append(el('small','',(approximate?'מיקום משוער · ':'')+'לפרטי הנכס ←'));
   link.append(cover,body);
@@ -654,6 +680,14 @@
     // Keep currency in the accessible name and property details.
     bubble.textContent=accessiblePrice.replace(/₪|ש["״]ח/g,'').replace(/\s+/g,' ').trim()||'נכס';
     bubble.style.direction=priceDirection(bubble.textContent);
+   }
+   if(single&&g.cover){
+    const features=mapFeatures(g.rows[0]),perks=amenityRow(g.rows[0],true,features);
+    if(perks){
+     perks.className='mavo-pin-perks';
+     perks.setAttribute('aria-hidden','true');
+     bubble.prepend(perks);
+    }
    }
    const size=g.size||mapMarkerSize(g),[left,top]=g.offset||[0,0];
    const marker=root.L.marker(g.coordinates,{title:areaLabel,keyboard:true,riseOnHover:true,

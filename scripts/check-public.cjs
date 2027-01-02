@@ -207,8 +207,35 @@ async function exercise(browser,width,route){
     assert.deepEqual(errors,[],route);
   }
 }
+async function checkTrackpad(page){
+  const result=await page.evaluate(async()=>{
+    const map=probeMap,el=map.getContainer(),rect=el.getBoundingClientRect(),y=scrollY;
+    const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    const wheel=(deltaX,deltaY,ctrlKey=false)=>{
+      const event=new WheelEvent('wheel',{deltaX,deltaY,ctrlKey,bubbles:true,cancelable:true,
+        clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2});
+      el.dispatchEvent(event);return event.defaultPrevented;
+    };
+    const z=map.getZoom(),start=map.project(map.getCenter(),z),used=[];
+    let ends=0;
+    const count=()=>ends++;
+    map.on('moveend',count);
+    for(const [x,dy] of [[0,12],[0,25],[0,100],[20,15],[15,0],[-4.5,-3.5],[-.5,-.5]]){
+      used.push(wheel(x,dy));await wait(16);
+    }
+    await wait(600);
+    map.off('moveend',count);
+    const d=map.project(map.getCenter(),z).subtract(start);
+    const pan={dx:Math.round(d.x),dy:Math.round(d.y),zoom:map.getZoom()-z,ends,used:used.every(Boolean)};
+    wheel(0,-6,true);await wait(650);
+    const pinch=map.getZoom();
+    wheel(0,120);await wait(650);
+    return {pan,pinched:pinch>z,mouse:map.getZoom()<pinch,scroll:scrollY-y};
+  });
+  assert.deepEqual(result,{pan:{dx:30,dy:148,zoom:0,ends:1,used:true},pinched:true,mouse:true,scroll:0});
+}
 async function checkMapReturn(browser,width){
-  const inventory=rows.map((r,i)=>({...r,has_parking:i<6,price_label:['3,400,000 ₪','מחיר בשיחה','120 ש״ח למ״ר'][i]||r.price_label}));
+  const inventory=rows.map((r,i)=>({...r,has_parking:i<6,has_elevator:i===0,description:i===0?'עם מרפסת, ממ״ד, ריהוט חלקי':r.description,price_label:['3,400,000 ₪','מחיר בשיחה','120 ש״ח למ״ר'][i]||r.price_label}));
   const {page,requests,errors}=await openFixture(browser,'search.html',{width,touch:width<600,inventory});
   page.setDefaultTimeout(6000);
   try{
@@ -232,6 +259,14 @@ async function checkMapReturn(browser,width){
     for(const label of ['3,400,000','מחיר בשיחה','120 למ״ר']){
       assert.ok(amounts.some(([amount,space])=>amount===label&&space>=4),JSON.stringify(amounts));
     }
+    const featured=page.locator('.mavo-pin-photo').filter({hasText:'3,400,000'}).first();
+    assert.deepEqual(await featured.locator('.mavo-pin-perks span').evaluateAll(icons=>icons.map(i=>i.title)),
+      ['חניה','מעלית','ממ״ד','מרפסת','ריהוט חלקי']);
+    assert.ok(await featured.evaluate(card=>{
+      const row=card.querySelector('.mavo-pin-perks').getBoundingClientRect(),box=card.getBoundingClientRect();
+      const text=new Range();text.selectNodeContents(card.lastChild);
+      return row.top>=text.getBoundingClientRect().bottom&&row.bottom<=box.bottom&&row.left>=box.left&&row.right<=box.right;
+    }),'Feature row fits below the amount inside the photo card');
     const themes=await target.locator('.mavo-pin-photo').evaluate(card=>{
       const map=probeMap.getContainer(),original=map.classList.contains('mavo-map-night');
       try{
@@ -266,6 +301,7 @@ async function checkMapReturn(browser,width){
       const ids=[];probeMap.eachLayer(m=>m._mavoRows?.forEach(r=>ids.push(r.id)));
       return ids.sort();
     }),inventory.slice(0,6).map(p=>p.id));
+    await checkTrackpad(page);
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }
