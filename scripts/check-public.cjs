@@ -227,12 +227,58 @@ async function checkTrackpad(page){
     map.off('moveend',count);
     const d=map.project(map.getCenter(),z).subtract(start);
     const pan={dx:Math.round(d.x),dy:Math.round(d.y),zoom:map.getZoom()-z,ends,used:used.every(Boolean)};
+    const zoomSteps=[];
+    for(const [delta,pinch] of [[-6,true],[6,true],[-120,false],[120,false]]){
+      ends=0;
+      const initial=map.getZoom();
+      map.on('zoomend',count);
+      wheel(0,delta,pinch);
+      await wait(190);
+      map.off('zoomend',count);
+      zoomSteps.push([+(map.getZoom()-initial).toFixed(3),ends]);
+    }
+    const buttons=[];
+    for(const dir of ['in','out']){
+      const initial=map.getZoom();
+      el.querySelector('.leaflet-control-zoom-'+dir).click();
+      await wait(200);
+      buttons.push([map.getZoom()-initial,!!map._animatingZoom]);
+    }
+    const quickStart=map.getZoom();
+    for(const dir of ['out','out','in','in']){
+      el.querySelector('.leaflet-control-zoom-'+dir).click();
+      await wait(40);
+    }
+    await wait(190);
+    const reversed=map.getZoom()-quickStart;
     wheel(0,-6,true);await wait(650);
     const pinch=map.getZoom();
     wheel(0,120);await wait(650);
-    return {pan,pinched:pinch>z,mouse:map.getZoom()<pinch,scroll:scrollY-y};
+    return {pan,pinched:pinch>z,mouse:map.getZoom()<pinch,scroll:scrollY-y,zoomSteps,buttons,reversed};
   });
-  assert.deepEqual(result,{pan:{dx:30,dy:148,zoom:0,ends:1,used:true},pinched:true,mouse:true,scroll:0});
+  assert.deepEqual(result,{pan:{dx:30,dy:148,zoom:0,ends:1,used:true},pinched:true,mouse:true,scroll:0,
+    reversed:0,zoomSteps:[[.2,1],[-.2,1],[.218,1],[-.218,1]],buttons:[[1,false],[-1,false]]});
+}
+async function checkZoomInterruptions(page){
+  const actual=await page.evaluate(async()=>{
+    const m=probeMap,el=m.getContainer(),wait=t=>new Promise(r=>setTimeout(r,t)),btn=el.querySelector('.leaflet-control-zoom-in'),target=[32.063,34.773];
+    btn.click();await wait(40);m.setView(target,16,{animate:false});await wait(300);
+    return [m.getZoom(),m.getCenter().distanceTo(target)];
+  });
+  assert.equal(actual[0],16,'A new selection must take precedence over a pending zoom');
+  assert.ok(actual[1]<2);
+  const events=await page.evaluate(async()=>{
+    const m=probeMap,el=m.getContainer(),rect=el.getBoundingClientRect(),wait=t=>new Promise(r=>setTimeout(r,t)),btn=el.querySelector('.leaflet-control-zoom-out'),events=[];
+    m.on('movestart dragstart moveend zoomstart zoomend dragend',e=>events.push(e.type));
+    btn.click();await wait(37);
+    const fire=(target,type,offset)=>target.dispatchEvent(new MouseEvent(type,{clientX:rect.x+150+offset,clientY:rect.y+130,buttons:type==='mouseup'?0:1,button:0,bubbles:true,cancelable:true,view:window}));
+    fire(el,'mousedown',0);fire(el,'mousemove',30);await wait(125);
+    fire(el,'mousemove',50);await wait(40);fire(el,'mouseup',50);await wait(400);
+    return events;
+  });
+  const drag=events.indexOf('dragstart'),start=events.lastIndexOf('movestart',drag);
+  assert.ok(start>=0&&drag>start&&events.includes('dragend'),events.join(' '));
+  assert.ok(!events.slice(start,events.indexOf('dragend')).includes('moveend'),events.join(' '));
 }
 async function checkMapReturn(browser,width){
   const inventory=rows.map((r,i)=>({...r,has_parking:i<6,has_elevator:i===0,description:i===0?'עם מרפסת, ממ״ד, ריהוט חלקי':r.description,price_label:['3,400,000 ₪','מחיר בשיחה','120 ש״ח למ״ר'][i]||r.price_label}));
@@ -302,6 +348,9 @@ async function checkMapReturn(browser,width){
       return ids.sort();
     }),inventory.slice(0,6).map(p=>p.id));
     await checkTrackpad(page);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await checkTrackpad(page);
+    if(width>600)await checkZoomInterruptions(page);
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }

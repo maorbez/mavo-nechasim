@@ -210,12 +210,55 @@
     map.options.zoomSnap = 0;
     map.options.zoomDelta = 1;
     map.scrollWheelZoom.disable();
-    let frame = 0, targetZoom = map.getZoom(), anchor;
-    const cancelWheel = function () {
-      cancelAnimationFrame(frame); frame = 0; targetZoom = map.getZoom();
+    // A trackpad already supplies intermediate pinch levels. Follow them on
+    // the next frame. Ease mouse notches and buttons with a fixed end time.
+    let frame = 0, targetZoom, originZoom, anchor, focus, started, direct, lastButton, moving = false;
+    const finishZoom = function () {
+      if (!moving) return;
+      moving = false;
+      map._moveEnd(true);
     };
-    map.on('dragstart', cancelWheel);
-    container.addEventListener('touchstart', cancelWheel, {passive:true});
+    const cancelWheel = function () {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      finishZoom();
+    };
+    const step = function (now) {
+      // Clear the pending handle before our own movestart. Any other
+      // movestart between frames supersedes this trajectory.
+      frame = 0;
+      const progress = direct ? 1 : Math.max(0, Math.min(1, (now-started)/95));
+      const next = progress === 1 ? targetZoom : targetZoom + (originZoom-targetZoom)*(1-progress)**3;
+      if (!moving && progress === 1) {
+        map.setZoomAround(anchor,next,{animate:false});
+        return;
+      }
+      // Use the same move cycle as Leaflet touch zoom. Reproject existing
+      // markers during the gesture and rebuild the catalog only at zoomend.
+      if (!moving) {
+        moving = true;
+        map._moveStart(true);
+      }
+      const offset = anchor.subtract(map.getSize().divideBy(2));
+      map._move(map.unproject(map.project(focus,next).subtract(offset),next),next,{pinch:true});
+      frame = progress === 1 ? 0 : requestAnimationFrame(step);
+      if (!frame) finishZoom();
+    };
+    map.on('movestart', () => {
+      if (!frame) return;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      // The incoming view or drag owns moveend.
+      if (moving) {
+        moving = false;
+        map.fire('zoomend');
+      }
+    });
+    const onPress = event => {
+      if (!event.target?.closest?.('.leaflet-control-zoom,.leaflet-marker-icon')) cancelWheel();
+    };
+    container.addEventListener('mousedown',onPress,true);
+    container.addEventListener('touchstart',onPress,{passive:true});
     // Pixel scrolling pans both axes. Keep a burst together even when its
     // momentum happens to pass through a conventional mouse notch (100/120).
     let panTimer = 0, remainderX = 0, remainderY = 0;
@@ -254,31 +297,44 @@
         return;
       }
       if (!dy) return;
-      finishPan();
       event.preventDefault();
-      if (!frame) targetZoom = map.getZoom();
-      targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), targetZoom - wheelZoomDelta(event, container.clientHeight)));
-      anchor = map.mouseEventToContainerPoint(event);
-      if (frame) return;
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let previous = performance.now();
-      const step = function (now) {
-        const current = map.getZoom(), difference = targetZoom - current;
-        const fraction = reduced ? 1 : 1 - Math.exp(-Math.min(now-previous,64)/90);
-        previous = now;
-        const next = Math.abs(difference)<0.002 ? targetZoom : current + difference*fraction;
-        map.setZoomAround(anchor,next,{animate:false});
-        frame = next === targetZoom || reduced ? 0 : requestAnimationFrame(step);
-      };
-      frame = requestAnimationFrame(step);
+      zoomBy(-wheelZoomDelta(event,container.clientHeight),map.mouseEventToContainerPoint(event),event.ctrlKey||event.metaKey);
     };
+    function zoomBy(delta,point,immediate) {
+      finishPan();
+      originZoom = map.getZoom();
+      // Wheel reversals respond immediately. Button clicks are whole steps,
+      // including a rapid + then - that must return to the original level.
+      const button = !point;
+      if (!frame || button !== lastButton || (!button && (targetZoom-originZoom)*delta<0)) targetZoom = originZoom;
+      lastButton = button;
+      targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(),targetZoom+delta));
+      anchor = point || map.getSize().divideBy(2);
+      direct = immediate || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!direct || moving) focus = map.containerPointToLatLng(anchor);
+      started = performance.now();
+      if (!frame) frame = requestAnimationFrame(step);
+    }
+    // Leaflet's default 250 ms button transition ignores clicks while active.
+    // Share the wheel timeline so repeated +/- clicks can accumulate.
+    const onButton = function (event) {
+      const button = event.target.closest?.('.leaflet-control-zoom-in,.leaflet-control-zoom-out');
+      if (!button || (!frame && button.classList.contains('leaflet-disabled'))) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const direction = button.classList.contains('leaflet-control-zoom-in') ? 1 : -1;
+      zoomBy(direction * map.options.zoomDelta * (event.shiftKey ? 3 : 1));
+    };
+    container.addEventListener('click',onButton,true);
     map.on('dragstart zoomstart', finishPan);
     container.addEventListener('wheel', onWheel, {passive:false, capture:true});
     map.on('unload', () => {
-      cancelWheel();
+      cancelAnimationFrame(frame);
       if (panTimer) clearTimeout(panTimer);
       container.removeEventListener('wheel', onWheel, true);
-      container.removeEventListener('touchstart', cancelWheel);
+      container.removeEventListener('click', onButton, true);
+      container.removeEventListener('mousedown',onPress,true);
+      container.removeEventListener('touchstart',onPress);
       container.removeEventListener('gesturestart', preventPageZoom);
       container.removeEventListener('gesturechange', preventPageZoom);
       container.removeEventListener('touchstart', keepPinchInside, true);
