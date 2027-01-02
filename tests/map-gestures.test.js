@@ -9,11 +9,12 @@ function extractFn(name){
   vm.runInContext(source.slice(start,end),c);
   return c[name];
 }
+const vec={subtract:()=>vec,divideBy:()=>vec,distanceTo:()=>0};
 const wheelZoomDelta=extractFn('wheelZoomDelta');
 const isMapNightTime=extractFn('isMapNightTime');
 const shouldHandleWheelZoom=extractFn('shouldHandleWheelZoom');
 function delta(event){return wheelZoomDelta(event,600);}
-test('Mac pinch receives stronger scaling than regular mouse input',()=>{assert.equal(delta({deltaY:-6,deltaMode:0,ctrlKey:true}),-.2);assert.equal(delta({deltaY:-300,deltaMode:0,ctrlKey:false}),-300/550)});
+test('Mac pinch receives stronger scaling than regular mouse input',()=>{assert.equal(delta({deltaY:-6,deltaMode:0,ctrlKey:true}),-.12);assert.equal(delta({deltaY:-300,deltaMode:0,ctrlKey:false}),-300/550)});
 test('fine two-finger scrolling is amplified and direction is preserved',()=>{assert.equal(delta({deltaY:-12,deltaMode:0}),-.1);assert.equal(delta({deltaY:12,deltaMode:0}),.1);assert.equal(delta({deltaY:0,deltaMode:0}),0)});
 test('large wheel and pinch events remain bounded',()=>{assert.equal(delta({deltaY:9999,deltaMode:0,ctrlKey:true}),.55);assert.equal(delta({deltaY:-999,deltaMode:1}),-.55)});
 test('listing map theme follows local daytime/nighttime hours instead of OS dark mode',()=>{
@@ -64,12 +65,12 @@ test('addMavoBasemap wires time-of-day theme, iOS page-zoom block and direct whe
     };
     const map={
       options:{},
-      setMinZoom(){}, setMaxZoom(){}, getMinZoom:()=>2, getMaxZoom:()=>19, getZoom:()=>12,
+      setMinZoom(){}, setMaxZoom(){}, getMinZoom:()=>2, getMaxZoom:()=>19, getZoom(){return this.zoom??12;},
       getContainer:()=>container,
       dragging:{disable(){draggingEnabled=false;}, enable(){draggingEnabled=true;}},
       scrollWheelZoom:{disable(){}},
-      mouseEventToContainerPoint:()=>({x:100,y:100}),
-      setZoomAround(){zoomCalls++;},
+      mouseEventToContainerPoint:()=>vec,
+      _move(center,zoom){this.zoom=zoom;}, _moveStart(){zoomCalls++;}, _moveEnd(){}, getSize:()=>vec, project:()=>vec, unproject:()=>vec, containerPointToLatLng:()=>vec,
       on(){},
     };
     const RealDate=Date;
@@ -182,12 +183,12 @@ test('region drawer map uses MAVO day/night vector style and stays directly inte
   };
   const map={
     options:{},
-    setMinZoom(){}, setMaxZoom(){}, getMinZoom:()=>2, getMaxZoom:()=>19, getZoom:()=>12,
+    setMinZoom(){}, setMaxZoom(){}, getMinZoom:()=>2, getMaxZoom:()=>19, getZoom(){return this.zoom??12;},
     getContainer:()=>container,
     dragging:{disable(){draggingEnabled=false;}, enable(){draggingEnabled=true;}},
     scrollWheelZoom:{disable(){}},
-    mouseEventToContainerPoint:()=>({x:100,y:100}),
-    setZoomAround(){zoomCalls++;},
+    mouseEventToContainerPoint:()=>vec,
+    _move(center,zoom){this.zoom=zoom;}, _moveStart(){zoomCalls++;}, _moveEnd(){}, getSize:()=>vec, project:()=>vec, unproject:()=>vec, containerPointToLatLng:()=>vec,
     on(){},
   };
   const RealDate=Date;

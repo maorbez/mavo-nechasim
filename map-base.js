@@ -4,7 +4,8 @@
   function wheelZoomDelta(event, height) {
     const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1);
     // Browser trackpad pinch arrives as ctrl+wheel; fine pixel scrolling needs its own gain.
-    const divisor = event.ctrlKey ? 30 : event.deltaMode === 0 && Math.abs(event.deltaY) < 40 ? 120 : 550;
+    // Chrome reports 100 * ln(scale), so 50 is a steady 1.4x of the fingers.
+    const divisor = event.ctrlKey ? 50 : event.deltaMode === 0 && Math.abs(event.deltaY) < 40 ? 120 : 550;
     return Math.max(-0.55, Math.min(0.55, pixels / divisor));
   }
   function isMapNightTime(date = new Date()) {
@@ -26,6 +27,8 @@
     _transformGL: function (gl) {
       const center = this._map.getCenter();
       gl.jumpTo({center:[center.lng, center.lat], zoom:this._map.getZoom()-1, animate:false});
+      // Paint now. Waiting for MapLibre's own frame leaves streets behind the pins.
+      gl.redraw();
     },
     _pinchZoom: function () {
       if (!this._map || !this._glMap) return;
@@ -199,6 +202,17 @@
     };
     container.addEventListener('gesturestart', preventPageZoom, {passive:false});
     container.addEventListener('gesturechange', preventPageZoom, {passive:false});
+    // Mac Safari reports a trackpad pinch only as gesture events.
+    let gestureScale = 1;
+    const onGesture = function (event) {
+      if (!(event.scale > 0) || 'ontouchstart' in window) return;
+      if (event.type === 'gesturechange') {
+        zoomBy(2*Math.log(event.scale/gestureScale),map.mouseEventToContainerPoint(event),true);
+      }
+      gestureScale = event.scale;
+    };
+    container.addEventListener('gesturestart', onGesture);
+    container.addEventListener('gesturechange', onGesture);
 
     // One finger always moves the map. Two fingers zoom the map, never the page.
     const keepPinchInside = function (event) {
@@ -210,9 +224,10 @@
     map.options.zoomSnap = 0;
     map.options.zoomDelta = 1;
     map.scrollWheelZoom.disable();
-    // A trackpad already supplies intermediate pinch levels. Follow them on
-    // the next frame. Ease mouse notches and buttons with a fixed end time.
-    let frame = 0, targetZoom, originZoom, anchor, focus, started, direct, lastButton, moving = false;
+    // All zoom input feeds one target. The view closes the gap every frame:
+    // almost at once for fingers, softly for mouse notches and buttons. Cards
+    // regroup once, after the input rests, never in the middle of a gesture.
+    let frame = 0, targetZoom, anchor, focus, previous, pace, restAt = 0, moving = false;
     const finishZoom = function () {
       if (!moving) return;
       moving = false;
@@ -227,22 +242,22 @@
       // Clear the pending handle before our own movestart. Any other
       // movestart between frames supersedes this trajectory.
       frame = 0;
-      const progress = direct ? 1 : Math.max(0, Math.min(1, (now-started)/95));
-      const next = progress === 1 ? targetZoom : targetZoom + (originZoom-targetZoom)*(1-progress)**3;
-      if (!moving && progress === 1) {
-        map.setZoomAround(anchor,next,{animate:false});
-        return;
-      }
-      // Use the same move cycle as Leaflet touch zoom. Reproject existing
+      const current = map.getZoom(), gap = targetZoom-current;
+      const elapsed = Math.max(0,Math.min(now-previous,64));
+      previous = now;
+      const next = !pace || Math.abs(gap)<0.002 ? targetZoom : current+gap*(1-Math.exp(-elapsed/pace));
+      // Use the same move cycle as Leaflet touch zoom: reproject the existing
       // markers during the gesture and rebuild the catalog only at zoomend.
       if (!moving) {
         moving = true;
         map._moveStart(true);
       }
-      const offset = anchor.subtract(map.getSize().divideBy(2));
-      map._move(map.unproject(map.project(focus,next).subtract(offset),next),next,{pinch:true});
-      frame = progress === 1 ? 0 : requestAnimationFrame(step);
-      if (!frame) finishZoom();
+      if (next !== current) {
+        const offset = anchor.subtract(map.getSize().divideBy(2));
+        map._move(map.unproject(map.project(focus,next).subtract(offset),next),next,{pinch:true});
+      }
+      if (next !== targetZoom || now < restAt) frame = requestAnimationFrame(step);
+      else finishZoom();
     };
     map.on('movestart', () => {
       if (!frame) return;
@@ -275,6 +290,8 @@
       const notch = !dx && (dy % 100 === 0 || dy % 120 === 0);
       if (event.deltaMode === 0 && !event.ctrlKey && !event.metaKey && (panTimer || !notch)) {
         event.preventDefault();
+        // Lifting the fingers from a pinch leaks a few scroll events.
+        if (frame && performance.now() < restAt) return;
         cancelWheel();
         if (!panTimer) {
           if (map._panAnim?._inProgress) map.stop();
@@ -300,19 +317,22 @@
       event.preventDefault();
       zoomBy(-wheelZoomDelta(event,container.clientHeight),map.mouseEventToContainerPoint(event),event.ctrlKey||event.metaKey);
     };
-    function zoomBy(delta,point,immediate) {
+    function zoomBy(delta,point,pinch) {
       finishPan();
-      originZoom = map.getZoom();
-      // Wheel reversals respond immediately. Button clicks are whole steps,
-      // including a rapid + then - that must return to the original level.
-      const button = !point;
-      if (!frame || button !== lastButton || (!button && (targetZoom-originZoom)*delta<0)) targetZoom = originZoom;
-      lastButton = button;
+      const now = performance.now();
+      if (!frame) {
+        targetZoom = map.getZoom();
+        previous = now;
+      }
       targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(),targetZoom+delta));
-      anchor = point || map.getSize().divideBy(2);
-      direct = immediate || matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!direct || moving) focus = map.containerPointToLatLng(anchor);
-      started = performance.now();
+      // Hold the place first touched: re-reading it each event adds up rounding.
+      const at = point || map.getSize().divideBy(2);
+      if (!frame || !anchor || at.distanceTo(anchor) > 1) {
+        anchor = at;
+        focus = map.containerPointToLatLng(anchor);
+      }
+      pace = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : pinch ? 20 : 40;
+      restAt = point ? now+120 : 0;
       if (!frame) frame = requestAnimationFrame(step);
     }
     // Leaflet's default 250 ms button transition ignores clicks while active.
@@ -337,6 +357,8 @@
       container.removeEventListener('touchstart',onPress);
       container.removeEventListener('gesturestart', preventPageZoom);
       container.removeEventListener('gesturechange', preventPageZoom);
+      container.removeEventListener('gesturestart', onGesture);
+      container.removeEventListener('gesturechange', onGesture);
       container.removeEventListener('touchstart', keepPinchInside, true);
       container.removeEventListener('touchmove', keepPinchInside, true);
     });

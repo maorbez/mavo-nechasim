@@ -233,7 +233,7 @@ async function checkTrackpad(page){
       const initial=map.getZoom();
       map.on('zoomend',count);
       wheel(0,delta,pinch);
-      await wait(190);
+      await wait(330);
       map.off('zoomend',count);
       zoomSteps.push([+(map.getZoom()-initial).toFixed(3),ends]);
     }
@@ -241,7 +241,7 @@ async function checkTrackpad(page){
     for(const dir of ['in','out']){
       const initial=map.getZoom();
       el.querySelector('.leaflet-control-zoom-'+dir).click();
-      await wait(200);
+      await wait(330);
       buttons.push([map.getZoom()-initial,!!map._animatingZoom]);
     }
     const quickStart=map.getZoom();
@@ -249,7 +249,7 @@ async function checkTrackpad(page){
       el.querySelector('.leaflet-control-zoom-'+dir).click();
       await wait(40);
     }
-    await wait(190);
+    await wait(330);
     const reversed=map.getZoom()-quickStart;
     wheel(0,-6,true);await wait(650);
     const pinch=map.getZoom();
@@ -257,7 +257,42 @@ async function checkTrackpad(page){
     return {pan,pinched:pinch>z,mouse:map.getZoom()<pinch,scroll:scrollY-y,zoomSteps,buttons,reversed};
   });
   assert.deepEqual(result,{pan:{dx:30,dy:148,zoom:0,ends:1,used:true},pinched:true,mouse:true,scroll:0,
-    reversed:0,zoomSteps:[[.2,1],[-.2,1],[.218,1],[-.218,1]],buttons:[[1,false],[-1,false]]});
+    reversed:0,zoomSteps:[[.12,1],[-.12,1],[.218,1],[-.218,1]],buttons:[[1,false],[-1,false]]});
+}
+// Fingers send a stream, not one event. The map must follow it in proportion
+// and leave the cards alone until the gesture ends.
+async function checkContinuousPinch(page,touch){
+  const run=kind=>page.evaluate(async kind=>{
+    const m=probeMap,el=m.getContainer(),r=el.getBoundingClientRect(),raf=()=>new Promise(requestAnimationFrame);
+    m.setView([32.0577,34.7687],14,{animate:false});
+    await new Promise(resolve=>setTimeout(resolve,300));
+    let ends=0,sum=0,peak;
+    const count=()=>ends++,at={bubbles:true,cancelable:true,clientX:r.left+r.width*.6,clientY:r.top+r.height*.4};
+    const gesture=(type,scale)=>el.dispatchEvent(Object.assign(new MouseEvent(type,at),{scale}));
+    m.on('zoomend',count);
+    if(kind==='gesture')gesture('gesturestart',1);
+    for(const sign of [-1,1]){
+      for(let i=0;i<30;i++){
+        const delta=sign*6*Math.sin(Math.PI*(i+.5)/30);
+        sum+=delta;
+        if(kind==='gesture')gesture('gesturechange',Math.exp(-sum/100));
+        else el.dispatchEvent(new WheelEvent('wheel',{...at,deltaY:delta,ctrlKey:true}));
+        await raf();
+      }
+      if(sign<0){
+        const expected=-sum/50;
+        for(let i=0;i<5;i++)await raf();
+        peak=m.getZoom()-14-expected;
+      }
+    }
+    const during=ends;
+    await new Promise(resolve=>setTimeout(resolve,350));
+    m.off('zoomend',count);
+    return {during,ends,even:Math.abs(peak)<.03,back:Math.abs(m.getZoom()-14)<.003};
+  },kind);
+  const expected={during:0,ends:1,even:true,back:true};
+  assert.deepEqual(await run('wheel'),expected);
+  if(!touch)assert.deepEqual(await run('gesture'),expected,'Mac Safari pinch');
 }
 async function checkZoomInterruptions(page){
   const actual=await page.evaluate(async()=>{
@@ -350,6 +385,7 @@ async function checkMapReturn(browser,width){
     await checkTrackpad(page);
     await page.emulateMedia({reducedMotion:'no-preference'});
     await checkTrackpad(page);
+    await checkContinuousPinch(page,width<600);
     if(width>600)await checkZoomInterruptions(page);
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
