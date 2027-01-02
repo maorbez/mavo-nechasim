@@ -207,6 +207,40 @@ async function exercise(browser,width,route){
     assert.deepEqual(errors,[],route);
   }
 }
+async function checkMapReturn(browser,width){
+  const inventory=rows.map((r,i)=>({...r,has_parking:i<6}));
+  const {page,requests,errors}=await openFixture(browser,'search.html',{width,touch:width<600,inventory});
+  page.setDefaultTimeout(6000);
+  try{
+    await page.waitForSelector('.res-card');
+    assert(!requests.some(r=>r.file.endsWith('/leaflet.js')));
+    await page.click('#searchMapToggle');
+    await page.waitForSelector('.mavo-pin-photo img[data-mavo-photo=ready]');
+    await page.evaluate(()=>{
+      probeMap.getContainer().scrollIntoView({block:'center',behavior:'instant'});
+      probeMap.setView([32.0577106,34.7686634],17,{animate:false});
+    });
+    const target=page.locator('.mavo-map-target:not(.map-outside):has(.mavo-pin-photo:not(.map-cluster) img[data-mavo-photo=ready])').first();
+    await target.click({position:{x:38,y:25}});
+    const prop=page.locator('dialog.map-results[open] .mavo-area-property,.leaflet-popup .mavo-area-property').first();
+    const id=new URL(await prop.getAttribute('href'),page.url()).searchParams.get('prop');
+    await prop.click();
+    await page.waitForSelector('#propModalOverlay.open');
+    assert.equal(new URL(page.url()).pathname,'/property/'+id+'/');
+    await page.click('#propModal .modal-close');
+    await page.waitForURL(/search.html/);
+    await page.waitForSelector('#searchMapPanel:not([hidden]) .mavo-map-target:not(.map-outside)');
+    assert.equal(await page.evaluate(()=>probeMap.getZoom()),17);
+    if(!await page.locator('#amParking').isVisible())await page.click('#filterToggle');
+    await page.check('#amParking');
+    await page.waitForFunction(()=>document.querySelectorAll('.res-card').length===6);
+    assert.deepEqual(await page.evaluate(()=>{
+      const ids=[];probeMap.eachLayer(m=>m._mavoRows?.forEach(r=>ids.push(r.id)));
+      return ids.sort();
+    }),inventory.slice(0,6).map(p=>p.id));
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+}
 async function checkSearchJourney(browser,width){
   const {page,errors}=await openFixture(browser,'index.html',{width,touch:width<600});
   page.setDefaultTimeout(5000);
@@ -241,9 +275,13 @@ async function checkSearchJourney(browser,width){
     await card.evaluate(el=>el.addEventListener('click',()=>{
       sessionStorage.setItem('testCardTop',String(el.getBoundingClientRect().top));
     },{capture:true,once:true}));
+    const navigation=page.waitForRequest(r=>r.isNavigationRequest()&&r.frame()===page.mainFrame());
     await card.locator('.mavo-card-details').click();
     await page.locator('#propModalOverlay.open').waitFor();
-    assert.equal(new URL(page.url()).searchParams.get('prop'),id);
+    // Check the actual deep link before the property modal canonicalizes it.
+    assert.equal(new URL((await navigation).url()).searchParams.get('prop'),id);
+    assert.equal(new URL(page.url()).pathname,'/property/'+id+'/');
+    assert.equal(await page.locator('#modalTitle').textContent(),rows.find(row=>String(row.id)===id).title);
     await click('#propModal .modal-close');
     await page.waitForURL(url);
     await page.waitForFunction(id=>document.activeElement.closest('.res-card')?.dataset.id===id,id);
@@ -267,6 +305,7 @@ async function checkSearchJourney(browser,width){
     try{
       console.log(engine.name(),width,'search journey');
       await checkSearchJourney(browser,width);
+      await checkMapReturn(browser,width);
       const [part,parts]=(process.env.AUDIT_PART||'0/1').split('/').map(Number);
       for(const route of routes.filter((_,i)=>i%parts===part)){
         console.log(engine.name(),width,route);

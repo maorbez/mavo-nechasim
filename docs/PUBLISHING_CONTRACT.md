@@ -172,9 +172,10 @@ These rules keep the first screen fast. They change when things load, not what i
 - Google Translate loads at once for a visitor who chose another language. A Hebrew visit loads it when the language menu is first touched.
 - Heebo is served from this site as WOFF2 and preloaded. The Google Fonts stylesheet is not loaded.
 
-### Listing maps and property filters (2026-12-20)
+### Listing maps and property filters (2027-01-02)
 
-- A few visible pins expand automatically into a cover, price and facts when space permits. Each uses a single protected thumbnail. The other pins stay selectable. Data saver and 2G skip automatic covers.
+- Home, neighborhood and search results share a photo-over-price card. The search map opens on demand and follows the filtered results. Its region picker remains a separate control. Only visible pins request a protected 384px cover. Missing or failed variants, data saver and 2G retain selectable text. Automatic pins never request originals on a failed thumbnail. A listing link still verifies current availability before opening.
+- Frame the central inventory when a distant outlier would compress it. “כל הנכסים” fits all matching points. Keep unlocated results in a separate counted list. At equal coordinates, a count opens all members. Move only the card in screen pixels and connect displaced cards to the existing public points.
 - Residential labels use charcoal and commercial labels use gold. Nearby listings share a count labeled “נכסים”. Activation frames the member locations and reveals smaller groups or individual prices. When no closer view fits, open a list of the members. Keep office numbers in the canonical links and out of marker labels. The return control fits the currently filtered inventory.
 - The home and neighborhood maps share parking, elevator and protected-space filters with their property grids, including in full-screen mode. Every selected field must be explicitly true. A missing value supplies neither a badge nor a match.
 - The public field `has_shelter` can mean a private safe room, a shared protected space or a shelter. It cannot establish that a particular apartment has its own safe room.
@@ -320,20 +321,20 @@ capability header, or after a failed preview request, the client uses the
 existing gated source. Verify inactive and replaced URLs remain denied, check
 the served dimensions and bytes, and verify the full-screen gallery separately.
 
-### Approximate map display, 2026-12-20
+### Approximate map display, updated 2027-01-02
 
 Each approximate listing has a stable public display point. The point
 is within 100 m of the public neighborhood label, limited by the nearest polygon
 edge. Regenerate the compact radii with `node scripts/map-radii.js` after updating
 the region catalogs. Without a verified disk the public label remains the anchor.
-The ≈ on an individual price denotes an approximate location. Counts always
+Labels and open previews identify approximate locations with “מיקום משוער”. Counts always
 reflect the exact number of matching listings, including those sharing an anchor.
 The radius is measured from the public label. The private building location is
 unknown to the map. No display point
 is persisted to the property or passed to navigation.
 
 Reserve the zoom and return controls before grouping overlapping labels.
-Use the sampled western boundary to place optional photo previews. A short
+Keep hit boxes inside the map and clear of neighboring controls. A short
 line connects a preview to its public point. Remove these overlays
 with their marker on a filter change or withdrawal.
 

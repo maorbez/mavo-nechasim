@@ -351,3 +351,13 @@ test('retina cards keep originals even when thumbnail delivery is enabled',()=>{
  f.api.setSource({...f.element(),clientWidth:280},url,{fit:true});
  assert.equal(f.pending[0].url,url);
 });
+
+test('automatic map cards never request an original when thumbnails are disabled or fail',async()=>{
+ for(const enabled of [true,false]){
+  const f=fixture('/'),url='https://media.mavorealestate.com/property-123/revision-2/00-'+ 'a'.repeat(64)+'.webp';
+  f.api.enableMapCovers(enabled);
+  f.api.setSource(f.element(),url,{fit:true,thumbnailOnly:true});
+  if(enabled){assert.match(f.pending[0].url,/map-cover/);f.pending[0].onerror();await f.flush();}
+  assert.ok(!f.pending.some(r=>r.url===url),'original must not be requested');
+ }
+});

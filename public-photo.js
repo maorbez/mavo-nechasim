@@ -113,7 +113,10 @@
     return pending;
   }
 
-  async function mapSource(url, priority) {
+  async function mapSource(url, priority, thumbnailOnly) {
+    if (thumbnailOnly && (!mapCovers || !url.startsWith('https://media.mavorealestate.com/'))) {
+      throw new Error('No protected map thumbnail');
+    }
     // Prefer a cover already being downloaded by a card or the full gallery.
     if (!sources.has(url) && mapCovers && url.startsWith('https://media.mavorealestate.com/')) {
       let preview = previews.get(url);
@@ -125,7 +128,7 @@
       }
       // Fall back for this file only. The catalog response controls whether
       // other photos support thumbnails, including during a service rollback.
-      return preview.catch(() => source(url, priority));
+      return thumbnailOnly ? preview : preview.catch(() => source(url, priority));
     }
     return source(url, priority);
   }
@@ -201,7 +204,7 @@
   }
 
   async function draw(url, side, priority, cover) {
-    const [photo, badge] = await Promise.all([cover ? mapSource(url, priority) : source(url, priority), artwork(priority)]);
+    const [photo, badge] = await Promise.all([cover ? mapSource(url, priority, cover === 'thumbnail') : source(url, priority), artwork(priority)]);
     const canvas = doc.createElement('canvas');
     const scale = Math.min(1, side / Math.max(photo.naturalWidth || 1, photo.naturalHeight || 1));
     canvas.width = Math.round(photo.naturalWidth * scale);
@@ -263,7 +266,7 @@
         // Cards, list photos and thumbnails are drawn at the size shown; the gallery stays full size.
         const mapPhoto = options?.fit && element.closest?.('.mavo-area-photo,.mavo-map-preview-photo,.mavo-pin-photo');
         const side = kind === 'background' || options?.fit ? fitted(element) : MAX_SIDE;
-        const cover = mapCovers && (Boolean(mapPhoto) || (kind === 'background' && side <= 384)
+        const cover = options?.thumbnailOnly ? 'thumbnail' : mapCovers && (Boolean(mapPhoto) || (kind === 'background' && side <= 384)
           || (options?.fit && side <= 320));
         // A reduced preview must never satisfy a later full-gallery request.
         const size = cover ? 384 : side;
@@ -288,7 +291,7 @@
     if ((element.loading === 'lazy' || kind === 'background') && root.IntersectionObserver) {
       state.observer = new root.IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) start();
-      }, { rootMargin: kind === 'background' ? '0px 60px'
+      }, { rootMargin: options?.thumbnailOnly ? '0px' : kind === 'background' ? '0px 60px'
           : element.closest?.('.mavo-card-photo') ? (MAX_ACTIVE === 3 ? '0px' : root.innerWidth <= 600 && !root.scrollY ? '32px 0px' : '240px 0px') : '1200px 200px' });
       state.observer.observe(element);
     } else start();
@@ -359,6 +362,7 @@
     }).observe(doc.documentElement, { childList: true, subtree: true });
   }
   root.MavoPhoto = {
+    canShowThumbnail: url => mapCovers && url.startsWith('https://media.mavorealestate.com/'),
     enableMapCovers: enabled => { mapCovers = enabled === true; },
     // options.fit draws at the size shown instead of the full gallery size.
     setSource: (image, url, options) => assign(image, url, 'src', options),

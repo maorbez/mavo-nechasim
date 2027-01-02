@@ -335,7 +335,9 @@
     .region-picker-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;width:100%;min-height:50px;padding:12px 15px;border:1px solid #cbbb9f;border-radius:13px;background:#f8f3e9;color:#242424;font:inherit;text-align:right;cursor:pointer;box-sizing:border-box}
     .region-picker-summary{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.5;font-size:.9rem;color:inherit}
   </style>
-<link rel="stylesheet" href="catalog.min.css?v=a09a0bd0dda4">
+<link rel="stylesheet" href="catalog.min.css?v=78878e9cb281">
+<link rel="stylesheet" data-href="assets/maps/leaflet.css" media="print" data-mavo-map-style />
+<link rel="stylesheet" data-href="assets/maps/maplibre-gl.css" media="print" data-mavo-map-style />
 </head>
 <body class="mavo-catalog-page">
 
@@ -445,6 +447,14 @@
         <option value="sqm-desc">שטח: הכי גדול</option>
       </select>
     </div>
+    <button type="button" id="searchMapToggle" aria-expanded="false" aria-controls="searchMapPanel">הצגה על המפה</button>
+    <section id="searchMapPanel" hidden aria-label="תוצאות על המפה">
+      <div class="map-wrapper">
+        <div class="map-kind-legend"><span><i class="map-residential"></i>מגורים</span><span><i class="map-commercial"></i>מסחרי</span></div>
+        <div id="mainMap"></div>
+      </div>
+      <p id="searchMapCount" role="status"></p><div id="searchMapUnknown"></div>
+    </section>
     <div class="results-grid" id="resultsGrid" aria-busy="true">
       <div class="mavo-skeleton-card" aria-hidden="true"><div class="mavo-skeleton-media"></div><div class="mavo-skeleton-body"><div class="mavo-skeleton-line lg"></div><div class="mavo-skeleton-line md"></div><div class="mavo-skeleton-line sm"></div></div></div>
       <div class="mavo-skeleton-card" aria-hidden="true"><div class="mavo-skeleton-media"></div><div class="mavo-skeleton-body"><div class="mavo-skeleton-line lg"></div><div class="mavo-skeleton-line md"></div><div class="mavo-skeleton-line sm"></div></div></div>
@@ -462,8 +472,84 @@
 
 </div>
 
-<script src="catalog-core.min.js?v=c65f0dd1b290"></script>
+<script src="catalog-core.min.js?v=2d00c4d14c19"></script>
 <script src="catalog-regions.min.js?v=caf05ef2375f"></script>
+<script src="map-loader.js?v=20261228-wheel"></script>
+<script>
+const mapToggle=document.getElementById('searchMapToggle');
+const mapPanel=document.getElementById('searchMapPanel');
+let resultMap,resultRegions,resultRows=[],resultLayers=[],resultOpening=false;
+function openMapResult(property){
+  if(!resultRows.some(p=>p.id===property.id))return;
+  const {lat,lng}=resultMap.getCenter();
+  const mavoMapView={center:[lat,lng],zoom:resultMap.getZoom()};
+  try{history.replaceState({...history.state,mavoMapView},'');}catch{}
+  openProp(property);
+}
+function drawSearchMap(){
+  if(!resultMap)return;
+  const groups=MavoCatalog.mapGroups(resultRows,resultRegions);
+  const pins=MavoCatalog.layoutForMap(resultMap,groups,resultRegions);
+  const key=MavoCatalog.mapRenderKey(resultMap,pins,groups.unlocated);
+  if(resultMap._mavoCatalogRenderKey===key)return;
+  resultLayers.forEach(layer=>layer.remove());
+  resultLayers=MavoCatalog.renderMapGroups(resultMap,pins,openMapResult);
+  MavoCatalog.renderUnlocated(document.getElementById('searchMapUnknown'),groups.unlocated,openMapResult);
+  document.getElementById('searchMapCount').textContent=searchUnavailable?'הקטלוג אינו זמין כרגע':
+    resultRows.length+' נכסים · '+groups.area.reduce((n,g)=>n+g.rows.length,0)+' במיקום משוער · '+groups.unlocated.length+' ללא מיקום';
+  resultMap._mavoCatalogRenderKey=key;
+}
+function fitResults(){
+  MavoCatalog.fitMapListings(resultMap,resultLayers.flatMap(layer=>layer._mavoPositions));
+}
+function updateSearchMap(props){
+  const next=searchUnavailable?[]:props;
+  const changed=resultRows.map(p=>p.id).join()!==next.map(p=>p.id).join();
+  resultRows=next;
+  if(next.length&&history.state?.mavoMapView&&!resultOpening){
+    if(mapPanel.hidden){mapToggle.click();return;}
+    if(resultMap){restoreMapView();return;}
+  }
+  if(!resultMap)return;
+  drawSearchMap();
+  if(changed&&!mapPanel.hidden)fitResults();
+}
+function restoreMapView(){
+  drawSearchMap();fitResults();
+  const {mavoMapView:view,...rest}=history.state||{};
+  if(!view)return;
+  history.replaceState(rest,'');
+  resultMap.setView(view.center,view.zoom,{animate:false});
+  mapPanel.scrollIntoView({block:'center',behavior:'instant'});
+}
+mapToggle.onclick=async()=>{
+  const open=mapPanel.hidden;
+  mapPanel.hidden=!open;
+  mapToggle.setAttribute('aria-expanded',String(open));
+  mapToggle.textContent=open?'הסתרת המפה':'הצגה על המפה';
+  if(!open||resultOpening)return;
+  if(!resultMap){
+    resultOpening=true;
+    const el=document.getElementById('mainMap');
+    try{
+      await MavoMapLoader.prepare(el);
+      resultRegions=await MavoCatalog.loadMapRegions();
+    }catch{
+      mapPanel.hidden=true;
+      mapToggle.setAttribute('aria-expanded','false');
+      mapToggle.textContent='טעינת המפה מחדש';
+      return;
+    }finally{resultOpening=false;}
+    if(mapPanel.hidden)return;
+    resultMap=L.map(el,{scrollWheelZoom:true}).setView([32.06,34.77],12);
+    addMavoBasemap(resultMap);
+    resultMap.on('zoomend resize',drawSearchMap);
+    resultMap.on('moveend',()=>{if(!resultMap._mavoOpenMarker)drawSearchMap();});
+  }
+  resultMap.invalidateSize({animate:false});
+  restoreMapView();
+};
+</script>
 <script>
 // ============================================
 // SEARCH PAGE — Mavo Nechasim
@@ -665,6 +751,7 @@ function showSelections() {
 
 // ---- Render ----
 function renderResults(props) {
+  updateSearchMap(props);
   const grid = document.getElementById('resultsGrid');
   window.MavoCatalogUI?.toolbar(document.querySelector('.results-toolbar'),applyFilters);
   const count = props.length;

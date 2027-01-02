@@ -745,5 +745,31 @@ body[data-city] #contact .contact-form :is(label,.consent-note,.consent-note a,.
 
 /* Leave room around the inline map so a thumb can still scroll the page past it. */
 @media (max-width:768px),(pointer:coarse) and (max-height:500px){
-  #mainMap{height:clamp(220px,44svh,340px)}
+  #mainMap{height:clamp(220px,55svh,460px)}
 }
+
+/* Cards share the Leaflet target's exact dimensions. The caption stays
+   readable while the protected image loads, or if it is unavailable. */
+.mavo-map-target.map-outside{display:none!important}
+.mavo-map-target .mavo-map-dot.mavo-pin-photo{
+  flex-direction:column;width:100%;height:100%;padding:0 0 4px;gap:4px;
+  border:2px solid #fffdf8;border-radius:13px;overflow:hidden;box-shadow:var(--cover-shadow);
+  font-size:13px;line-height:16px
+}
+.leaflet-container .mavo-pin-photo img{
+  width:100%;min-height:0;height:0;flex:1 1 auto;object-fit:cover;display:block;
+  pointer-events:none
+}
+.mavo-map-target .map-cluster.mavo-pin-photo{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 22px;gap:3px 5px;direction:rtl}
+.leaflet-container .map-cluster.mavo-pin-photo img{grid-column:1/-1;height:100%;min-height:0}
+.map-cluster.mavo-pin-photo .map-cluster-count{height:22px;min-width:22px;justify-self:end}
+.map-cluster.mavo-pin-photo .map-cluster-label{justify-self:start}
+#searchMapToggle{display:flex;align-items:center;gap:8px;cursor:pointer;padding:0 16px;min-height:44px;
+  border:0;border-radius:12px;background:#242424;color:#fffdf8;font:600 15px Heebo,sans-serif;margin:0 0 14px}
+#searchMapToggle:before{content:"";width:11px;height:11px;border:2px solid #e6c07a;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+#searchMapPanel .map-wrapper{border-radius:18px;overflow:hidden;position:relative}
+#searchMapPanel #mainMap{height:clamp(370px,58svh,560px);width:100%}
+#searchMapPanel{margin-bottom:20px}
+#searchMapCount{font-size:14px;margin:10px 0}
+
+.mavo-map-dot img[hidden]{display:none!important}

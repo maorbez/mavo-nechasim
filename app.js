@@ -1488,6 +1488,13 @@ function initLazySections() {
 // INIT
 // ============================
 document.addEventListener('DOMContentLoaded', async () => {
+  // During WebKit back navigation history.state already belongs to the
+  // search results when pagehide clears the catalog. Don't overwrite that
+  // entry with the outgoing modal URL. Media still expires as usual.
+  window.addEventListener?.('pagehide',()=>{
+    const overlay=document.getElementById('propModalOverlay');
+    if(overlay)overlay.returnURL=null;
+  },{capture:true});
   // Live catalog is authoritative; outages are disclosed without stale listings.
   const session=window.getMavoCatalogSession();
   document.addEventListener('mavo-inquiry-routes',()=>{
