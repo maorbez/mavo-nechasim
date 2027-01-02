@@ -276,9 +276,12 @@
   // Spend spare vertical space on the photo only after fitting every price and cover.
   for(const box of placed){
    const {g,point}=box;
-   if(g.cover&&g.rows.length===1&&mapFeatures(g.cover).length){
-    const taller=slot(point,[box.size[0],94],box);
-    if(taller&&distance(taller,point)<=distance(box,point)+16**2)Object.assign(box,taller);
+   if(g.cover&&g.rows.length===1){
+    g.features=mapFeatures(g.cover);
+    const height=94;
+    if(g.features.length&&box.y>=height/2+5&&box.y<=view.y-height/2-5&&
+       !taken.some(b=>b!==box&&Math.abs(box.x-b.x)<(box.size[0]+b.size[0])/2+5&&
+          Math.abs(box.y-b.y)<(height+b.size[1])/2+5))box.size=[box.size[0],height];
    }
    g.offset=[box.x-point.x,box.y-point.y];g.size=box.size;
   }
@@ -353,7 +356,7 @@
   return regionPromise;
  }
  // Mount just the first still once both the page and Leaflet viewport show it.
- function attachCover(marker,bubble,property,unavailable){
+ function attachCover(marker,bubble,property,features,unavailable){
   const url=root.MavoMedia.imageCandidates(root.MavoMedia.resolve(property))[0];
   if(!url||!root.MavoPhoto||!root.IntersectionObserver)return;
   const observer=new root.IntersectionObserver(entries=>{
@@ -365,7 +368,17 @@
     img.remove();bubble.classList.remove('mavo-pin-photo');
     if(bubble.isConnected)unavailable();
    };
-   img.onload=()=>{bubble.classList.add('mavo-pin-photo');img.hidden=false;};
+   img.onload=()=>{
+    img.onload=null;
+    if(!bubble.isConnected)return;
+    const perks=amenityRow(property,true,features);
+    if(perks){
+     perks.className='mavo-pin-perks';
+     perks.setAttribute('aria-hidden','true');
+     bubble.prepend(perks);
+    }
+    bubble.classList.add('mavo-pin-photo');img.hidden=false;
+   };
    img.hidden=true;bubble.prepend(img);
    root.MavoPhoto.setSource(img,url,{fit:true,thumbnailOnly:true});
    root.MavoPhoto.warm(img);
@@ -681,14 +694,7 @@
     bubble.textContent=accessiblePrice.replace(/₪|ש["״]ח/g,'').replace(/\s+/g,' ').trim()||'נכס';
     bubble.style.direction=priceDirection(bubble.textContent);
    }
-   if(single&&g.cover){
-    const features=mapFeatures(g.rows[0]),perks=amenityRow(g.rows[0],true,features);
-    if(perks){
-     perks.className='mavo-pin-perks';
-     perks.setAttribute('aria-hidden','true');
-     bubble.prepend(perks);
-    }
-   }
+   const features=single?(g.features||mapFeatures(g.rows[0])):[];
    const size=g.size||mapMarkerSize(g),[left,top]=g.offset||[0,0];
    const marker=root.L.marker(g.coordinates,{title:areaLabel,keyboard:true,riseOnHover:true,
     icon:root.L.divIcon({className:'mavo-map-target'+(g.offscreen?' map-outside':'')+(general?' mavo-map-area-target':''),html:bubble,iconSize:size,iconAnchor:[size[0]/2-left,size[1]/2-top],popupAnchor:[left,top],tooltipAnchor:[left,top]})}).addTo(map);
@@ -698,7 +704,7 @@
     const el=marker.getElement(),[width,height]=mapMarkerSize(g);
     Object.assign(el.style,{width:width+'px',height:height+'px',marginLeft:(left-width/2)+'px',marginTop:(top-height/2)+'px'});
    };
-   if(g.cover)attachCover(marker,bubble,g.cover,()=>{
+   if(g.cover)attachCover(marker,bubble,g.cover,features,()=>{
     shrink();
     if(single&&!touch)bindPreview();
    });
@@ -712,7 +718,7 @@
    }
    marker._mavoRows=g.rows;marker._mavoPositions=g.positions||[g.coordinates];marker._mavoGeneral=general;marker._propData=g.rows[0];
    marker.getElement?.()?.setAttribute('aria-label',single?
-    [rent?'להשכרה':'למכירה',accessiblePrice,mapFacts(g.rows[0]),amenityText(g.rows[0]),areaLabel].filter(Boolean).join(' · '):areaLabel);
+    [rent?'להשכרה':'למכירה',accessiblePrice,mapFacts(g.rows[0]),features.map(a=>a.label).join(' · '),areaLabel].filter(Boolean).join(' · '):areaLabel);
    if(view){
     marker.on('click',()=>{
      if(marker.getElement()===root.document.activeElement){

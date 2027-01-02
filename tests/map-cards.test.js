@@ -65,3 +65,9 @@ test('a corner point on a 270px phone clears both controls even beyond normal la
  assert.ok(6+dx>=51&&2+dy>=20);
  assert.ok(6+dx>=107||2+dy>=120);
 });
+
+test('extra space for amenities does not move a card away from its fitted position',()=>{
+ const rows=Array.from({length:8},(_,i)=>row(i+1,120+(i%4)*29,170+Math.floor(i/4)*90));
+ const positions=props=>layout(props).map(p=>[p.rows[0].id,p.offset,!!p.cover]);
+ assert.deepEqual(positions(rows.map(p=>({...p,hasParking:true}))),positions(rows));
+});
